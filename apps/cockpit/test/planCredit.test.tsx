@@ -119,7 +119,7 @@ describe('the credit meter', () => {
     render(<CreditMeter status={STATUS} />);
     expect(screen.getByRole('meter', { name: /Monthly API credit/ })).toHaveAttribute('aria-valuenow', '38');
     expect(screen.getByText(/Ancile's own count/)).toBeInTheDocument();
-    expect(screen.queryByText(/—/)).toBeNull();
+    expect(screen.queryByText(/\u2014/)).toBeNull();
   });
 
   it('says so when Anthropic has said the credit is used up', () => {

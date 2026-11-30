@@ -61,7 +61,7 @@ describe('the connect screen', () => {
     // Nothing to type: the screen never takes a key.
     expect(screen.queryByRole('textbox')).toBeNull();
     // No em dashes in copy.
-    expect(document.body.textContent).not.toContain('—');
+    expect(document.body.textContent).not.toContain('\u2014');
   });
 
   it('says a pairing link was spent or has expired when it comes back with pair=failed', () => {

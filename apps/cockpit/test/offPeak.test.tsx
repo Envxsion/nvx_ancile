@@ -101,7 +101,7 @@ describe('the price tag', () => {
     expect(title).toContain('Half price off-peak.');
     expect(title).toContain('Weekdays before noon');
     expect(title).toContain('Australia/Sydney');
-    expect(title).not.toContain('—');
+    expect(title).not.toContain('\u2014');
   });
 
   it('renders as a small tag, with the hours for a screen reader too', () => {

@@ -26,7 +26,7 @@ describe('API keys', () => {
 
   it('keeps UI copy free of em dashes', () => {
     for (const m of CREDENTIAL_META)
-      for (const text of [m.name, m.desc, m.removes, m.getLabel]) expect(text).not.toContain('—');
+      for (const text of [m.name, m.desc, m.removes, m.getLabel]) expect(text).not.toContain('\u2014');
   });
 });
 

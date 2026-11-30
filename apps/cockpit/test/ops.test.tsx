@@ -7,7 +7,7 @@ import { formatKey } from '../src/ops/LicenceScreen';
 
 describe('ops helpers', () => {
   it('says durations the way a person would', () => {
-    expect(duration(null)).toBe('—');
+    expect(duration(null)).toBe('\u2014');
     expect(duration(0.4)).toBe('<1 ms');
     expect(duration(340)).toBe('340 ms');
     expect(duration(4_200)).toBe('4.2 s');

@@ -127,7 +127,7 @@ describe('the Providers and paying chapter', () => {
   it('follows the copy rules: no em dashes, no carriage returns, no hype', () => {
     for (const a of ARTICLES.filter((x) => x.sources)) {
       const text = `${a.title}\n${a.summary}\n${a.body}`;
-      expect(text, a.id).not.toContain('—');
+      expect(text, a.id).not.toContain('\u2014');
       expect(text, a.id).not.toContain('\r');
       expect(text, a.id).not.toMatch(/\b(revolutionary|seamless|game-changing|blazing)\b/i);
     }
