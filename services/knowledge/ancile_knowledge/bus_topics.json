@@ -1,0 +1,38 @@
+{
+  "_note": "Knowledge's side of the topic registry in packages/contracts/src/bus.ts. A Core test (test/outbox/topics.test.ts) holds this file to the registry, topic by topic: change one and the other fails.",
+  "publishes": {
+    "source.progress": {
+      "v": 1,
+      "durability": "durable",
+      "merge": "latest",
+      "retention_days": 7,
+      "key": { "field": "source_id" },
+      "scope": "source"
+    },
+    "source.version.replaced": {
+      "v": 1,
+      "durability": "durable",
+      "merge": "none",
+      "retention_days": 7,
+      "key": { "field": "source_id" },
+      "scope": "source"
+    },
+    "embed.progress": {
+      "v": 1,
+      "durability": "ephemeral",
+      "merge": "latest",
+      "retention_days": 7,
+      "key": { "const": "embed" },
+      "scope": null
+    },
+    "embed.reindex.started": {
+      "v": 1,
+      "durability": "durable",
+      "merge": "none",
+      "retention_days": 7,
+      "key": { "const": "embed" },
+      "scope": null
+    }
+  },
+  "consumes": ["embed.config.changed"]
+}

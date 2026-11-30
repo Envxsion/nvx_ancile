@@ -1,0 +1,7 @@
+## Keystone: answers in the bar (K4a)
+
+`POST /api/v1/keystone/answer` with `{ question, notebook_id?, thread_id?, read: { notebook, thread } }` answers in lines of JSON (`application/x-ndjson`), one event each: `start` (the model with its tier and whether it runs on this computer, whether the notebook in view is private, what was read, and the numbered citations), then `delta` lines of text, then `done` (the model that answered, the citation numbers used, tokens and cost) or `error` (`code`, `title`, `hint`). The model is the cheapest ready tier whose window holds the prompt (`utility.keystone`, aimed at Small). A notebook or thread is read only when its flag in `read` is true; the bar sets a flag only after the person confirms its chip. A hosted model sees passages only from the notebook in view and message hits only from notebooks that are not private; a private notebook (or a thread that keeps its data here) is answered by a model on this computer or refused before anything is searched, read or sent. Searches are by words and embed nothing.
+
+`POST /api/v1/keystone/answer/thread` with `{ question, answer, notebook_id?, model_id?, citations }` keeps a finished answer as a new thread (a user message and the assistant's answer, citations in the answer's provenance) and answers `201 { thread_id }`.
+
+Both routes are the paired browser's alone (a script with the install key gets 403 `auth.browser_session_required`): an answer spends tokens and may read what the person confirmed.

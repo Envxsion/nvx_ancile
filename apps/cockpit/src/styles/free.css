@@ -1,0 +1,216 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  Free models (Settings › Models › Spend and limits)
+ *  Ref      |  FR1 · free/FreeModels.tsx · contracts/free.ts
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  Rows separated by a hairline and a surface tint, a name
+ *           |  and its badges on one line that wraps, the figures
+ *           |  under it, details on request. No shadow (not a raised
+ *           |  layer), no violet except the one primary button of a
+ *           |  paused offer, no gold. Tokens only.
+ * ------------------------------------------------------------------
+ */
+
+.free-panel {
+  min-width: 0;
+}
+.free__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  margin-bottom: 8px;
+}
+.free__bar > .setting__desc {
+  flex: 1 1 220px;
+  margin-top: 0;
+}
+.free__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.free__switch .setting__desc {
+  margin-top: 0;
+}
+.free__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.free__row {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  overflow-wrap: anywhere;
+}
+.free__row[data-status='paused'] {
+  border-color: var(--warn);
+}
+.free__row[data-status='quarantined'] {
+  border-color: var(--fail);
+}
+.free__row[data-status='gone'],
+.free__row[data-status='unconfirmed'] {
+  background: transparent;
+}
+.free__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.free__name {
+  font-weight: 600;
+  min-width: 0;
+}
+.free__provider {
+  color: var(--mute);
+}
+/* Badges: small marks read as badges (data-text="badge"), never violet. */
+.free__terms,
+.free__status,
+.free__tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-pill);
+  color: var(--mute);
+  font-size: var(--t-meta);
+  line-height: 1.5;
+}
+.free__terms[data-terms='human_review'],
+.free__terms[data-terms='may_train'] {
+  border-color: var(--warn);
+  color: var(--fg);
+}
+.free__terms[data-terms='unknown'] {
+  border-style: dashed;
+}
+.free__status[data-status='paused'],
+.free__status[data-status='marked'] {
+  border-color: var(--warn);
+  color: var(--fg);
+}
+.free__status[data-status='quarantined'] {
+  border-color: var(--fail);
+  color: var(--fg);
+}
+.free__tag {
+  border-style: dashed;
+  color: var(--fg);
+}
+.free__meta {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--t-meta);
+}
+.free__provider,
+.free__detail dt,
+.free__sources,
+.free__bar > .setting__desc {
+  font-size: var(--t-meta);
+}
+.free__ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.free__ask .setting__desc {
+  flex: 1 1 220px;
+  margin-top: 0;
+}
+.free__more,
+.free__others {
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: var(--t-small);
+  text-align: left;
+  cursor: pointer;
+}
+.free__more:hover,
+.free__others:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+/* The row's name after "Details" is for a screen reader: sighted people see the row it sits in. */
+.free__more-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.free__others {
+  margin-top: 8px;
+}
+.free__details {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--hair);
+}
+.free__detail {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.free__detail dt {
+  color: var(--mute);
+}
+.free__detail dd {
+  margin: 0;
+  min-width: 0;
+}
+.free__sources {
+  margin-top: 12px;
+}
+
+/* A long unbroken word (a model id, a translated phrase) wraps instead of pushing the row past its tile. */
+.free-panel .setting-block__rows,
+.free-panel .setting,
+.free-panel p,
+.free-panel li,
+.free-panel span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* The block rounds its corners with overflow hidden, which cut the ring of a link at its edge. */
+.free-panel .setting-block {
+  overflow: visible;
+}
+.free__sources a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+:root[data-targets='large'] .free__sources a {
+  min-height: 44px;
+  min-width: 44px;
+}
+@media (pointer: coarse) {
+  .free__more,
+  .free__others {
+    min-height: 44px;
+  }
+}

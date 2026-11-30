@@ -1,0 +1,151 @@
+/* Handoffs (CC5): the dialog that writes, lists and starts from a handoff pack. Tokens only. */
+
+.ap-dialog.handoff {
+  /* --win-w and --win-h are the window in the body's zoomed pixels (aperture dialog.css): at a large interface
+     zoom a plain 100vw or 86vh is wider and taller than the window. */
+  width: min(640px, calc(var(--win-w) - 32px));
+  top: 7vh;
+  max-height: calc(var(--win-h) * 0.86);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.handoff__write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.handoff__own {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.handoff__problem {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: rgb(var(--warn-rgb) / 0.08);
+  font-size: var(--t-small);
+}
+
+.handoff__list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.handoff__row {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--chalk);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.handoff__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.handoff__when {
+  color: var(--fg-2);
+}
+
+.handoff__goal {
+  margin: 0;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+
+.handoff__warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  background: rgb(var(--warn-rgb) / 0.08);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.handoff__note {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.handoff__words {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--wash-2);
+  font-size: var(--t-small);
+}
+.handoff__words dt {
+  color: var(--fg-2);
+  font-weight: 560;
+}
+.handoff__words dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.handoff__ask {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: rgb(var(--warn-rgb) / 0.08);
+}
+.handoff__ask-title {
+  margin: 0;
+  font-weight: 560;
+}
+.handoff__commits {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+}
+.handoff__commits li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.handoff__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.handoff__empty {
+  margin: 14px 0 0;
+  color: var(--fg-2);
+}
+
+.handoff__seam {
+  margin: 4px 0 0;
+  color: var(--fg-2);
+}

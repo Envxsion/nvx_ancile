@@ -1,0 +1,45 @@
+/* Settings › Privacy and permissions › What leaves this computer (ST1b).
+   A plain list of the existing setting rows: tokens only, no colour for status, no shadow. */
+
+.st-leaves {
+  min-width: 0;
+}
+.st-leaves__status {
+  margin: 0 0 8px;
+  font-size: var(--t-small);
+}
+.st-leaves__none {
+  padding: 6px 0 10px;
+}
+.st-leaves__head {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 560;
+  color: var(--ink);
+}
+.st-leaves__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.st-leaves .setting__words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.st-leaves .setting__desc,
+.st-leaves .setting__note {
+  max-width: 56ch;
+}
+.st-leaves .setting__control .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  min-height: 30px;
+}
+:root[data-targets='large'] .st-leaves .setting__control .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (pointer: coarse) {
+  .st-leaves .setting__control .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

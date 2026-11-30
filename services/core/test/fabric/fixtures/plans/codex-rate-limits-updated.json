@@ -1,0 +1,7 @@
+{
+  "rateLimits": {
+    "limitId": "codex",
+    "primary": { "usedPercent": 100, "resetsAt": 1794031200, "windowDurationMins": 300 },
+    "rateLimitReachedType": "rate_limit_reached"
+  }
+}

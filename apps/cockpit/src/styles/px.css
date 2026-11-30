@@ -1,0 +1,63 @@
+/* PX1: details that show the material. Tokens only. */
+
+/* --- Lamps beside the clock -------------------------------------------------- */
+.px-lamps {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--seg-h, 24px);
+}
+.px-lamp {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: var(--seg-h, 24px);
+  border-radius: var(--r-xs);
+  color: var(--fg-2);
+  animation: px-lamp-in var(--d-short) var(--ease-out) both;
+}
+.px-lamp:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+/* The lit point: a small round lamp at the glyph's corner. */
+.px-lamp__point {
+  position: absolute;
+  right: 3px;
+  top: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--fg-2);
+  box-shadow: 0 0 0 1.5px var(--chrome, var(--ground));
+}
+.px-lamp[data-lamp='agent'] {
+  color: var(--signal-ink);
+}
+.px-lamp[data-lamp='agent'] .px-lamp__point {
+  background: var(--signal);
+}
+.px-lamp[data-lamp='microphone'] .px-lamp__point,
+.px-lamp[data-lamp='camera'] .px-lamp__point {
+  background: var(--warn);
+}
+.px-lamp[data-lamp='private'] .px-lamp__point {
+  background: var(--gold);
+}
+@keyframes px-lamp-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+:root[data-motion='reduced'] .px-lamp,
+:root[data-fid='performance'] .px-lamp {
+  animation: none;
+}
+@media (forced-colors: active) {
+  /* Backgrounds are system colours here; a ring keeps the lit point visible. */
+  .px-lamp__point {
+    border: 3px solid CanvasText;
+  }
+}

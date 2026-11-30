@@ -1,0 +1,645 @@
+/* ---------------------------------------------------------------------------
+   Surface views (DI3 part B): charts, tables, timelines and figures drawn from a
+   view. Tokens only, both worlds, higher contrast raises every line. Colour
+   marks series only, from the data ramp, and never violet (violet is focus, the
+   primary action and live state). No shadow, and nothing animates in CSS: the
+   marks are drawn where they are. A surface sits in a thread, a window or the
+   bar, so everything wraps by the surface's own width (container queries).
+   ------------------------------------------------------------------------ */
+
+/* The data ramp past the four Usage draws: five to seven, from the same hues. */
+:root {
+  --series-5: var(--s-amber);
+  --series-6: var(--s-magenta);
+  --series-7: var(--ink-2);
+}
+
+.sf-wait {
+  display: grid;
+  align-content: start;
+}
+
+.sf-by {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+
+/* Chart */
+.sf-chart {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sf-chart__plot {
+  position: relative;
+  min-width: 0;
+}
+
+.sf-chart__read {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: var(--t-meta);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.sf-plot {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.sf-plot__grid {
+  stroke: var(--hair);
+  stroke-width: 1;
+}
+
+.sf-plot__grid[data-zero] {
+  stroke: var(--ink-3);
+}
+
+/* Axis words: 12px in the readable ink, in tabular figures, so a column of values reads as a column. Figures share one
+   face: the data face (a figure card's value, a table's number and a chart's ticks all are [data-num], tokens.css), so
+   "0%" beside "22" and "26" never reads as two fonts. */
+.sf-plot__tick {
+  fill: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.sf-plot__hit {
+  fill: transparent;
+}
+
+.sf-plot__cursor {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+
+.sf-plot g[tabindex]:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 1px;
+}
+
+.sf-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sf-area {
+  opacity: 0.85;
+}
+
+.sf-rule {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+/* Sorted bars and dot plots: a row a thing, so a long name is never cut by an axis. */
+.sf-hbars {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-hbars__row {
+  display: grid;
+  grid-template-columns: minmax(80px, 30%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: var(--sf-in);
+}
+
+/* Pointing at a row lifts it: its tint, a stronger name and value; the other bars step back (surfaces-motion.css). */
+.sf-hbars__row[data-active] {
+  background: var(--well);
+}
+
+.sf-hbars__row[data-active] .sf-hbars__name {
+  font-weight: 600;
+}
+
+.sf-hbars__row:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 1px;
+}
+
+.sf-hbars__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* The bar sits in a pill-shaped well, so the whole length it could have is there to compare against. */
+.sf-hbars__track {
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: var(--r-pill);
+  background: var(--well);
+  overflow: hidden;
+}
+
+.sf-hbars__lane {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.sf-hbars__dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: var(--r-pill);
+}
+
+.sf-hbars__bar {
+  stroke: none;
+}
+
+.sf-hbars__rail {
+  stroke: var(--hair);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.sf-hbars__stem {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.sf-hbars__value {
+  min-width: 6ch;
+  text-align: end;
+  font-size: var(--t-ui);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+
+.sf-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sf-legend__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--sf-in);
+}
+
+/* Table */
+.sf-data {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The box around Aperture's table: a grid item that may shrink, so the table scrolls inside it and the card never widens. */
+.sf-data__window {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sf-data__scroll {
+  max-width: 100%;
+  overflow: auto;
+}
+
+.sf-data__scroll:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 1px;
+}
+
+.sf-data__filter {
+  width: 100%;
+  max-width: 280px;
+}
+
+.sf-table--data {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sf-table--data th,
+.sf-table--data td {
+  padding: 9px 12px;
+  border-top: 1px solid var(--hair);
+  text-align: start;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+/* A row you point at lifts a step, so a long row is followed across its columns. */
+.sf-table--data tbody tr:hover td {
+  background: var(--well);
+}
+
+/* Only text that came from outside (a thread's title) wraps, and anywhere: it can be one long word. A short
+   word or a number is never broken; the table scrolls sideways inside its own frame instead. */
+.sf-table--data td[data-wrap] {
+  min-width: 14ch;
+  max-width: 36ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sf-table--data thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-top: 0;
+  border-bottom: 1px solid var(--hair-2);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--t-ui);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.sf-table--data [data-align='end'] {
+  text-align: end;
+}
+
+/* Numbers keep the data face (Aperture's [data-num]) and its tabular figures, so a column of them lines up. */
+.sf-table--data td[data-num] {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-ui);
+}
+
+.sf-table__spacer {
+  padding: 0;
+  border: 0;
+}
+
+.sf-sort {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+/* The table scrolls, and a scroller clips what is drawn outside a header: the ring is drawn inside the button. */
+.sf .sf-sort:focus-visible {
+  /* One class more than ".sf :focus-visible" (surfaces.css), which draws every ring 2px outside. */
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+
+/* Rect: a heatmap, a row a series and a cell a point. One hue; an empty cell is empty. */
+.sf-rect {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sf-rect__row {
+  display: grid;
+  grid-template-columns: 3.5ch minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.sf-rect__name {
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+}
+
+.sf-rect__cells,
+.sf-rect__axis {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  gap: 2px;
+}
+
+.sf-rect__cell {
+  display: block;
+  min-width: 0;
+  height: 18px;
+  border-radius: var(--r-xs);
+  background: var(--well);
+}
+
+.sf-rect__cell[data-active] {
+  outline: 1px solid var(--ink);
+}
+
+.sf-rect__axis span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+}
+
+/* Timeline */
+.sf-tl {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* A real rail: a marker for each step on one line that runs the whole way down, so the order reads before the words
+   do. The marker is a shape for how the step ended (a dot, a diamond, a ring), never only a colour. */
+.sf-tl__list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sf-tl__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(100px, 34%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 8px 0 4px;
+  border-radius: var(--sf-in);
+}
+
+.sf-tl__row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 10px;
+  width: 1px;
+  background: var(--hair-2);
+}
+
+.sf-tl__row:first-child::before {
+  top: 50%;
+}
+
+.sf-tl__row:last-child::before {
+  bottom: 50%;
+}
+
+.sf-tl__row:only-child::before {
+  display: none;
+}
+
+.sf-tl__node {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  justify-self: center;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--r-pill);
+  background: var(--series-2);
+  /* A ring of the card's own colour cuts the rail where the marker sits. */
+  outline: 3px solid var(--surface);
+}
+
+.sf-tl__node[data-status='failed'] {
+  border-radius: var(--r-3xs);
+  background: var(--fail);
+  transform: rotate(45deg);
+}
+
+.sf-tl__node[data-status='waiting'],
+.sf-tl__node[data-status='running'] {
+  border: 2px solid var(--ink-3);
+  background: var(--surface);
+}
+
+.sf-tl__node[data-status='skipped'] {
+  border: 2px dashed var(--ink-3);
+  background: var(--surface);
+}
+
+.sf-tl__row:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 1px;
+}
+
+.sf-tl__label {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* The name gives way (an ellipsis); the status after it keeps its place inside the label. */
+.sf-tl__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sf-tl__status {
+  flex: none;
+  color: var(--ink-2);
+  font-weight: 600;
+  white-space: pre;
+}
+
+.sf-tl__track {
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: var(--r-pill);
+  background: var(--well);
+  overflow: hidden;
+}
+
+/* The track is a well now; its own hairline only shows in higher contrast. */
+.sf-tl__rail {
+  stroke: none;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.sf-tl__bar {
+  fill: var(--series-2);
+}
+
+.sf-tl__bar[data-status='failed'] {
+  fill: var(--fail);
+}
+
+.sf-tl__bar[data-status='waiting'],
+.sf-tl__bar[data-status='skipped'] {
+  fill: var(--ink-3);
+}
+
+.sf-tl__time {
+  min-width: 7ch;
+  text-align: end;
+  font-size: var(--t-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* Figures */
+.sf-figs {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sf-figs__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A figure is a small tile: the label small and quiet, the number the biggest thing in it, the change under it. */
+.sf-fig {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hair);
+  border-radius: var(--sf-in);
+  background: var(--well);
+}
+
+.sf-fig:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.sf-fig__label,
+.sf-fig__against {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+
+.sf-fig__value {
+  font-size: var(--t-h2);
+  font-weight: 650;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sf-fig__against {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+}
+
+.sf-fig__dir {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  fill: var(--ink-2);
+}
+
+/* The history of the number, as wide as the tile, in a line the weight of a hairline plus a little. */
+.sf-fig__spark {
+  display: block;
+  width: 100%;
+  max-width: 140px;
+  height: 22px;
+  margin-top: 4px;
+}
+
+.sf-fig__spark polyline {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* A narrow tile: the name goes above its bar. */
+@container (max-width: 420px) {
+  .sf-hbars__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+    padding-block: 3px;
+  }
+  /* The rail keeps its own column; the name goes above the bar and the time. */
+  .sf-tl__row {
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    row-gap: 2px;
+    padding-block: 3px;
+  }
+  .sf-tl__row .sf-tl__node {
+    grid-row: 1 / span 2;
+  }
+  .sf-hbars__row .sf-hbars__name {
+    grid-column: 1 / -1;
+  }
+  .sf-tl__row .sf-tl__label {
+    grid-column: 2 / -1;
+  }
+  .sf-figs__grid {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+}
+
+:root[data-contrast='high'] .sf-fig,
+:root[data-contrast='high'] .sf-table--data th,
+:root[data-contrast='high'] .sf-table--data td {
+  border-color: var(--ink-2);
+}
+
+:root[data-contrast='high'] .sf-plot__grid,
+:root[data-contrast='high'] .sf-hbars__rail,
+:root[data-contrast='high'] .sf-tl__rail {
+  stroke: var(--ink-3);
+}
+
+:root[data-targets='large'] .sf-sort,
+:root[data-targets='large'] .sf-hbars__row,
+:root[data-targets='large'] .sf-tl__row {
+  min-height: 44px;
+}
+
+:root[data-targets='large'] .sf-sort {
+  min-width: 44px;
+}
+
+@media (pointer: coarse) {
+  .sf-hbars__row,
+  .sf-tl__row {
+    min-height: 44px;
+  }
+}

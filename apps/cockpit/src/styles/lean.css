@@ -1,0 +1,34 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  Tools nobody uses (a notebook's scope)
+ *  Ref      |  RF1a · efficiency/LeanContext.tsx · contracts/
+ *           |  leanContext.ts
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  Spacing only: lines of text and a row of the existing
+ *           |  buttons, separated by a hairline. No new look for any
+ *           |  control, no shadow, no violet.
+ * ------------------------------------------------------------------
+ */
+
+.lean__part {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.lean__part + .lean__part {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hair);
+}
+.lean__line {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small, 13px);
+  overflow-wrap: anywhere;
+}
+.lean__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

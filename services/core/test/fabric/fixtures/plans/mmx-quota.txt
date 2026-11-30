@@ -1,0 +1,3 @@
+M Plan usage
+5-hour window: 41% used, resets at 2026-11-07T06:00:00Z
+Weekly: 1,200 / 15,000 requests, resets at 2026-11-12T00:00:00Z

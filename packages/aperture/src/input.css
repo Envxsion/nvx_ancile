@@ -1,0 +1,262 @@
+/* ==========================================================================
+   Inputs: the field family (UO1a)
+
+   Study 6 (studies kit.css .inp, .srch, .sel, .is-err): a well cut into the
+   surface, darker where the light cannot reach, with a hairline edge and the
+   cut corner. Tokens only. Top-level rules only.
+
+   Forms:  text, number (tabular figures), search (a glass, a count, clear),
+           long text (area), select (a raised plate with a chevron; the list
+           is the system's), and the frame a composite input sits in.
+   States: rest, hover (the edge darkens), focus (a line inside the cut: an
+           outline would be clipped), disabled (a flat well), invalid (a red
+           hairline, a red lower line and a notch at the top left; never
+           colour alone: aria-invalid and the message carry it too).
+   Touch:  44 high (--ctl, context.css).
+   ========================================================================== */
+
+.ap-input,
+.ap-search,
+.ap-frame {
+  --cut: var(--cut-s);
+  --notch: transparent;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-body);
+  background:
+    linear-gradient(135deg, var(--notch) 0 7px, transparent 7px),
+    linear-gradient(180deg, color-mix(in oklab, var(--well) 92%, rgb(var(--shade-rgb))), var(--raise) 70%);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 1px 2px 3px rgb(var(--shade-rgb) / 0.14);
+  transition:
+    box-shadow var(--d-micro) var(--ease-out),
+    background-color var(--d-micro) var(--ease-out);
+}
+[data-theme='dark'] :is(.ap-input, .ap-search, .ap-frame) {
+  background:
+    linear-gradient(135deg, var(--notch) 0 7px, transparent 7px),
+    linear-gradient(180deg, var(--well), color-mix(in oklab, var(--well) 70%, var(--surface)));
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 2px 4px rgb(var(--shade-rgb) / 0.7);
+}
+.ap-input {
+  display: block;
+  height: auto;
+  min-height: max(36px, var(--ctl, 24px));
+  padding: 6px 11px;
+  line-height: 1.4;
+}
+.ap-input::placeholder,
+.ap-search__input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+.ap-input--sm {
+  min-height: max(28px, var(--ctl, 24px));
+  padding: 3px 9px;
+  font-size: var(--t-small);
+}
+.ap-input--mono {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+}
+.ap-input--number {
+  font-variant-numeric: tabular-nums;
+}
+.ap-input--area {
+  min-height: 72px;
+  padding: 9px 11px;
+  line-height: 1.5;
+  resize: vertical;
+}
+:root[data-targets='large'] .ap-input {
+  min-height: max(36px, 44px);
+}
+
+/* ---- Hover and focus ------------------------------------------------------- */
+:is(.ap-input, .ap-search, .ap-frame):hover:not(:disabled, [aria-disabled='true'], :focus-within) {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--ink) 34%, transparent),
+    inset 1px 2px 3px rgb(var(--shade-rgb) / 0.14);
+}
+.ap-input:focus {
+  outline: none;
+}
+.ap-input:focus-visible,
+.ap-input:focus,
+.ap-search:focus-within,
+.ap-frame:focus-within {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+
+/* ---- Invalid: a red edge, a red lower line and a notch ---------------------- */
+:is(.ap-input, .ap-frame)[aria-invalid='true'],
+.ap-search[data-invalid],
+.ap-frame:has([aria-invalid='true']) {
+  --notch: var(--fail);
+  box-shadow:
+    inset 0 0 0 1px var(--fail),
+    inset 0 -2px 0 color-mix(in oklab, var(--fail) 60%, transparent);
+}
+
+/* ---- Disabled: a flat well -------------------------------------------------- */
+.ap-input:is(:disabled, [aria-disabled='true']),
+.ap-search:has(.ap-search__input:disabled) {
+  color: var(--ink-3);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  cursor: not-allowed;
+}
+.ap-input:read-only:not(select, :disabled) {
+  background: var(--well);
+}
+
+/* ---- Select: a raised plate with a chevron --------------------------------- */
+select.ap-input,
+.ap-input--select {
+  appearance: none;
+  padding-right: 30px;
+  cursor: pointer;
+  background:
+    linear-gradient(135deg, var(--notch) 0 7px, transparent 7px),
+    linear-gradient(45deg, transparent 50%, var(--ink-3) 50%) calc(100% - 16px) 50% / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--ink-3) 50%, transparent 50%) calc(100% - 11px) 50% / 5px 5px no-repeat,
+    linear-gradient(180deg, var(--raise), var(--surface-2));
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 -2px 0 var(--hair-2);
+}
+[data-theme='dark'] :is(select.ap-input, .ap-input--select) {
+  background:
+    linear-gradient(135deg, var(--notch) 0 7px, transparent 7px),
+    linear-gradient(45deg, transparent 50%, var(--ink-3) 50%) calc(100% - 16px) 50% / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--ink-3) 50%, transparent 50%) calc(100% - 11px) 50% / 5px 5px no-repeat,
+    linear-gradient(180deg, var(--raise), var(--surface-2));
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 -2px 0 rgb(var(--shade-rgb) / 0.45);
+}
+:is(select.ap-input, .ap-input--select):disabled {
+  cursor: not-allowed;
+}
+:is(select.ap-input, .ap-input--select) option {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+/* ---- Search: a glass, the query, a count and clear -------------------------- */
+.ap-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: max(36px, var(--ctl, 24px));
+  padding: 0 4px 0 11px;
+}
+.ap-search--sm {
+  min-height: max(28px, var(--ctl, 24px));
+  font-size: var(--t-small);
+}
+.ap-search__glass {
+  flex: none;
+  color: var(--ink-3);
+}
+.ap-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.ap-search__input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.ap-search__count {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+}
+.ap-search__clear {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: max(28px, var(--ctl, 24px));
+  height: max(28px, var(--ctl, 24px));
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+.ap-search__clear:hover {
+  color: var(--ink);
+}
+.ap-search__clear:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+
+/* ---- The frame of a composite input (the composer) --------------------------
+   The cut, the edge and the focus line; the face is the host's own material
+   (a raised face by default, the glass a look asks for), so a frame never
+   becomes a well around a whole composer. */
+.ap-frame {
+  --cut: var(--cut-m);
+  background: linear-gradient(180deg, var(--raise), color-mix(in oklab, var(--raise) 85%, var(--surface-2)));
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 2px 3px rgb(var(--shade-rgb) / 0.07);
+}
+[data-theme='dark'] .ap-frame {
+  background: linear-gradient(180deg, var(--raise), color-mix(in oklab, var(--raise) 85%, var(--surface-2)));
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 1px 0 rgb(var(--rim-rgb) / var(--rim-alpha));
+}
+
+/* ---- High contrast and forced colours ------------------------------------- */
+:root[data-contrast='high'] :is(.ap-input, .ap-search, .ap-frame) {
+  box-shadow: inset 0 0 0 2px var(--hair-2);
+}
+@media (forced-colors: active) {
+  .ap-input,
+  .ap-search,
+  .ap-frame {
+    clip-path: none;
+    border: 1px solid CanvasText;
+    background: Field;
+    color: FieldText;
+  }
+  :is(.ap-input, .ap-frame)[aria-invalid='true'],
+  .ap-search[data-invalid] {
+    border: 2px solid CanvasText;
+  }
+  .ap-input:focus-visible,
+  .ap-search:focus-within,
+  .ap-frame:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

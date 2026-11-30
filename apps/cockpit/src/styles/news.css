@@ -1,0 +1,86 @@
+/* H5a: the What is new page in the guide (help/WhatsNewPage.tsx). Tokens only; quiet: hairlines and a tint, no shadow. */
+.news {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 4px;
+}
+.news__lead {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--fg-2);
+  font-size: var(--t-body);
+  line-height: 1.55;
+}
+.news__group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.news__h {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+  font-size: var(--t-small);
+  font-weight: 620;
+  color: var(--fg-3);
+}
+.news__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.news__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 8px 4px 8px 10px;
+  border-radius: var(--r-sm);
+}
+.news__row + .news__row {
+  border-top: 1px solid var(--hair);
+}
+.news__row:hover {
+  background: var(--chalk);
+}
+.news__text {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 2px;
+  min-width: 0;
+}
+.news__name {
+  color: var(--fg);
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.news__line {
+  font-size: var(--t-small);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.news__row > button {
+  flex: none;
+}
+
+/* The newest release's tours, folded under the guide's tour list. */
+.help__more {
+  margin-top: 4px;
+}
+.help__more > summary {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-small);
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.help__more > summary:hover {
+  background: var(--chalk);
+  color: var(--fg);
+}

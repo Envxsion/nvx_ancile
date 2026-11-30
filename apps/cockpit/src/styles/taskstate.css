@@ -1,0 +1,470 @@
+/* HO2b: the side panel's Task tab (drawer/TaskPanel.tsx). Tokens only; violet is for focus and the primary action. */
+
+.task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.task__section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.task__h {
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--fg-2);
+}
+
+/* A line of the record: its words, and the pencil that shows on hover and focus (always where there is no hover). */
+.task__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.task__list--num {
+  counter-reset: step;
+}
+.task__list--num > .task__item {
+  counter-increment: step;
+}
+.task__list--num > .task__item .task__text::before {
+  content: counter(step) '. ';
+  color: var(--mute);
+}
+.task__item {
+  min-width: 0;
+}
+.task__line {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  min-width: 0;
+  font-size: var(--t-body);
+  line-height: 1.45;
+}
+.task__text {
+  flex: 1 1 12ch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.task__text:focus-visible,
+.task__changed:focus-visible {
+  outline: none;
+  border-radius: var(--r-xs);
+  box-shadow: var(--focus-ring);
+}
+/* Windows contrast themes drop box-shadows: the ring is an outline in the system's own colour there. */
+@media (forced-colors: active) {
+  .task__text:focus-visible,
+  .task__changed:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}
+/* Words that carry a tooltip (a decision's reason, why a file is marked changed) are buttons, so the keyboard reaches them. */
+.task__reason {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: default;
+}
+/* QF15f: "from your words" is a small dot, no words; the tooltip carries them. Not violet: it is not live state. */
+.task__mark {
+  flex: none;
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill, 999px);
+  background: var(--mute);
+  opacity: 0.7;
+}
+.task__mark:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.task__text--done {
+  color: var(--fg-3);
+  text-decoration: line-through;
+}
+.task__kind {
+  font-size: var(--t-meta);
+  color: var(--mute);
+}
+.task__meta {
+  flex: none;
+  font-size: var(--t-meta);
+  color: var(--mute);
+}
+li.task__meta {
+  list-style: none;
+}
+.task__edit {
+  flex: none;
+  margin-inline-start: auto;
+  opacity: 0;
+  transition: opacity var(--d-micro) var(--ease-out);
+}
+.task__line:hover .task__edit,
+.task__line:focus-within .task__edit,
+.task__edit:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .task__edit {
+    opacity: 1;
+  }
+}
+.task__done {
+  flex: none;
+  color: var(--fg-3);
+}
+.task__done:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+/* Files */
+.task__file {
+  align-items: center;
+}
+.task__path {
+  flex: 1 1 10ch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+}
+.task__mark {
+  flex: none;
+  padding: 0 7px;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+  font-size: var(--t-meta);
+  line-height: 20px;
+}
+.task__changed {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  color: var(--fg-2);
+  font-size: var(--t-meta);
+}
+
+/* A field open on one line */
+.task__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.task__input,
+.task__select {
+  min-width: 0;
+}
+.task__select {
+  width: auto;
+  max-width: 100%;
+}
+.task__form-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.task__form-acts .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  min-height: 30px;
+}
+.task__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  /* 30px so the target is still 24px at the smallest zoom (0.8). */
+  min-height: 30px;
+  font-size: var(--t-small);
+}
+.task__settled {
+  margin-top: 4px;
+  font-size: var(--t-small);
+}
+.task__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  color: var(--fg-2);
+}
+
+/* The panel's own loading, empty and failed states: a narrow pane wraps them instead of running out of it. */
+.task-pane {
+  min-width: 0;
+}
+.task-pane .error-state {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.task-pane .error-state__text {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.task-pane .error-state__text > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.task-pane .error-state__actions {
+  flex-wrap: wrap;
+}
+
+/* Another window moved the state first */
+.task__stale {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--chalk);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  font-size: var(--t-small);
+  line-height: 1.45;
+}
+
+/* Notes about the record itself: only when they apply */
+.task__notes {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.task__note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--t-meta);
+  line-height: 1.5;
+}
+
+/* A finger needs 40 px, and large targets (Settings → Appearance) 44 px: every control in the pane, not only the pencils. */
+@media (pointer: coarse) {
+  .task-pane
+    :is(
+      .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)),
+      .ap-btn--link,
+      .ap-input,
+      .ap-btn--icon,
+      .task__reason
+    ) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .task__edit,
+  .task__done {
+    width: 40px;
+    height: 40px;
+  }
+}
+:root[data-targets='large']
+  .task-pane
+  :is(
+    .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)),
+    .ap-btn--link,
+    .ap-input,
+    .ap-btn--icon,
+    .task__reason
+  ) {
+  min-width: 44px;
+  min-height: 44px;
+}
+:root[data-targets='large'] .task__edit,
+:root[data-targets='large'] .task__done {
+  width: 44px;
+  height: 44px;
+}
+
+/* Merge: both branches' task states side by side, and which one the new thread starts from. */
+.merge__state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.merge__state > legend {
+  padding: 0 0 6px;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--fg-2);
+}
+.merge__state-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.merge__state-col {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--chalk);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.merge__state-col[data-kept] {
+  box-shadow: inset 0 0 0 1px var(--fg-3);
+}
+.merge__state-goal,
+.merge__state-sum {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.merge__state-goal {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: var(--t-body);
+}
+.merge__state-sum {
+  font-size: var(--t-meta);
+}
+
+/* HO2c: carry the work on (drawer/TaskActions.tsx). Quiet: links under the next step; the rest shows only when it applies. */
+.task__actions {
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+}
+.task__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  min-width: 0;
+}
+.task__action {
+  min-height: 30px;
+  font-size: var(--t-small);
+  text-align: start;
+}
+.task__resume,
+.task__wait {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--chalk);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.task__wait .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)),
+.task__resume .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  justify-self: start;
+  max-width: 100%;
+}
+.task__check {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.task__check-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.task__check-line {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid var(--hair-2);
+  list-style: none;
+}
+.task__check-line[data-severity='blocks'] {
+  border-inline-start-color: var(--fg-2);
+}
+/* "May have run": a small worded tag before the line (25 Nov: it wore .task__mark, a 6px dot, and its letters stacked). */
+.task__flag {
+  flex: none;
+  align-self: center;
+  padding: 0 6px;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-pill, 999px);
+  color: var(--ink-2);
+  font-size: var(--t-meta, 12px);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.task__todo {
+  display: block;
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--t-meta);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.task__switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--t-body);
+}
+.task__switch > input {
+  flex: none;
+  margin-top: 3px;
+}
+.task__switch > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+@media (pointer: coarse) {
+  .task__action {
+    min-height: 40px;
+  }
+}
+:root[data-targets='large'] .task__action {
+  min-height: 44px;
+}
+
+/* The two inline forms (Continue on another model, Hand to…): in the pane, never a dialog. */
+.task__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--chalk);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.task__panel .field,
+.task__panel .ap-input {
+  min-width: 0;
+  max-width: 100%;
+}

@@ -1,0 +1,200 @@
+/* ==========================================================================
+   Tile (UO1c)
+
+   A working surface on the slab (materials.css .slab): cut at --cut-m,
+   its thickness on the shadow side, a hairline edge lit from the light.
+   DX1 §04: tiles sit on layer 2 with a contact shadow by Day and a lit
+   edge by Night. A tile is not a raised layer: while idle it throws no
+   cast shadow; a live tile casts again (what casts is alive).
+
+   States: rest; hover (the head under the pointer): the contact shadow
+           tightens by Day, the rim brightens by Night, and dock marks
+           show on the sides; press: the tile dips into its shadow, the
+           rim flares by Night; focused (the tile in use): a violet line
+           along the top edge, joined to the live tab; live; held.
+   Reduced motion and Performance: no transition; Performance flat.
+   Tokens only. Top-level rules only.
+   ========================================================================== */
+
+.ap-tile {
+  --tile-head-sheen: color-mix(in oklab, rgb(var(--light-rgb)) 18%, transparent);
+}
+[data-theme='dark'] .ap-tile {
+  --tile-head-sheen: color-mix(in oklab, rgb(var(--light-rgb)) 3%, transparent);
+}
+
+/* Idle: no cast, only the contact shadow (Day) and the lit edge (Night). */
+.ap-tile:not([data-live]) .slab__cast {
+  display: none;
+}
+.ap-tile .slab__contact,
+.ap-tile .slab__edge {
+  transition:
+    transform var(--d-micro) var(--ease-out),
+    filter var(--d-micro) var(--ease-out),
+    opacity var(--d-micro) var(--ease-out);
+}
+
+.ap-tile__face {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---- The head: the study's tile head (base.css .thead) --------------------- */
+.ap-tile__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+  border-bottom: 1px solid var(--hair);
+  background: linear-gradient(180deg, var(--tile-head-sheen), transparent);
+}
+.ap-tile__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+.ap-tile__back[hidden] {
+  display: none;
+}
+/* Content placed over a tile's body from outside it (the workspace keeps its surfaces apart from their tiles,
+   so moving a pane never remounts them): the tile's cut at its foot, so the content never covers the cut. */
+.ap-tile-foot {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut-m)), calc(100% - var(--cut-m)) 100%, 0 100%);
+}
+
+/* ---- The focus line: along the top edge, from the cut to the far side ------ */
+.ap-tile__head::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(var(--cut) - 1px);
+  right: 0;
+  height: var(--focus-w);
+  background: var(--signal);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--d-micro) var(--ease-out);
+}
+.ap-tile[data-focused] .ap-tile__head::before {
+  opacity: 1;
+}
+
+/* ---- Hover: the contact shadow tightens (Day), the rim brightens (Night) ---- */
+.ap-tile:hover {
+  --kdx: calc(var(--contact-dx-2) * 0.5);
+  --kdy: calc(var(--contact-dy-2) * 0.5);
+  --kblur: calc(var(--contact-blur-2) * 0.6);
+}
+[data-theme='dark'] .ap-tile:hover .slab__edge {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--ink) 40%, transparent),
+    color-mix(in oklab, var(--ink) 12%, transparent) 30%,
+    color-mix(in oklab, var(--ink) 8%, transparent)
+  );
+}
+
+/* ---- Press: the tile dips into its shadow; by Night the rim flares --------- */
+.ap-tile:active {
+  --kdx: 0px;
+  --kdy: 0px;
+  --kblur: 1px;
+}
+.ap-tile:active .ap-tile__face {
+  --face-shadow: inset 0 2px 3px rgb(var(--shade-rgb) / 0.16);
+}
+[data-theme='dark'] .ap-tile:active .slab__edge {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--ink) 58%, transparent),
+    color-mix(in oklab, var(--ink) 18%, transparent) 30%,
+    color-mix(in oklab, var(--ink) 10%, transparent)
+  );
+}
+
+/* ---- Dock marks: small round projections on the sides, where it can join --- */
+.ap-tile__dock {
+  position: absolute;
+  z-index: 4;
+  top: calc(50% - 8px);
+  width: 8px;
+  height: 16px;
+  background: var(--raise);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--d-micro) var(--ease-out);
+}
+.ap-tile__dock[data-side='left'] {
+  left: -1px;
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+}
+.ap-tile__dock[data-side='right'] {
+  right: -1px;
+  border-radius: var(--r-pill) 0 0 var(--r-pill);
+}
+.ap-tile__dock::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+/* Saffron is Pro's alone (UO1g): the free edition's marks are neutral. */
+:root[data-edition='pro'] .ap-tile__dock::after {
+  background: var(--saffron);
+}
+.ap-tile__dock[data-side='left']::after {
+  right: 2px;
+}
+.ap-tile__dock[data-side='right']::after {
+  left: 2px;
+}
+.ap-tile:hover > .ap-tile__dock,
+.ap-tile[data-held] > .ap-tile__dock {
+  opacity: 1;
+}
+
+/* ---- Held: lifted to layer 3 (the slab drops cast and blur while it moves) -- */
+.ap-tile[data-held] .slab__cast {
+  display: block;
+}
+
+/* ---- Contrast, fidelity, motion --------------------------------------------- */
+:root[data-contrast='high'] .ap-tile__head {
+  border-bottom-width: 2px;
+}
+:root[data-fid='performance'] .ap-tile__head {
+  background: none;
+}
+:root[data-motion='reduced'] .ap-tile .slab__contact,
+:root[data-motion='reduced'] .ap-tile .slab__edge,
+:root[data-motion='reduced'] .ap-tile__dock,
+:root[data-motion='reduced'] .ap-tile__head::before,
+:root[data-fid='performance'] .ap-tile .slab__contact,
+:root[data-fid='performance'] .ap-tile .slab__edge,
+:root[data-fid='performance'] .ap-tile__dock,
+:root[data-fid='performance'] .ap-tile__head::before {
+  transition: none;
+}
+@media (forced-colors: active) {
+  .ap-tile__head {
+    border-bottom-color: CanvasText;
+    background: none;
+  }
+  .ap-tile__head::before {
+    background: Highlight;
+  }
+  .ap-tile__dock {
+    display: none;
+  }
+  .ap-tile-foot {
+    clip-path: none;
+  }
+}

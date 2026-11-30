@@ -1,0 +1,229 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  Payment sources and the fabric's lines
+ *  Ref      |  roadmap PS1, FB1 · contracts/paymentSources.ts (UR3)
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  The order editor in Settings › Models, and the one
+ *           |  line an engine card or a receipt shows of who pays.
+ *  How      |  A hairline list on the panel surface. The row lifts to
+ *           |  the raised layer only while it is dragged (the one
+ *           |  place it has a shadow). Meters reuse the usage meter's
+ *           |  tones; a source at your limit uses the fail tone, never
+ *           |  violet and never gold. Rows reflow by container width.
+ * ------------------------------------------------------------------
+ */
+
+.fx-sources {
+  container-type: inline-size;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.fx-sources__lede {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--t-small);
+}
+.fx-help {
+  display: inline-grid;
+  place-items: center;
+  color: var(--mute-2);
+  cursor: help;
+}
+.fx-sources__away,
+.fx-sources__empty {
+  margin: 0;
+  font-size: var(--t-small);
+}
+.fx-sources__away {
+  color: var(--fg-2);
+}
+
+.fx-family {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+.fx-family__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.fx-family__name {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 600;
+}
+.fx-family__head .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  margin-left: auto;
+}
+.fx-family__out {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+.fx-family[data-all-out] .fx-family__out select {
+  border-color: var(--warn);
+}
+
+.fx-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+.fx-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 16px minmax(0, 1fr) minmax(0, 1fr) 340px 44px;
+  grid-template-areas: 'grip num name meter limit on';
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px 4px 2px;
+  border-radius: var(--r-md);
+  background: var(--lift);
+}
+.fx-row:hover {
+  background: var(--lift-2);
+}
+/* Lifted while dragged: the raised layer, the only shadow here. */
+.fx-row[data-dragging] {
+  z-index: 1;
+  background: var(--lift-3);
+  box-shadow: var(--shadow-pop);
+}
+.fx-row[data-off] .fx-row__title,
+.fx-row[data-off] .fx-row__meter {
+  color: var(--mute-2);
+}
+.fx-row__grip {
+  grid-area: grip;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--mute-2);
+  cursor: grab;
+  touch-action: none;
+}
+.fx-row__grip:hover {
+  color: var(--fg-2);
+}
+/* The handle's hit area reaches 44 px without growing the row. */
+.fx-row__grip::before {
+  content: '';
+  position: absolute;
+  inset: -4px -8px;
+}
+.fx-row__grip:active {
+  cursor: grabbing;
+}
+.fx-row__num {
+  grid-area: num;
+  color: var(--mute);
+  font-size: var(--t-small);
+  text-align: right;
+}
+.fx-row__name {
+  grid-area: name;
+  display: grid;
+  min-width: 0;
+}
+.fx-row__title,
+.fx-row__kind,
+.fx-row__words {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fx-row__title {
+  font-size: var(--t-body);
+}
+.fx-row__kind {
+  font-size: var(--t-small);
+}
+.fx-row[data-health='signed_out'] .fx-row__kind,
+.fx-row[data-health='needs_key'] .fx-row__kind,
+.fx-row[data-health='degraded'] .fx-row__kind {
+  color: var(--warn);
+}
+.fx-row__meter {
+  grid-area: meter;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--t-small);
+}
+.fx-row__meter[data-stale] .u-meter {
+  opacity: 0.5;
+}
+.fx-row[data-state='at_limit'] .fx-row__words {
+  color: var(--fail);
+}
+.fx-limit {
+  grid-area: limit;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.fx-limit .ap-input,
+.fx-family__out .ap-input {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+}
+.fx-limit .fx-limit__amount {
+  width: 64px;
+}
+.fx-limit__unit {
+  font-size: var(--t-small);
+}
+.fx-row .ap-switch {
+  grid-area: on;
+  justify-self: end;
+}
+/* A switch is 34 by 20 (its thumb is ::after): its press area reaches 44 px high, inside the row. */
+
+/* A narrow pane: the meter and the limit drop under the name. */
+@container (max-width: 760px) {
+  .fx-row {
+    grid-template-columns: 28px 16px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'grip num name on'
+      '. . meter meter'
+      '. . limit limit';
+    row-gap: 6px;
+    padding-block: 8px;
+  }
+  .fx-limit {
+    justify-content: flex-start;
+  }
+}
+
+.fx-paid {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}

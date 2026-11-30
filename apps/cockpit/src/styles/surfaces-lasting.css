@@ -1,0 +1,139 @@
+/* ---------------------------------------------------------------------------
+   Surfaces (DI3f): the schedule and memory cards, inside the same fixed frame as
+   every surface (.sf). Facts are a label and a value; the next three runs are a
+   short list; two lines that disagree sit side by side, and stack in a narrow
+   tile. Tokens only; both worlds; higher contrast draws every line stronger; no
+   shadow, no animation, and violet only for focus (the primary button is
+   Aperture's own).
+   ------------------------------------------------------------------------ */
+
+.sf-lasting {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The thing being kept or scheduled, in its own well with a gold edge: this is what the card is for. */
+.sf-lasting__line {
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--hair);
+  border-inline-start: 3px solid var(--gold);
+  border-radius: var(--sf-in);
+  background: var(--well);
+  color: var(--ink);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sf-lasting__edit {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.sf-lasting__bad {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sf-lasting__try {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: var(--sf-in);
+  background: var(--well);
+}
+
+.sf-lasting__steps {
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.sf-lasting__steps li:not([data-ok]) {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Facts: When, Next, Cost, Where. A label small and quiet, its value in full ink, a hairline between rows. */
+.sf-facts {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 0;
+}
+
+.sf-facts__row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 7px 0;
+}
+
+.sf-facts__row + .sf-facts__row {
+  border-top: 1px solid var(--hair);
+}
+
+.sf-facts dt {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+
+.sf-facts dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sf-times {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two lines that disagree */
+.sf-diff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.sf-diff__side {
+  min-width: 0;
+}
+
+.sf-diff__label {
+  margin: 0 0 2px;
+}
+
+@container (max-width: 420px) {
+  .sf-diff {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sf-facts__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+:root[data-contrast='high'] .sf-lasting__line,
+:root[data-contrast='high'] .sf-lasting__try {
+  border-color: var(--ink-2);
+}
+
+@media (pointer: coarse) {
+  .sf-lasting .sf-input {
+    min-height: 44px;
+  }
+}
+
+:root[data-targets='large'] .sf-lasting .sf-input {
+  min-height: 44px;
+}

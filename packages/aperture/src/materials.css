@@ -1,0 +1,433 @@
+/* ==========================================================================
+   Materials
+
+   The recipes of the new material language (DX3, DX1), built from the
+   tokens only. Reference: the approved studies (base.css .slab, .cast,
+   .edge; kit.css for the controls). Top-level rules only.
+
+   A slab is a tile with real thickness, drawn as layers in one stacking
+   context (<Slab>, slab.tsx):
+     cast     the long soft shadow the light throws (layer 2 to 4)
+     contact  the tight shadow where it touches what it sits on
+     side     its thickness, a copy of the face moved towards the shadow
+     edge     a hairline, drawn as a 1 px padded clip, because clip-path
+              swallows borders
+     face     the surface, clipped to the cut
+   Corners are cut, not rounded: the top right and bottom left lose a
+   chamfer of --cut. Focus is an inset ring on the face, because an outline
+   would be clipped.
+
+   Materials: solid (default), raise (a lifted face), air (frosted glass in
+   Beautiful; fidelity.css). Fidelity, Reduced transparency and forced
+   colours change them in fidelity.css and access.css.
+   ========================================================================== */
+
+@property --drift {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* The edition and privacy edges are masks, so focus and content are never clipped */
+:root {
+  --mask-thread: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10v1H0zM5 1.5l2.4 2.5L5 6 2.6 4z'/%3E%3C/svg%3E");
+  --mask-merlon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6'%3E%3Cpath d='M0 6V0h7v3h5v3z'/%3E%3C/svg%3E");
+}
+
+.slab {
+  --cut: var(--cut-m);
+  --cdx: var(--cast-dx-2);
+  --cdy: var(--cast-dy-2);
+  --cblur: var(--cast-blur-2);
+  --calpha: var(--cast-alpha-2);
+  --kdx: var(--contact-dx-2);
+  --kdy: var(--contact-dy-2);
+  --kblur: var(--contact-blur-2);
+  --kalpha: var(--contact-alpha-2);
+  --cutpoly: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.slab[data-depth='3'] {
+  --cdx: var(--cast-dx-3);
+  --cdy: var(--cast-dy-3);
+  --cblur: var(--cast-blur-3);
+  --calpha: var(--cast-alpha-3);
+  --kdx: var(--contact-dx-3);
+  --kdy: var(--contact-dy-3);
+  --kblur: var(--contact-blur-3);
+  --kalpha: var(--contact-alpha-3);
+}
+.slab[data-depth='4'] {
+  --cdx: var(--cast-dx-4);
+  --cdy: var(--cast-dy-4);
+  --cblur: var(--cast-blur-4);
+  --calpha: var(--cast-alpha-4);
+  --kdx: var(--contact-dx-4);
+  --kdy: var(--contact-dy-4);
+  --kblur: var(--contact-blur-4);
+  --kalpha: var(--contact-alpha-4);
+}
+
+.slab__cast,
+.slab__contact,
+.slab__side,
+.slab__edge {
+  position: absolute;
+  pointer-events: none;
+}
+.slab__cast {
+  inset: 14px 10px 6px 14px;
+  z-index: -2;
+  background: rgb(var(--shade-rgb) / var(--calpha));
+  transform: translate(calc(var(--cdx) + var(--drift)), calc(var(--cdy) + var(--drift) * 0.6));
+  filter: blur(var(--cblur));
+}
+.slab__contact {
+  inset: 3px;
+  z-index: -2;
+  background: rgb(var(--shade-rgb) / var(--kalpha));
+  transform: translate(var(--kdx), var(--kdy));
+  filter: blur(var(--kblur));
+}
+.slab__side {
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    var(--side),
+    color-mix(in oklab, var(--side) 70%, rgb(var(--shade-rgb)))
+  );
+  transform: translate(calc(var(--lx) * -2px), calc(var(--ly) * -3px));
+  clip-path: var(--cutpoly);
+}
+/* Night: the foot catches a neutral rim light (ink, never violet: UO1e). Violet is for the tile in use
+   (its top line, tile.css) and for a live tile, which keeps the glow below. */
+[data-theme='dark'] .slab__side,
+:root:not([data-theme]) .slab__side {
+  background: linear-gradient(
+    180deg,
+    var(--side),
+    color-mix(in oklab, var(--side) 78%, var(--ink)) 96%,
+    color-mix(in oklab, var(--ink) 26%, transparent)
+  );
+}
+[data-theme='dark'] [data-live] > .slab__side,
+:root:not([data-theme]) [data-live] > .slab__side {
+  background: linear-gradient(
+    180deg,
+    var(--side),
+    color-mix(in oklab, var(--side) 70%, rgb(var(--glow-1-rgb))) 96%,
+    rgb(var(--glow-1-rgb) / 0.6)
+  );
+}
+.slab__edge {
+  inset: 0;
+  padding: 1px;
+  background: var(--hair-2);
+  clip-path: var(--cutpoly);
+}
+[data-theme='light'] .slab__edge {
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.95),
+    var(--hair-2) 34%,
+    var(--hair-2) 70%,
+    rgb(var(--shade-rgb) / 0.3)
+  );
+}
+[data-theme='dark'] .slab__edge {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--ink) 26%, transparent),
+    color-mix(in oklab, var(--ink) 7%, transparent) 30%,
+    color-mix(in oklab, var(--ink) 5%, transparent)
+  );
+}
+
+.slab__face {
+  --face-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.7);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  container-type: inline-size;
+  background: linear-gradient(160deg, var(--surface-a), var(--surface) 75%);
+  box-shadow: var(--face-shadow);
+  /* The face is inset by a fraction of a pixel so the edge shows around it */
+  clip-path: polygon(
+    calc(var(--cut) - 0.4px) 0,
+    100% 0,
+    100% calc(100% - var(--cut) + 0.4px),
+    calc(100% - var(--cut) + 0.4px) 100%,
+    0 100%,
+    0 calc(var(--cut) - 0.4px)
+  );
+}
+[data-theme='dark'] .slab__face {
+  --face-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  background: linear-gradient(180deg, var(--surface-a), var(--surface) 45%);
+}
+.slab[data-mat='raise'] .slab__face {
+  background: linear-gradient(160deg, var(--raise), var(--surface-2));
+}
+
+/* Focus sits inside the clip: a ring drawn inside the face (an outline with a negative offset), so a
+   clip-path never cuts it and no state's shadow can replace it. */
+.slab__face:focus-visible,
+.slab:focus-visible > .slab__face {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.slab:focus-visible {
+  outline: none;
+}
+
+/* A tile that is being dragged or resized drops blur and cast while it moves
+   (the drag rule; DX4 and WS4 set the attribute). */
+.slab[data-moving] .slab__cast {
+  display: none;
+}
+.slab[data-moving] .slab__edge {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.slab[data-moving] .slab__face {
+  background: linear-gradient(160deg, var(--surface-a), var(--surface) 75%);
+}
+
+/* ---- Edition and privacy: four edges ------------------------------------
+   Pro: a gilt top edge. Private: a crenellated top edge and double lines
+   down the sides. Both: the wall in gold. UO1 applies them to tiles. */
+.slab__crown,
+.slab__rails {
+  position: absolute;
+  display: none;
+  pointer-events: none;
+  z-index: 3;
+}
+.slab__crown {
+  left: var(--cut);
+  right: 0;
+  top: 0;
+  height: 6px;
+}
+.slab[data-edition='pro'] .slab__crown {
+  display: block;
+  opacity: 0.9;
+  background: linear-gradient(
+    90deg,
+    var(--gold),
+    var(--glint) 22%,
+    var(--gold) 46%,
+    var(--glint) 72%,
+    var(--gold)
+  );
+  -webkit-mask: var(--mask-thread) 0 0 / 10px 6px repeat-x;
+  mask: var(--mask-thread) 0 0 / 10px 6px repeat-x;
+}
+.slab[data-privacy='private'] .slab__crown {
+  display: block;
+  top: -4px;
+  opacity: 1;
+  background: var(--ink);
+  -webkit-mask: var(--mask-merlon) 0 0 / 12px 6px repeat-x;
+  mask: var(--mask-merlon) 0 0 / 12px 6px repeat-x;
+}
+.slab[data-privacy='private'] .slab__rails {
+  display: block;
+  inset: 0;
+}
+.slab__rails::before,
+.slab__rails::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  border-left: 1px solid;
+  border-right: 1px solid;
+  color: color-mix(in oklab, var(--ink) 42%, transparent);
+}
+.slab__rails::before {
+  left: 3px;
+  top: calc(var(--cut) + 3px);
+  bottom: 3px;
+}
+.slab__rails::after {
+  right: 3px;
+  top: 3px;
+  bottom: calc(var(--cut) + 3px);
+}
+.slab[data-privacy='private'] .slab__edge {
+  background: color-mix(in oklab, var(--ink) 34%, transparent);
+}
+.slab[data-privacy='private'][data-edition='pro'] .slab__crown {
+  background: linear-gradient(
+    90deg,
+    var(--gold),
+    var(--glint) 28%,
+    var(--gold) 55%,
+    var(--glint) 82%,
+    var(--gold)
+  );
+}
+.slab[data-privacy='private'][data-edition='pro'] .slab__rails::before,
+.slab[data-privacy='private'][data-edition='pro'] .slab__rails::after {
+  color: color-mix(in oklab, var(--gold) 58%, transparent);
+}
+.slab[data-privacy='private'][data-edition='pro'] .slab__edge {
+  background: color-mix(in oklab, var(--gold) 45%, transparent);
+}
+
+/* ---- The raised face (UO1b) -----------------------------------------------
+   The material the five layer families share (dialog.css, menu.css,
+   popover.css, tooltip.css, toast.css): a solid face lit along the edge
+   the light hits, a hairline, and corners cut at the family's --cut. A
+   clip swallows a box-shadow, so each family draws its shadow as a filter
+   on the frame round the face. High contrast doubles the hairline; forced
+   colours draw a 1 px edge in system colours, with no clip and no shadow. */
+.ap-dialog,
+.ap-menu,
+.ap-pop,
+.ap-toast {
+  color: var(--ink);
+  background: linear-gradient(170deg, var(--raise), var(--surface-2));
+  box-shadow:
+    var(--rim),
+    inset 0 0 0 1px var(--hair-2);
+}
+.ap-dialog,
+.ap-menu,
+.ap-tip,
+.ap-toast {
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+:root[data-contrast='high'] :is(.ap-dialog, .ap-menu, .ap-pop, .ap-toast) {
+  box-shadow:
+    var(--rim),
+    inset 0 0 0 2px var(--hair-2);
+}
+@keyframes ap-rise {
+  from {
+    opacity: 0;
+    transform: scale(var(--pop-from));
+  }
+}
+@keyframes ap-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ap-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (forced-colors: active) {
+  .ap-dialog-frame,
+  .ap-toaster,
+  [data-radix-popper-content-wrapper] {
+    filter: none;
+  }
+  .ap-dialog,
+  .ap-menu,
+  .ap-pop,
+  .ap-tip,
+  .ap-toast {
+    clip-path: none;
+    border: 1px solid CanvasText;
+    color: CanvasText;
+    background: Canvas;
+  }
+}
+
+/* ---- Keycaps -------------------------------------------------------------
+   Study 6 (kit.css kbd): an inner matte, a highlight on the edge the light
+   hits and a lower edge, at --cut-xs. The controls themselves are the button
+   family (button.css, UO1a). */
+.m-key {
+  --cut: var(--cut-xs);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+  background: linear-gradient(180deg, var(--raise), var(--surface-2));
+  border: 0;
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--ink-2);
+  font-weight: 650;
+  box-shadow:
+    var(--rim),
+    inset 0 -2px 0 var(--hair-2),
+    inset 0 0 0 1px var(--hair);
+}
+
+/* ---- Scrollbars: 6 px, shown on hover and while scrolling ---------------- */
+/* scroll-padding keeps what is scrolled to (a focused row) 8 px inside the edge, so its ring is never cut off */
+[data-scrollable],
+.m-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scroll-padding: 8px;
+}
+[data-scrollable]:hover,
+[data-scrollable]:focus-within,
+[data-scrollable][data-scrolling],
+.m-scroll:hover,
+.m-scroll:focus-within,
+.m-scroll[data-scrolling] {
+  scrollbar-color: color-mix(in oklab, var(--ink-3) 40%, transparent) var(--hair);
+}
+[data-scrollable]::-webkit-scrollbar,
+.m-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+[data-scrollable]::-webkit-scrollbar-track,
+.m-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+[data-scrollable]:hover::-webkit-scrollbar-track,
+[data-scrollable][data-scrolling]::-webkit-scrollbar-track,
+.m-scroll:hover::-webkit-scrollbar-track,
+.m-scroll[data-scrolling]::-webkit-scrollbar-track {
+  background: var(--hair);
+}
+[data-scrollable]::-webkit-scrollbar-thumb,
+.m-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+[data-scrollable]:hover::-webkit-scrollbar-thumb,
+[data-scrollable][data-scrolling]::-webkit-scrollbar-thumb,
+.m-scroll:hover::-webkit-scrollbar-thumb,
+.m-scroll[data-scrolling]::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--ink-3) 40%, transparent);
+}

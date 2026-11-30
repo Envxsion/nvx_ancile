@@ -1,0 +1,282 @@
+/* ==========================================================================
+   Object menus (CX1): one menu per kind of object. See menus/ObjectMenu.tsx.
+   A solid raised layer (aperture's Slab, depth 4, the menus family's face
+   and item look, UO1b): never translucent over text. Tokens only; reduced
+   motion is decided once, in prefs.css.
+   ========================================================================== */
+
+[data-menu-target] {
+  -webkit-touch-callout: none;
+}
+
+.omenu-root {
+  display: contents;
+}
+
+.slab.omenu {
+  position: fixed;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  width: 288px;
+  max-width: calc(100vw - 16px);
+  transform-origin: top left;
+  /* It arrives and withdraws on the motion intents (ObjectMenu.tsx, playIntent), not a keyframe. */
+}
+.slab.omenu--sub {
+  width: 248px;
+}
+/* Drawn inside a card (an approval): positioned in the card, which scrolls and is itself placed. */
+.omenu-root[data-contained] .slab.omenu {
+  position: absolute;
+}
+.slab.omenu .slab__face {
+  height: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 5px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* The panel is solid in every material: the menus family's raised face (aperture menu.css). */
+  background: linear-gradient(170deg, var(--raise), var(--surface-2));
+}
+.omenu-root[data-closing] .omenu {
+  pointer-events: none;
+}
+
+.omenu__inner {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  outline: none;
+}
+
+.omenu__head {
+  padding: 6px 8px 4px;
+  font-size: var(--t-meta);
+  color: var(--mute);
+}
+
+/* The quick row: four icon cells, fixed per object. */
+.omenu__quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: max(34px, var(--ctl-pri));
+  margin-bottom: 4px;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.omenu__q {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  color: var(--fg-2);
+  cursor: default;
+  outline: none;
+}
+.omenu__q + .omenu__q {
+  box-shadow: inset 1px 0 0 var(--hair);
+}
+.omenu__q[data-active] {
+  background: var(--chalk-2);
+  color: var(--fg);
+}
+.omenu__q[data-disabled] {
+  opacity: 0.45;
+}
+.omenu__q:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+.omenu__sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--hair);
+}
+
+.omenu__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  /* Never under 24 px on screen, whatever the density and zoom: 31 x 0.8 (the smallest zoom) is 24.8.
+     Touch and large targets: the target tokens (Aperture context.css), for the input that opened the menu. */
+  min-height: max(var(--row-sm), 31px, var(--ctl));
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-ui);
+  color: var(--fg-2);
+  outline: none;
+  cursor: default;
+  user-select: none;
+  transition:
+    background-color var(--d-instant) var(--ease-out),
+    transform var(--d-instant) var(--ease-out);
+}
+.omenu__item .icon {
+  flex: none;
+  color: var(--mute);
+}
+.omenu__item[data-active] {
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+  color: var(--ink);
+}
+.omenu__item[data-active] .icon {
+  color: var(--ink-2);
+}
+/* Reached by the keyboard: the menus family's focus, a violet line along the leading edge. */
+.omenu__item:focus-visible {
+  background: color-mix(in oklab, var(--signal) 10%, transparent);
+  box-shadow: var(--focus-ring-inset);
+}
+.omenu__item:active:not([data-disabled]),
+.omenu__q:active:not([data-disabled]) {
+  transform: scale(var(--press-soft));
+}
+.omenu__item[data-disabled] {
+  opacity: 0.5;
+}
+.omenu__item[data-danger],
+.omenu__item[data-danger] .icon {
+  color: var(--fail);
+}
+.omenu__item[data-danger][data-active] {
+  background: color-mix(in oklab, var(--fail) 12%, transparent);
+}
+.omenu__item[data-now] {
+  color: var(--fg);
+}
+.omenu__item[data-now] .omenu__beacon {
+  color: var(--fg-2);
+}
+.omenu__noicon {
+  flex: none;
+  width: 14px;
+}
+.omenu__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.omenu__detail {
+  flex: none;
+  max-width: 8rem;
+  overflow: hidden;
+  color: var(--mute);
+  font-size: var(--t-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.omenu__chev {
+  margin-left: auto;
+}
+.omenu__needs {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 3px rgb(var(--warn-rgb) / 0.22);
+}
+
+/* Shortcuts sit right-aligned; the keycap is never smaller than the meta size. */
+.omenu__keys {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+}
+.omenu__item .omenu__detail + .omenu__keys,
+.omenu__item .omenu__needs + .omenu__keys {
+  margin-left: 0;
+}
+.omenu__keys kbd {
+  min-width: 18px;
+  height: 18px;
+  font-size: var(--t-meta);
+}
+/* Taught once: the key glows beside the row, for as long as the menu stays open. */
+.omenu__keys[data-teach] {
+  filter: drop-shadow(0 0 5px color-mix(in oklab, var(--fg) 55%, transparent));
+  animation: omenu-teach 1100ms var(--ease-out) 1;
+}
+.omenu__keys[data-teach] kbd {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg) 55%, transparent);
+}
+@keyframes omenu-teach {
+  from {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  40% {
+    filter: drop-shadow(0 0 9px color-mix(in oklab, var(--fg) 75%, transparent));
+  }
+}
+
+/* Approvals: safety-class. One filled primary, fixed. */
+.omenu__item[data-primary] {
+  justify-content: center;
+  margin: 2px 0 4px;
+  background: rgb(var(--signal-rgb));
+  color: var(--on-signal);
+  font-weight: 600;
+}
+.omenu__item[data-primary] .icon {
+  color: inherit;
+}
+.omenu__item[data-primary][data-active] {
+  background: rgb(var(--signal-rgb));
+  filter: brightness(1.08);
+  color: var(--on-signal);
+}
+.omenu__item[data-primary] .omenu__text {
+  flex: none;
+}
+
+/* Type to filter. */
+.omenu__filter {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin: 0 0 4px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  font-size: var(--t-ui);
+  color: var(--fg);
+}
+.omenu__typed {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.omenu__caret {
+  flex: none;
+  width: 1.5px;
+  height: 16px;
+  margin-left: 1px;
+  background: var(--fg);
+}
+.omenu__note {
+  margin-top: 4px;
+  padding: 8px 8px 4px;
+  border-top: 1px solid var(--hair);
+  font-size: var(--t-meta);
+  color: var(--mute);
+}
+.omenu__note--none {
+  margin-top: 0;
+  padding: 8px;
+  border-top: 0;
+  font-size: var(--t-ui);
+}
+
+.omenu__tip.ap-tip {
+  position: fixed;
+  z-index: 96;
+  max-width: 236px;
+  line-height: 1.35;
+  pointer-events: none;
+  animation: none;
+}

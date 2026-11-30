@@ -1,0 +1,181 @@
+/* ---------------------------------------------------------------------------
+   SurfaceBuilding (GEN1): the wireframe a surface is drawn as while it waits.
+   Tokens only; both worlds; no shadow. This sheet only says how the finished
+   wireframe looks. Every movement is played by motion.ts through the Web
+   Animations API, on the page's own motion setting, so Reduced motion and Still
+   are never a case in CSS. Violet is the live accent: the three shapes that roll
+   in and the toggle's knob, nothing else.
+   ------------------------------------------------------------------------ */
+
+.sb {
+  position: relative;
+  min-width: 0;
+  container-type: inline-size;
+}
+.sb[data-size='compact'] {
+  min-height: 120px;
+}
+.sb[data-size='regular'] {
+  min-height: 200px;
+}
+.sb[data-size='tall'] {
+  min-height: 280px;
+}
+
+.sb__svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+/* The well a read shows before the drawing, so a read that takes a blink never flashes. */
+.sb__well {
+  height: 72px;
+  border-radius: var(--r-sm);
+  background: var(--well);
+}
+
+/* Outlines are drawn as a stroke whose length is one, so they can draw themselves on. */
+.sb__svg [data-frame],
+.sb__svg [data-t='box'],
+.sb__svg [data-t='ring'],
+.sb__svg [data-t='path'] {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-opacity: 0.75;
+  stroke-width: 1.4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.sb__svg [data-t='line'] {
+  fill: var(--ink-3);
+  fill-opacity: 0.42;
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.sb__svg [data-t='bar'] {
+  fill: var(--ink-3);
+  fill-opacity: 0.38;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.sb__svg [data-t='fill'] {
+  fill: var(--well);
+  stroke: var(--ink-3);
+  stroke-opacity: 0.4;
+  stroke-width: 1px;
+}
+.sb__svg [data-t='panel'] {
+  fill: var(--well);
+  stroke: var(--ink-3);
+  stroke-opacity: 0.55;
+  stroke-width: 1px;
+  transform-box: fill-box;
+  transform-origin: center top;
+}
+.sb__svg [data-t='knob'] {
+  fill: var(--signal);
+}
+
+/* The three soft shapes: they turn about their own centre as they roll. */
+.sb__svg [data-roll] {
+  fill: var(--signal);
+  fill-opacity: 0.16;
+  stroke: var(--signal);
+  stroke-width: 1.4px;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.sb__svg [data-roll] path {
+  fill: none;
+}
+
+/* A narrow pane draws the same wireframe smaller, so its strokes grow to stay as heavy on screen. */
+@container (max-width: 300px) {
+  .sb__svg [data-frame],
+  .sb__svg [data-t='box'],
+  .sb__svg [data-t='ring'],
+  .sb__svg [data-t='path'],
+  .sb__svg [data-roll] {
+    stroke-width: 1.9px;
+  }
+}
+@container (max-width: 220px) {
+  .sb__svg [data-frame],
+  .sb__svg [data-t='box'],
+  .sb__svg [data-t='ring'],
+  .sb__svg [data-t='path'],
+  .sb__svg [data-roll] {
+    stroke-width: 2.6px;
+  }
+}
+
+/* Right to left: the drawing is mirrored, so it builds from the side a reader starts at. */
+[dir='rtl'] .sb__svg {
+  transform: scaleX(-1);
+}
+
+/* Higher contrast draws every line in a stronger ink. */
+:root[data-contrast='high'] .sb__svg [data-frame],
+:root[data-contrast='high'] .sb__svg [data-t='box'],
+:root[data-contrast='high'] .sb__svg [data-t='ring'],
+:root[data-contrast='high'] .sb__svg [data-t='path'],
+:root[data-contrast='high'] .sb__svg [data-t='fill'],
+:root[data-contrast='high'] .sb__svg [data-t='panel'] {
+  stroke: var(--ink-2);
+  stroke-opacity: 1;
+}
+:root[data-contrast='high'] .sb__svg [data-t='line'],
+:root[data-contrast='high'] .sb__svg [data-t='bar'] {
+  fill: var(--ink-2);
+  fill-opacity: 0.75;
+}
+
+/* Large targets: a larger drawing in a roomy pane, and a heavier line. */
+:root[data-targets='large'] .sb__svg {
+  max-width: 520px;
+}
+:root[data-targets='large'] .sb__svg [data-frame],
+:root[data-targets='large'] .sb__svg [data-t='box'],
+:root[data-targets='large'] .sb__svg [data-t='ring'],
+:root[data-targets='large'] .sb__svg [data-t='path'] {
+  stroke-width: 1.8px;
+}
+
+@media (forced-colors: active) {
+  .sb__svg [data-frame],
+  .sb__svg [data-t='box'],
+  .sb__svg [data-t='ring'],
+  .sb__svg [data-t='path'],
+  .sb__svg [data-t='fill'],
+  .sb__svg [data-t='panel'],
+  .sb__svg [data-roll] {
+    stroke: CanvasText;
+  }
+  .sb__svg [data-t='line'],
+  .sb__svg [data-t='bar'],
+  .sb__svg [data-t='knob'] {
+    fill: CanvasText;
+  }
+}
+
+.sb-reveal {
+  min-width: 0;
+}
+
+/* Under a surface_emit step in a thread: the same quiet frame the surface will have. */
+.tool-step__building {
+  min-width: 0;
+  margin: 6px 0 8px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}

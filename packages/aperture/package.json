@@ -1,0 +1,54 @@
+{
+  "name": "@nvx/aperture",
+  "version": "0.1.0",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "description": "APERTURE, the NVX family design system, as carried by NVX Ancile: tokens, identity, the mark, theme boot.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css",
+    "./ancile.css": "./src/ancile.css",
+    "./prefs.css": "./src/prefs.css",
+    "./pro.css": "./src/pro.css",
+    "./materials.css": "./src/materials.css",
+    "./fidelity.css": "./src/fidelity.css",
+    "./access.css": "./src/access.css",
+    "./context.css": "./src/context.css",
+    "./button.css": "./src/button.css",
+    "./input.css": "./src/input.css",
+    "./toggle.css": "./src/toggle.css",
+    "./tabs.css": "./src/tabs.css",
+    "./section.css": "./src/section.css",
+    "./dialog.css": "./src/dialog.css",
+    "./menu.css": "./src/menu.css",
+    "./popover.css": "./src/popover.css",
+    "./tooltip.css": "./src/tooltip.css",
+    "./toast.css": "./src/toast.css",
+    "./bar.css": "./src/bar.css",
+    "./list.css": "./src/list.css",
+    "./table.css": "./src/table.css",
+    "./tile.css": "./src/tile.css",
+    "./tiletabs.css": "./src/tiletabs.css",
+    "./command.css": "./src/command.css",
+    "./icons/*": "./src/icons/*"
+  },
+  "dependencies": {
+    "@radix-ui/react-context-menu": "^2.3.8",
+    "@radix-ui/react-dialog": "^1.1.15",
+    "@radix-ui/react-dropdown-menu": "^2.1.25",
+    "@radix-ui/react-hover-card": "^1.1.24",
+    "@radix-ui/react-popover": "^1.2.0",
+    "@radix-ui/react-tooltip": "^1.2.8"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "typescript": "^5.9.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

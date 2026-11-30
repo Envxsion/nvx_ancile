@@ -1,0 +1,178 @@
+/* ==========================================================================
+   The composer's track (thread/ComposerTrack.tsx, design note: calm thread)
+
+   One row of pills over the foot of the conversation, just above the message
+   box. thread.css reserves its height (--track-h) in the scroller's bottom
+   padding, with pills or without, so a pill arriving or leaving moves nothing
+   and the last message is never under it. A blocker stands inline above the
+   box instead, alone. Pills sit on a hairline and a tint; only the popover is
+   raised. Tokens only. Signal violet is not used: warm tones mean "wants you".
+   ========================================================================== */
+
+.track {
+  position: absolute;
+  inset-inline: var(--gutter) calc(var(--gutter) + var(--sb, 0px));
+  bottom: 100%;
+  z-index: 2;
+  /* The row is over the reading column: only the pills take the pointer, the rest scrolls the thread. */
+  pointer-events: none;
+}
+.track__row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-1);
+  min-width: 0;
+  height: var(--track-h);
+  padding-bottom: var(--sp-1);
+}
+.track__pill {
+  pointer-events: auto;
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: max(28px, var(--ctl, 24px));
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+  font: inherit;
+  font-size: var(--t-small);
+  line-height: 1.2;
+  cursor: pointer;
+  animation: track-in var(--d-short) var(--ease-out) both;
+  transition:
+    background var(--d-micro) var(--ease),
+    color var(--d-micro) var(--ease);
+}
+.track__pill:hover,
+.track__pill[data-state='open'] {
+  background: var(--chalk);
+  color: var(--fg);
+}
+.track__icon {
+  flex: none;
+  color: var(--fg-3);
+}
+/* A notice that wants you is warm in its edge and icon, and says so in words as well. */
+.track__pill[data-tone='warn'] {
+  box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.45);
+}
+.track__pill[data-tone='warn'] .track__icon {
+  color: var(--warn);
+}
+.track__pill[data-tone='fail'] {
+  box-shadow: inset 0 0 0 1px rgb(var(--fail-rgb) / 0.5);
+}
+.track__pill[data-tone='fail'] .track__icon {
+  color: var(--fail);
+}
+.track__label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.track__count {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--chalk-2);
+  color: var(--fg);
+  font-size: var(--t-micro);
+  line-height: 1;
+}
+.track__more {
+  flex: none;
+  padding: 0 11px;
+}
+
+@keyframes track-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes track-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* Reduced motion: it fades, it does not travel. */
+:root[data-motion='reduced'] .track__pill,
+:root[data-motion='reduced'] .track__blocker {
+  animation-name: track-fade;
+}
+
+/* The blocker: in the page, above the box, one at a time. */
+.track__blocker {
+  animation: track-in var(--d-short) var(--ease-out) both;
+}
+
+/* --- The popover: the notice's own words and buttons, stacked ---------------- */
+
+.track-pop {
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(70vh, var(--radix-popover-content-available-height, 70vh));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-3);
+}
+.track-pop__item + .track-pop__item {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  box-shadow: inset 0 1px 0 var(--hair);
+}
+.track-pop__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--sp-2);
+  color: var(--fg);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+/* Every notice was drawn for a full-width strip: inside the popover it is plain content on the raised face. */
+.track-pop .cc-notice,
+.track-pop .hint-line,
+.track-pop .switch-cost,
+.track-pop .wake-line,
+.track-pop .reviewer-off,
+.track-pop .plan-line {
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  white-space: normal;
+}
+.track-pop .hint-line,
+.track-pop .switch-cost,
+.track-pop .wake-line,
+.track-pop .reviewer-off {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.track-pop .hint-line__text,
+.track-pop .switch-cost__text {
+  flex: 1 1 100%;
+  overflow: visible;
+  text-overflow: clip;
+}
+.track-pop .cc-notice__acts {
+  width: 100%;
+  justify-content: flex-start;
+}
+.track-pop .thread__also {
+  margin: 0;
+  animation: none;
+}

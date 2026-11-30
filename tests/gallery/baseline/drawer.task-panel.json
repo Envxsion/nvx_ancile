@@ -1,0 +1,18 @@
+{
+ "entries": [
+  {"id":"drawer.task-panel","state":"private","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"normal","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"guideLink","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"stale","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"stale","variant":"base","rule":"cursor","target":".task__line > button.task__changed.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"overTheBound","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"refreshFailed","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"criticalWaiting","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"givenToClaudeCode","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"resumeMismatches","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"resumeClear","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"mayHaveRun","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"folderGone","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"},
+  {"id":"drawer.task-panel","state":"changedElsewhere","variant":"base","rule":"cursor","target":".task__line > button.task__text.task__reason (enabled)","row":"UO1"}
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "entries": [
+  {"id":"search.settings","state":"private","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"search.settings","state":"noKey","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"search.settings","state":"sources","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"search.settings","state":"restedSource","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"search.settings","state":"keyNeeded","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"search.settings","state":"fromEnvironment","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"}
+ ]
+}

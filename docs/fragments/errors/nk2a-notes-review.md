@@ -1,0 +1,10 @@
+## Reviewing an agent's changes to notes (NK2a)
+| Code | Status | Message / what to do |
+|---|---|---|
+| `note.suggestion_conflict` | 409 | "The note changed in the same lines as this suggestion." / Both the note and the suggestion changed the same words since the suggestion was made. Put the two together side by side and accept the result (`POST /notes/suggestions/:sid/decide` with `resolved_text` and the `base_revision` you put it together from), or dismiss it. Nothing was changed. `error.context.suggestion_id` names it; `GET /notes/:id/suggestions` has the three texts. |
+| `note.suggestion_stale` | 409 | "The note changed since this was suggested." / Now only when the suggestion's words are gone and it has no earlier version to merge from (one made before NK2a, or whose version was lost). Dismiss it, or ask for a new one. A suggestion that can be merged is accepted, and one that conflicts is `note.suggestion_conflict`. |
+| `note.version_gone` | 404 | "That version of the note is not in its history." / Open the timeline again and pick one from the list. A note brought back from Recently deleted starts its history again. |
+| `note.undo_conflict` | 409 | "That change cannot be taken back without losing later words." / Later changes touch the same lines. Restore an earlier version from the timeline instead, or edit the text yourself. Nothing was changed. |
+| `note.nothing_to_send` | 409 | "There is no open comment to send." / Comments already sent, resolved, or left by an agent are not sent. Select words in the note and comment on them first. |
+| `note.no_run` | 503 | "Comments cannot be sent to an agent from here." / Core was started without the means to run a model turn (safe mode, or no model set up). Your comments are kept; send them again when it is. |
+| `note.stale_revision` | 409 | Also answers a conflicting suggestion that was put together from an older revision of the note than it is now: nothing is written over the newer text. Put it together again from `error.context.note`. |

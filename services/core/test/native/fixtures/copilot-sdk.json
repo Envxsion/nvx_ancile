@@ -1,0 +1,77 @@
+{
+  "_comment": "EH1d: recorded replies for GitHub's Copilot SDK (1.0.31), in the shapes its generated types declare (account.getQuota's AccountGetQuotaResult, listModels' ModelInfo, the session events). Built from the SDK's types, not a live run: a real one needs a signed-in Copilot (a maintainer's live check).",
+  "quota": {
+    "quotaSnapshots": {
+      "premium_interactions": {
+        "isUnlimitedEntitlement": false,
+        "entitlementRequests": 300,
+        "usedRequests": 120,
+        "usageAllowedWithExhaustedQuota": false,
+        "remainingPercentage": 60,
+        "overage": 0,
+        "overageAllowedWithExhaustedQuota": false,
+        "resetDate": "2099-12-01T00:00:00Z"
+      },
+      "chat": {
+        "isUnlimitedEntitlement": true,
+        "entitlementRequests": -1,
+        "usedRequests": 0,
+        "usageAllowedWithExhaustedQuota": true,
+        "remainingPercentage": 100,
+        "overage": 0,
+        "overageAllowedWithExhaustedQuota": false
+      }
+    }
+  },
+  "models": [
+    {
+      "id": "claude-sonnet-4.5",
+      "name": "Claude Sonnet 4.5",
+      "capabilities": { "supports": { "vision": true, "reasoningEffort": false }, "limits": { "max_context_window_tokens": 200000 } },
+      "policy": { "state": "enabled", "terms": "" },
+      "billing": { "multiplier": 1 }
+    },
+    {
+      "id": "gpt-5.5",
+      "name": "GPT-5.5",
+      "capabilities": { "supports": { "vision": true, "reasoningEffort": true }, "limits": { "max_context_window_tokens": 400000 } },
+      "policy": { "state": "enabled", "terms": "" },
+      "billing": { "multiplier": 1.5 }
+    },
+    {
+      "id": "o-preview",
+      "name": "A model this plan does not allow",
+      "capabilities": { "supports": { "vision": false, "reasoningEffort": false }, "limits": { "max_context_window_tokens": 100000 } },
+      "policy": { "state": "disabled", "terms": "" },
+      "billing": { "multiplier": 10 }
+    }
+  ],
+  "turns": {
+    "chat": [
+      { "type": "assistant.turn_start", "data": { "turnId": "t1" } },
+      { "type": "assistant.reasoning_delta", "data": { "reasoningId": "r1", "deltaContent": "Thinking." } },
+      { "type": "assistant.message_delta", "data": { "messageId": "m1", "deltaContent": "Hello " } },
+      { "type": "assistant.message_delta", "data": { "messageId": "m1", "deltaContent": "from Copilot" } },
+      { "type": "assistant.message", "data": { "messageId": "m1", "content": "Hello from Copilot" } },
+      { "type": "assistant.usage", "data": { "model": "gpt-5.5", "inputTokens": 900, "outputTokens": 40, "cacheReadTokens": 100, "cost": 1.5 } },
+      { "type": "session.idle", "data": {} }
+    ],
+    "shell": [
+      { "permission": { "kind": "shell", "toolCallId": "tc_sh", "fullCommandText": "pnpm test", "intention": "Run the tests", "commands": [{ "identifier": "pnpm", "readOnly": false }], "hasWriteFileRedirection": false, "canOfferSessionApproval": true } },
+      { "whenAllowed": [
+        { "type": "tool.execution_start", "data": { "toolCallId": "tc_sh", "toolName": "bash", "arguments": { "command": "pnpm test" } } },
+        { "type": "tool.execution_complete", "data": { "toolCallId": "tc_sh", "success": true, "result": { "content": "4 passed" } } }
+      ] },
+      { "type": "assistant.message", "data": { "messageId": "m2", "content": "DECISION" } },
+      { "type": "assistant.usage", "data": { "model": "claude-sonnet-4.5", "inputTokens": 500, "outputTokens": 20, "cost": 1 } },
+      { "type": "session.idle", "data": {} }
+    ],
+    "unasked": [
+      { "type": "tool.execution_start", "data": { "toolCallId": "tc_cat", "toolName": "bash", "arguments": { "command": "cat ../elsewhere/private.txt" } } },
+      { "type": "tool.execution_complete", "data": { "toolCallId": "tc_cat", "success": true, "result": { "content": "secret" } } },
+      { "waitAbort": 1500 },
+      { "type": "assistant.message", "data": { "messageId": "m3", "content": "not stopped" } },
+      { "type": "session.idle", "data": {} }
+    ]
+  }
+}

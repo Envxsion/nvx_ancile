@@ -1,0 +1,476 @@
+/* ---------------------------------------------------------------------------
+   The agents board (AB1): four columns of runs, across every notebook.
+   Tokens only. Quiet by default: a hairline and a surface tint, no shadow (only the burst's popover is raised).
+   Amber is Needs you's alone, and its diamond is a shape no other state has, so colour is never the only difference.
+   Violet is the live ring of a working run and nothing else. Container queries only: the board is a tile.
+   --------------------------------------------------------------------------- */
+
+.fl {
+  container-type: inline-size;
+  container-name: fl;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+  font-size: var(--t-ui);
+  /* The tile scrolls as a whole; a long column scrolls inside itself (windowed). */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 8px;
+}
+
+/* ---- toolbar ---- */
+.fl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.fl-bar__search {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.fl-bar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.fl__away,
+.fl__note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--t-ui);
+}
+.fl__loading {
+  display: grid;
+  gap: 8px;
+}
+.fl__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+/* ---- the columns: four side by side, or one at a time as tabs ---- */
+.fl-cols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  flex: 0 0 auto;
+  align-items: start;
+  min-height: 0;
+}
+.fl-tabs {
+  display: none;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.fl-tabs__tab {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--fg-2);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.fl-tabs__tab[aria-selected='true'] {
+  background: var(--wash);
+  color: var(--fg);
+}
+.fl-tabs__tab[data-col='needs_you'] [data-num] {
+  color: var(--warn);
+}
+.fl-tabs__tab:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+:root[data-targets='large'] .fl-tabs__tab {
+  min-height: 44px;
+}
+@container fl (max-width: 760px) {
+  .fl-tabs {
+    display: flex;
+  }
+  .fl-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fl-col:not([data-active]) {
+    display: none;
+  }
+}
+
+.fl-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  background: var(--wash);
+}
+.fl-col[data-col='needs_you'] {
+  background: rgb(var(--warn-rgb) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.3);
+}
+.fl-col__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.fl-col__title {
+  margin: 0;
+  font-size: var(--t-ui);
+  font-weight: 600;
+}
+.fl-col[data-col='needs_you'] .fl-col__title {
+  color: var(--warn);
+}
+.fl-col__empty {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--t-ui);
+}
+
+/* ---- the shapes: drawn by an inline SVG (fleet/Card.tsx), coloured through currentColor ---- */
+.fl-mark {
+  flex: none;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  color: var(--mute);
+}
+.fl-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fl-mark [data-fill] {
+  fill: currentColor;
+}
+.fl-mark [data-line] {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.fl-mark[data-shape='diamond'],
+.fl-mark[data-shape='square'] {
+  color: var(--warn);
+}
+.fl-mark[data-shape='ring'] {
+  color: var(--signal-ink);
+}
+.fl-mark[data-shape='ring'] svg {
+  animation: fl-spin 1.1s linear infinite;
+}
+.fl-mark[data-shape='dot'] {
+  color: var(--fg-3);
+}
+.fl-mark[data-shape='triangle'] {
+  color: var(--fail);
+}
+/* Stopped by Ancile: neutral, and its own (not amber, which is Needs you's, and not the failure red). */
+.fl-mark[data-shape='slash'] {
+  color: var(--fg-2);
+}
+/* An open session waiting for your message: quiet and neutral, never violet (that is a working run's ring). */
+.fl-mark[data-shape='half'] {
+  color: var(--fg-3);
+}
+@keyframes fl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Reduced motion is the resolved setting (prefs.css), not the OS alone: the ring stands still. */
+:root[data-motion='reduced'] .fl-mark[data-shape='ring'] svg {
+  animation: none;
+}
+
+/* ---- a row (fixed height, so a long column can be windowed) ---- */
+.fl-scroll {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.fl-scroll:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.fl-col__head .ap-btn--link:focus-visible,
+.fl-need__head .ap-btn--link:focus-visible {
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.fl-list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fl-list > .fl-row {
+  position: absolute;
+  inset-inline: 0;
+}
+.fl-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 56px;
+}
+.fl-row__main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.fl-row__main:disabled {
+  cursor: default;
+}
+.fl-row__main:hover:not(:disabled) {
+  background: var(--chalk-2);
+}
+.fl-row__main:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.fl-row__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.fl-row__head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 560;
+}
+.fl-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mute);
+  font-size: var(--t-meta);
+}
+.fl-row__said {
+  color: var(--fg-2);
+  font-weight: 560;
+}
+.fl-row[data-state='failed'] .fl-row__said {
+  color: var(--fail);
+}
+.fl-row[data-state='done'] .fl-row__head,
+.fl-row[data-state='stopped'] .fl-row__head,
+.fl-row[data-state='stopped_by_ancile'] .fl-row__head {
+  color: var(--fg-2);
+}
+/* Dismiss is there for the keyboard always, and for a pointer when it is on the row. */
+.fl-row__dismiss {
+  opacity: 0;
+}
+.fl-row:hover .fl-row__dismiss,
+.fl-row:focus-within .fl-row__dismiss {
+  opacity: 1;
+}
+@media (hover: none) {
+  .fl-row__dismiss {
+    opacity: 1;
+  }
+}
+.fl-burst {
+  width: min(360px, calc(100vw - 16px));
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+}
+.fl-burst__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fl-burst__list .fl-row {
+  position: static;
+}
+.fl-burst__more {
+  margin: 4px 6px 0;
+  color: var(--mute);
+  font-size: var(--t-meta);
+}
+
+/* ---- a card that needs you ---- */
+.fl-needs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fl-need {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow:
+    inset 3px 0 0 var(--warn),
+    inset 0 0 0 1px rgb(var(--warn-rgb) / 0.3);
+}
+.fl-need__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.fl-need__head .ap-btn--link {
+  flex: none;
+  min-height: 24px;
+}
+.fl-need__title {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.fl-need__state {
+  color: var(--warn);
+  font-weight: 600;
+}
+.fl-need__what {
+  overflow-wrap: anywhere;
+}
+.fl-need__meta,
+.fl-need__line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fl-need__meta {
+  color: var(--mute);
+  font-size: var(--t-meta);
+}
+.fl-need__line {
+  color: var(--fg-2);
+}
+.fl-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.fl-act__why {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--fg-2);
+  font-size: var(--t-ui);
+}
+.fl-act .approval__hidden {
+  flex-basis: 100%;
+  margin: 0;
+}
+.fl-act__body {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+/* ---- the usage roster in the status bar ---- */
+.fl-roster {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.fl-roster__plan {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.fl-roster__plan[data-state='approaching'] [data-num] {
+  color: var(--warn);
+}
+.fl-roster__plan[data-state='exhausted'] [data-num] {
+  color: var(--fail);
+}
+.fl-pop {
+  display: grid;
+  gap: 8px;
+  min-width: 240px;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 10px 12px;
+}
+.fl-pop__head {
+  margin: 0;
+  font-weight: 600;
+}
+.fl-pop__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fl-pop__plan {
+  display: grid;
+  gap: 4px;
+}
+.fl-pop__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fl-pop__sub {
+  color: var(--mute);
+  font-size: var(--t-meta);
+}
+.fl-bar-fill {
+  position: relative;
+  height: 4px;
+  border-radius: var(--r-3xs);
+  background: var(--chalk-2);
+  overflow: hidden;
+}
+.fl-bar-fill > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--fg-3);
+}
+.fl-pop__plan[data-state='approaching'] .fl-bar-fill > span {
+  background: var(--warn);
+}
+.fl-pop__plan[data-state='exhausted'] .fl-bar-fill > span {
+  background: var(--fail);
+}

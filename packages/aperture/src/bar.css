@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Bars: the title bar, the status bar and a screen's toolbar (UO1d)
+
+   A bar is one row hung from a hairline: segments, separators, a spacer,
+   and an overflow menu for what does not fit. A segment is quiet at rest
+   (ink-3), lifts to a faint wash under the pointer and sinks when pressed;
+   the live one is raised, and only attention gets signal ink.
+   Tokens only. Top-level rules only.
+
+   States: rest, hover, press, focus (a line inside), disabled, selected,
+           static (a reading, no hover), attention, warn.
+   Touch:  a segment is --seg-h high (40 on touch, 44 at large targets, set
+           on :root by the shell) and at least --hit wide.
+   ========================================================================== */
+
+.ap-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.ap-bar--title {
+  gap: 14px;
+  padding: 0 4px 0 8px;
+}
+.ap-bar--status {
+  padding: 0 8px;
+  container: statusbar / inline-size;
+}
+.ap-bar--tool {
+  flex-wrap: wrap;
+  min-height: max(32px, var(--ctl, 24px));
+}
+
+.ap-bar__spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ap-bar__sep {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 14px;
+  margin: 0 4px;
+  background: var(--hair);
+}
+.ap-bar__flex {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  gap: 2px;
+  /* Never narrower than the More trigger, so folding everything still leaves a way to reach it. */
+  min-width: max(var(--seg-h, 24px), var(--hit, 24px), var(--ctl, 24px));
+  overflow: clip;
+  overflow-clip-margin: 3px;
+}
+.ap-bar__cell {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.ap-bar__cell[hidden] {
+  display: none;
+}
+.ap-bar-seg.ap-bar__more {
+  flex: none;
+  justify-content: center;
+  min-width: max(var(--seg-h, 24px), var(--hit, 24px), var(--ctl, 24px));
+  min-height: max(var(--seg-h, 24px), var(--hit, 24px), var(--ctl, 24px));
+}
+
+/* ---- A segment ---- */
+.ap-bar--tool .ap-bar-seg {
+  min-width: 0;
+  max-width: 100%;
+}
+.ap-bar-seg__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ap-bar-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: var(--seg-h, 24px);
+  padding: 0 8px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--d-micro) var(--ease),
+    color var(--d-micro) var(--ease);
+}
+.ap-bar-seg:hover:not(.ap-bar-seg--static, :disabled, [aria-disabled='true']) {
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+.ap-bar-seg:active:not(.ap-bar-seg--static, :disabled, [aria-disabled='true']) {
+  background: color-mix(in oklab, var(--ink) 10%, transparent);
+}
+.ap-bar-seg:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-bar-seg:disabled,
+.ap-bar-seg[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.ap-bar-seg--static {
+  cursor: default;
+}
+.ap-bar-seg--attention {
+  color: var(--signal-ink);
+}
+.ap-bar-seg--warn {
+  color: var(--warn);
+  box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.35);
+}
+.ap-bar-seg--selected,
+.ap-bar-seg[aria-pressed='true'],
+.ap-bar-seg[aria-current='page'] {
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--raise), var(--surface-2));
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+:root[data-motion='reduced'] .ap-bar-seg {
+  transition: none;
+}
+:root[data-contrast='high'] .ap-bar-seg--selected,
+:root[data-contrast='high'] .ap-bar-seg[aria-pressed='true'],
+:root[data-contrast='high'] .ap-bar-seg[aria-current='page'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+@media (forced-colors: active) {
+  .ap-bar-seg:focus-visible {
+    outline-color: Highlight;
+  }
+  .ap-bar-seg--selected,
+  .ap-bar-seg[aria-pressed='true'],
+  .ap-bar-seg[aria-current='page'] {
+    border: 1px solid ButtonText;
+  }
+  .ap-bar__sep {
+    background: ButtonText;
+  }
+}

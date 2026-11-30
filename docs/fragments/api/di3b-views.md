@@ -1,0 +1,11 @@
+## Surface views (DI3 part B)
+
+A chart, table, timeline or figures surface holds a view and its params and never a row. Core fills the data when the surface is drawn. Every route here is the paired browser's alone: a script with the key gets `auth.browser_session_required`, because a view reads what the person spent and what ran.
+
+`GET /api/v1/surface-views` answers `{ views: [{ id, title, shape, phrases, params }] }`: each view's id (`usage.spend`, `usage.figures`, `runs.recent`, `runs.timeline`, `cache.savings`), its shape (`series`, `rows`, `events` or `figures`), the words a person types that name it, and one line of what it takes.
+
+`GET /api/v1/surface-views/:view?params=<json>&tz=<IANA zone>&thread=<id>&notebook=<id>&split=<name>&lead=<finding>` runs one view and answers a `ViewResult`: `{ view, params, title, data, headline, lead, as_of, truncated, private, text }`. `params` is a JSON object the view's own strict schema reads (a param it does not take, or a value out of range, is `surface.view_params`); `data` is a series, rows, events or figures; `headline` is the sentence Core wrote from the data (the finding named by `lead`: largest, smallest, share, trend, change or outliers); `as_of` is when the data was read (answers are cached for 30 seconds by view and params); `truncated` says rows were cut at the view's cap or a series was downsampled to at most 600 points; `private` says the notebook keeps its data on this computer. A view that does not exist is `surface.view_unknown` (404), one that cannot finish in 4 seconds `surface.view_slow` (504), one that failed `surface.view_failed` (502).
+
+`GET /api/v1/surfaces/:id/data?tz=<IANA zone>` answers the same `ViewResult` for a stored surface, from its own view, params, split and lead, in the thread and notebook it was made in.
+
+Reading a view calls no model. `surface_emit` with `chart`, `table`, `timeline` or `figures` stores `{ view, params, ... }`; it runs the view once, without a model, to apply the rules that need the data (no data, one number, every value equal), and with `peek: true` returns a digest of at most 120 tokens (counts, range, median, the top three, the trend) unless the notebook keeps its data on this computer. What the call spared the model is added to `core.surface_view_savings` by view and day.

@@ -1,0 +1,4 @@
+## Helper models in a private notebook
+| Code | Status | Message / what to do |
+|---|---|---|
+| `privacy.helper_needs_local` | 403 | "This notebook is private, so this needs a model on this computer." / Add a model on this computer in Settings → Models (for example with Ollama), or turn off Private for the notebook. Nothing was sent. Raised when a small model job (a merge written by a model, a summary, a title, a branch suggestion or comparison, a conflict suggestion) carries a private notebook's text, or text from a scope that could not be read, and no model on this computer is set up. The gateway refuses it too if a hosted model is the only one handed to it (`privacy/helper-scope.ts`). A title, suggestion or comparison that is refused is simply skipped (the plain comparison stands in); a merge shows this error. |

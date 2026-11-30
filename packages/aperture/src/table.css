@@ -1,0 +1,178 @@
+/* ==========================================================================
+   Tables: a sticky header over rows you compare across columns (UO1d)
+
+   The container scrolls inside itself when the columns do not fit (the
+   page never scrolls sideways) and the header stays at its top. Rows are
+   separated by a hairline; the header sits on a surface tint. Numbers are
+   right-aligned in tabular figures. Tokens only. Top-level rules only.
+
+   States: rest, hover (a choosable row), press, focus (a line inside),
+           selected, disabled, loading (ghost lines), empty, error, hard text.
+   Touch:  a choosable row, a sort button and a header cell are 40 high or
+           more (--ctl is 44 on touch).
+   ========================================================================== */
+
+.ap-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ap-table-wrap:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--ink-2);
+  font-size: var(--t-ui);
+  font-variant-numeric: tabular-nums;
+}
+.ap-th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 10px;
+  background: var(--surface-2);
+  box-shadow: inset 0 -1px 0 var(--hair-2);
+  color: var(--ink-3);
+  font-size: var(--t-ui);
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+.ap-td {
+  padding: 8px 10px;
+  box-shadow: inset 0 -1px 0 var(--hair);
+  vertical-align: middle;
+  min-width: 0;
+}
+.ap-td--row {
+  color: var(--ink);
+  font-weight: 600;
+  text-align: start;
+}
+.ap-cell--num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ap-cell--wrap {
+  overflow-wrap: anywhere;
+}
+
+/* A sort button: the whole header cell is the target. */
+.ap-th__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: max(32px, var(--ctl, 24px));
+  margin: -6px -10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ap-th__sort:hover {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+}
+.ap-th__sort:active {
+  background: color-mix(in oklab, var(--ink) 10%, transparent);
+}
+.ap-th__sort:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-th__dir {
+  font-size: var(--t-ui);
+  opacity: 0.5;
+}
+.ap-th[aria-sort='ascending'] .ap-th__dir,
+.ap-th[aria-sort='descending'] .ap-th__dir {
+  opacity: 1;
+  color: var(--ink);
+}
+.ap-th.ap-cell--num .ap-th__sort {
+  margin-inline-start: auto;
+}
+
+/* A choosable row */
+.ap-tr[data-interactive] {
+  cursor: pointer;
+}
+.ap-tr[data-interactive]:hover:not([data-disabled]) > .ap-td {
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
+}
+.ap-tr[data-interactive]:active:not([data-disabled]) > .ap-td {
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+}
+.ap-tr:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-tr[data-selected] > .ap-td {
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+.ap-tr[data-selected] > .ap-td:first-child {
+  box-shadow:
+    inset 2px 0 0 var(--signal),
+    inset 0 -1px 0 var(--hair);
+}
+.ap-tr[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ap-tr[data-interactive] > .ap-td {
+  min-height: max(40px, var(--ctl, 24px));
+}
+
+/* Loading, empty, error */
+.ap-table__ghost {
+  display: block;
+  height: 10px;
+  border-radius: var(--r-3xs);
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+}
+.ap-tr--skeleton:nth-child(2) .ap-table__ghost {
+  width: 70%;
+}
+.ap-tr--skeleton:nth-child(3) .ap-table__ghost {
+  width: 45%;
+}
+.ap-table__note {
+  padding: 14px 10px;
+  color: var(--ink-3);
+  line-height: 1.45;
+  white-space: normal;
+}
+.ap-table__note--error {
+  color: var(--fail);
+}
+
+:root[data-motion='reduced'] .ap-th__sort {
+  transition: none;
+}
+:root[data-contrast='high'] .ap-tr[data-selected] > .ap-td:first-child {
+  box-shadow:
+    inset 3px 0 0 var(--ink),
+    inset 0 -1px 0 var(--ink);
+}
+@media (forced-colors: active) {
+  .ap-th,
+  .ap-td {
+    border-bottom: 1px solid ButtonText;
+  }
+  .ap-tr:focus-visible,
+  .ap-th__sort:focus-visible {
+    outline-color: Highlight;
+  }
+  .ap-tr[data-selected] > .ap-td:first-child {
+    border-inline-start: 3px solid Highlight;
+  }
+}

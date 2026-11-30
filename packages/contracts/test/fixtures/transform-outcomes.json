@@ -1,0 +1,24 @@
+{
+  "_note": "W3: what a model's answer to a transformation is worth keeping. contracts/src/prompts.ts (outcomeOf) and services/knowledge/ancile_knowledge/transformations.py (outcome_of) both read this one list in their own tests, so the two implementations cannot drift. `keep` is the text saved; `skip` is the reason nothing is.",
+  "cases": [
+    { "name": "plain answer", "raw": "A summary.", "finish": "stop", "keep": "A summary." },
+    { "name": "no finish reason given", "raw": "A summary.", "finish": null, "keep": "A summary." },
+    { "name": "closed thinking block", "raw": "<think>hmm</think>\n\nThe answer.", "finish": "stop", "keep": "The answer." },
+    {
+      "name": "tag in capitals with an attribute, over two lines",
+      "raw": "<THINKING type=\"x\">a\nb</THINKING>Done <reasoning>no</reasoning>now",
+      "finish": "stop",
+      "keep": "Done now"
+    },
+    { "name": "two blocks of different names", "raw": "<think>a</think>One <thinking>b</thinking>two", "finish": "stop", "keep": "One two" },
+    { "name": "a block never closed", "raw": "Fine.<think>and then I", "finish": "stop", "keep": "Fine." },
+    { "name": "a block whose opening was cut off", "raw": "planning it out</think>The summary.", "finish": "stop", "keep": "The summary." },
+    { "name": "a tag that is not thinking is kept", "raw": "Use <b>bold</b> and <thinker>x</thinker>.", "finish": "stop", "keep": "Use <b>bold</b> and <thinker>x</thinker>." },
+    { "name": "only thinking", "raw": "<think>only thoughts</think>  ", "finish": "stop", "skip": "empty" },
+    { "name": "nothing at all", "raw": "", "finish": "stop", "skip": "empty" },
+    { "name": "only spaces", "raw": " \n\t ", "finish": "stop", "skip": "empty" },
+    { "name": "cut by the length limit", "raw": "A summary that is cut o", "finish": "length", "skip": "length" },
+    { "name": "cut by the length limit, with nothing left", "raw": "<think>very long", "finish": "length", "skip": "length" },
+    { "name": "declined", "raw": "I cannot help with that.", "finish": "content_filter", "skip": "refused" }
+  ]
+}

@@ -1,0 +1,116 @@
+/* ==========================================================================
+   Depth
+
+   One light, one set of numbers. The layers are as in DX1:
+     0 ground  1 texture  2 tiles and panels  3 raised, air, held
+     4 floating (menus, popovers, toasts, the palette)  5 the gate
+     6 system (focus, the drag ghost)
+   Layers 2 to 4 each get a cast shadow (the long, soft one the light
+   throws) and a contact shadow (the tight one where the thing touches what
+   it sits on), derived from --lx/--ly, the unit vector towards the light.
+   Move the light (D12) and every shadow in the app follows.
+
+   Day casts, tinted by --shade-rgb (never grey). Night keeps the contact
+   shadow and draws a rim of --light-rgb along the lit edge; its cast is the
+   deep black underlay the studies draw (the long, soft shadow is barely
+   there on a near-black ground, so it carries only the large layers).
+
+   --elev-*, --shadow-pop and --shadow-modal are aliases of these, so the
+   menus and dialogs of today sit at the new depth with no edit. Sizes are
+   written as multiples of the light vector, never as fixed offsets.
+   ========================================================================== */
+
+:root,
+[data-theme='dark'] {
+  --cast-alpha-2: 0.6;
+  --cast-alpha-3: 0.66;
+  --cast-alpha-4: 0.72;
+  --contact-alpha-2: 0.7;
+  --contact-alpha-3: 0.72;
+  --contact-alpha-4: 0.75;
+  /* The rim: the lit edge of a thing, drawn inside it */
+  --rim-rgb: var(--light-rgb);
+  --rim-alpha: 0.2;
+}
+
+[data-theme='light'] {
+  --cast-alpha-2: 0.15;
+  --cast-alpha-3: 0.2;
+  --cast-alpha-4: 0.26;
+  --contact-alpha-2: 0.22;
+  --contact-alpha-3: 0.24;
+  --contact-alpha-4: 0.26;
+  /* By Day the lit edge is the sun's highlight on the paper */
+  --rim-rgb: 255 255 255;
+  --rim-alpha: 0.7;
+}
+
+:root {
+  /* Geometry, from the light. Offsets point away from it. */
+  --cast-dx-2: calc(var(--lx) * -13.5px);
+  --cast-dy-2: calc(var(--ly) * -13.5px);
+  --cast-blur-2: 16px;
+  --cast-dx-3: calc(var(--lx) * -22px);
+  --cast-dy-3: calc(var(--ly) * -22px);
+  --cast-blur-3: 26px;
+  --cast-dx-4: calc(var(--lx) * -36px);
+  --cast-dy-4: calc(var(--ly) * -36px);
+  --cast-blur-4: 44px;
+  --contact-dx-2: calc(var(--lx) * -1.8px);
+  --contact-dy-2: calc(var(--ly) * -2.7px);
+  --contact-blur-2: 2.5px;
+  --contact-dx-3: calc(var(--lx) * -2.8px);
+  --contact-dy-3: calc(var(--ly) * -4.2px);
+  --contact-blur-3: 4px;
+  --contact-dx-4: calc(var(--lx) * -4px);
+  --contact-dy-4: calc(var(--ly) * -6px);
+  --contact-blur-4: 6px;
+
+  /* The rim as a shadow layer: an inset line on the edge the light hits */
+  --rim: inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 0 rgb(var(--rim-rgb) / var(--rim-alpha));
+
+  /* Whole-layer shadows, for anything that is not a slab (a slab draws its
+     cast and contact as layers of their own: materials.css) */
+  --shadow-contact-2: var(--contact-dx-2) var(--contact-dy-2) var(--contact-blur-2)
+    rgb(var(--shade-rgb) / var(--contact-alpha-2));
+  --shadow-cast-2: var(--cast-dx-2) var(--cast-dy-2) var(--cast-blur-2) -2px
+    rgb(var(--shade-rgb) / var(--cast-alpha-2));
+  --shadow-contact-3: var(--contact-dx-3) var(--contact-dy-3) var(--contact-blur-3)
+    rgb(var(--shade-rgb) / var(--contact-alpha-3));
+  --shadow-cast-3: var(--cast-dx-3) var(--cast-dy-3) var(--cast-blur-3) -4px
+    rgb(var(--shade-rgb) / var(--cast-alpha-3));
+  --shadow-contact-4: var(--contact-dx-4) var(--contact-dy-4) var(--contact-blur-4)
+    rgb(var(--shade-rgb) / var(--contact-alpha-4));
+  --shadow-cast-4: var(--cast-dx-4) var(--cast-dy-4) var(--cast-blur-4) -8px
+    rgb(var(--shade-rgb) / var(--cast-alpha-4));
+
+  /* The ladder the app already uses, now one light. */
+  --elev-0: inset 0 0 0 1px var(--hair);
+  /* Flat surfaces (cards, rows, panels): a hairline and a tint, no shadow. */
+  --card-edge: inset 0 0 0 1px var(--hair);
+  --card-edge-hover: inset 0 0 0 1px var(--hair-2);
+  --elev-1: var(--rim), 0 0 0 1px var(--hair-2), var(--shadow-contact-2);
+  --elev-2: var(--rim), 0 0 0 1px var(--hair-2), var(--shadow-contact-2), var(--shadow-cast-2);
+  --elev-3: var(--rim), 0 0 0 1px var(--hair-2), var(--shadow-contact-3), var(--shadow-cast-3);
+  --elev-4: var(--rim), 0 0 0 1px var(--hair-2), var(--shadow-contact-4), var(--shadow-cast-4);
+  --shadow-pop: var(--elev-3);
+  --shadow-modal: var(--elev-4);
+
+  /* The raised layers' shadows as filters (UO1b). A face clipped to its cut swallows a box-shadow, so a
+     raised layer draws its shadow with a filter on the frame round the face: a menu, popover or toast on
+     layer 4 at the cast of 3 (as --shadow-pop), a dialog at the gate with the cast of 4 (as --shadow-modal),
+     a tooltip in the hand with a contact shadow only. */
+  --drop-contact-3: drop-shadow(var(--shadow-contact-3));
+  --drop-contact-4: drop-shadow(var(--shadow-contact-4));
+  --drop-4: var(--drop-contact-3)
+    drop-shadow(
+      var(--cast-dx-3) var(--cast-dy-3) var(--cast-blur-3)
+        rgb(var(--shade-rgb) / calc(var(--cast-alpha-3) * 0.7))
+    );
+  --drop-5: var(--drop-contact-4)
+    drop-shadow(
+      var(--cast-dx-4) var(--cast-dy-4) var(--cast-blur-4)
+        rgb(var(--shade-rgb) / calc(var(--cast-alpha-4) * 0.7))
+    );
+  --drop-6: var(--drop-contact-3);
+}

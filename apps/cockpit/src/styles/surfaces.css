@@ -1,0 +1,506 @@
+/* ---------------------------------------------------------------------------
+   Surfaces (DI3 part A): questions, forms, comparisons and action cards in an
+   answer. One fixed frame for every surface, a hairline and a surface tint, and
+   nothing that looks like the permission prompt. Tokens only; both worlds; high
+   contrast raises every line; Still and Reduced motion play no preview. No
+   shadow: a surface is not a raised layer. Violet is only focus, the primary
+   button (Aperture's) and the option you have picked.
+   ------------------------------------------------------------------------ */
+
+.sf {
+  position: relative;
+  min-width: 0;
+  margin: 10px 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-lg);
+  /* Concentric corners: what sits inside the frame curves by the frame's radius less the padding between them. */
+  --sf-in: max(var(--r-3xs), calc(var(--r-lg) - 14px));
+  background: var(--surface);
+  color: var(--ink);
+  container-type: inline-size;
+  font-size: var(--t-ui);
+  line-height: var(--lh-ui);
+  /* Figures line up in every card: a column of prices, a count, a time. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one line that says who made this card: quiet, small, and above the title it belongs to. */
+.sf__prov {
+  margin: 0 0 4px;
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+
+/* The title: the largest thing on a card and the only bold one in its head. */
+.sf__ask {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: var(--t-body);
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.sf__note,
+.sf__answer {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.sf__state {
+  margin: 8px 0 0;
+  font-size: var(--t-ui);
+  color: var(--ink-3);
+}
+
+.sf__state--bad {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sf__problems {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.sf__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.sf__wait {
+  height: 72px;
+  border-radius: var(--sf-in);
+  background: var(--well);
+}
+
+.sf__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sf :focus-visible:not(.ap-btn) {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+/* A form's fields are Aperture's, which clip their own ring at the cut corners: draw it whole, inside (as compose does). */
+.sf-field .ap-input:focus-visible {
+  clip-path: none;
+  outline-offset: calc(var(--focus-w) * -1);
+}
+
+/* Choices: each option is a tile you can press, with room to read it. The one you picked takes the signal edge and
+   lifts a step (the raise tint), so which is chosen reads from across the room. */
+.sf-options {
+  display: grid;
+  gap: 8px;
+}
+
+.sf-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--hair);
+  border-radius: var(--sf-in);
+  background: var(--well);
+  cursor: pointer;
+}
+
+.sf-option[data-picked] {
+  border-color: var(--signal);
+  background: var(--raise);
+}
+
+.sf-option[data-picked] input {
+  accent-color: var(--signal);
+}
+
+.sf-option input {
+  margin: 0;
+}
+
+.sf-option__text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sf-option__label {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sf-option__note {
+  font-size: var(--t-ui);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.sf-tune {
+  display: grid;
+  grid-template-columns: auto minmax(80px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sf-tune__label,
+.sf-other__label,
+.sf-field__label {
+  color: var(--ink-2);
+}
+
+.sf-tune input {
+  cursor: pointer;
+}
+
+.sf-tune__value {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.sf-other {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+/* Previews: named by the model, drawn here, inside a fixed frame. */
+.sf-pv {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 56px;
+  max-width: 160px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border-radius: var(--sf-in);
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  color: var(--ink-2);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.sf-pv__box {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--sf-in);
+  background: var(--ink-3);
+}
+
+.sf-pv--swatch {
+  gap: 4px;
+}
+
+.sf-pv__chip {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--sf-in);
+  border: 1px solid var(--hair);
+  background: var(--well);
+}
+
+.sf-pv__chip[data-token='surface'] {
+  background: var(--surface);
+}
+.sf-pv__chip[data-token='well'] {
+  background: var(--well);
+}
+.sf-pv__chip[data-token='ink'] {
+  background: var(--ink);
+}
+.sf-pv__chip[data-token='ink-2'] {
+  background: var(--ink-2);
+}
+.sf-pv__chip[data-token='ink-3'] {
+  background: var(--ink-3);
+}
+.sf-pv__chip[data-token='hair'] {
+  background: var(--hair);
+}
+.sf-pv__chip[data-token='raise'] {
+  background: var(--raise);
+}
+
+.sf-pv--layout {
+  display: grid;
+  gap: 2px;
+  width: 44px;
+  height: 32px;
+  padding: 3px;
+}
+
+.sf-pv--layout i {
+  display: block;
+  border-radius: var(--sf-in);
+  background: var(--ink-3);
+}
+
+.sf-pv--layout[data-layout='split'] {
+  grid-template-columns: 1fr 1fr;
+}
+.sf-pv--layout[data-layout='split'] i:nth-child(3) {
+  display: none;
+}
+.sf-pv--layout[data-layout='grid'] {
+  grid-template-columns: 1fr 1fr;
+}
+.sf-pv--layout[data-layout='sidebar'] {
+  grid-template-columns: 1fr 2fr;
+}
+.sf-pv--layout[data-layout='sidebar'] i:nth-child(3) {
+  display: none;
+}
+.sf-pv--layout[data-layout='tabs'] i:nth-child(1) {
+  height: 30%;
+}
+.sf-pv--layout[data-layout='board'] {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.sf-pv--layout[data-layout='table'] i {
+  height: 6px;
+}
+
+/* Form */
+.sf-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.sf-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+
+.sf-field__label {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sf-field[data-type='switch'] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.sf-field__req {
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+}
+
+.sf-field__why {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: var(--t-ui);
+  font-weight: 600;
+}
+
+.sf-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: var(--sf-in);
+  background: var(--well);
+  color: var(--ink);
+  font: inherit;
+}
+
+.sf-input:hover:not(:disabled) {
+  border-color: var(--hair-2);
+}
+
+.sf-input[aria-invalid='true'] {
+  border-color: var(--ink);
+}
+
+.sf-input--long {
+  resize: vertical;
+}
+
+.sf-many {
+  display: grid;
+  gap: 4px;
+}
+
+.sf-many__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Compare: a contained table, the things as columns. Where the numbers say which is ahead, that column wears a gold
+   rule and its best cells a gold diamond (a shape and a hidden word, never colour alone); a row where all are the same
+   steps back, so the eye finds what differs. */
+.sf-compare .ap-table-wrap {
+  max-width: 100%;
+  border: 1px solid var(--hair);
+  border-radius: var(--sf-in);
+}
+
+.sf-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.sf-table caption {
+  padding: 12px 14px 10px;
+  text-align: start;
+}
+
+.sf-table th,
+.sf-table td {
+  padding: 10px 14px;
+  border-top: 1px solid var(--hair);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.sf-table thead th,
+.sf-table tbody th {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.sf-table thead th {
+  border-top: 0;
+  border-bottom: 1px solid var(--hair-2);
+  background: var(--well);
+  color: var(--ink);
+}
+
+.sf-table thead th[data-lead] {
+  border-top: 2px solid var(--gold);
+}
+
+.sf-table td[data-lead],
+.sf-table thead th[data-lead] {
+  background: var(--raise);
+}
+
+.sf-table td[data-best] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sf-table td[data-best]::before {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-inline-end: 0.55em;
+  background: var(--gold);
+  transform: rotate(45deg);
+}
+
+.sf-table tr[data-same] td {
+  color: var(--ink-3);
+}
+
+.sf-cmp__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A narrow tile: previews drop under their option. */
+@container (max-width: 420px) {
+  .sf-option {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .sf-option .sf-pv {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+:root[data-contrast='high'] .sf,
+:root[data-contrast='high'] .sf-option,
+:root[data-contrast='high'] .sf-input,
+:root[data-contrast='high'] .sf-pv,
+:root[data-contrast='high'] .sf-compare .ap-table-wrap,
+:root[data-contrast='high'] .sf-table th,
+:root[data-contrast='high'] .sf-table td {
+  border-color: var(--ink-2);
+}
+
+/* Forced colours: the lead's rule and the best marks are real borders and text, so they stay. */
+@media (forced-colors: active) {
+  .sf-table td[data-best]::before {
+    background: CanvasText;
+  }
+}
+
+:root[data-targets='large'] .sf__link,
+:root[data-targets='large'] .sf-tune input {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+:root[data-targets='large'] .sf-switch {
+  width: 44px;
+  height: 44px;
+}
+
+/* A touch screen: a finger-sized row to press. */
+@media (pointer: coarse) {
+  .sf-option,
+  .sf-many__item {
+    min-height: 44px;
+  }
+}
+
+/* PL1: a card in a pane down to its minimum, a window being resized, a tile that moves: it lays out by its own
+   container, never the window. Nothing spills; what is wider than the card scrolls inside it or wraps. */
+.sf {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.sf__row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.sf-compare .ap-table-wrap {
+  overflow-x: auto;
+}
+@container (max-width: 320px) {
+  .sf-many__item {
+    flex-wrap: wrap;
+  }
+  .sf-field[data-type='switch'] {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+
+/* VB1: a message that holds only a surface is as wide as a reading line. The frame is a size container, so it adds nothing
+   to the width its message would shrink to, and a card alone in a message used to collapse to about 100px. */
+.msg[data-role='assistant'] .msg__body:has(> .sf, > * > .sf) {
+  width: min(100%, var(--measure));
+}

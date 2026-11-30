@@ -1,0 +1,87 @@
+/* ---------------------------------------------------------------------------
+   canvas (CMP1b): a live page a model wrote, drawn inside the usual surface
+   frame. Tokens only; both worlds; high contrast raises every line. A card is
+   not a raised layer, so nothing here casts a shadow: the stage is a hairline
+   and a well. The page inside is the artifact sandbox's (its own colours come
+   from the theme at the moment it loads). Several cards in one answer sit one
+   under the other with the same gap, whatever they are.
+   ------------------------------------------------------------------------ */
+
+.cv {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cv__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cv__title {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--t-ui);
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* The page's box: the height the card asked for, never more than most of a screen, never narrower than the card. */
+.cv__stage {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 160px;
+  max-height: 80vh;
+  overflow: hidden;
+  border-radius: var(--sf-in);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.cv__stage > .artifact-frame {
+  width: 100%;
+  height: 100%;
+}
+
+.cv__stage .artifact-frame__iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cv__note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-ui);
+  overflow-wrap: anywhere;
+}
+
+.cv__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-ui);
+  overflow-wrap: anywhere;
+}
+
+.cv__error svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* A bar the page asked for (copy or download) sits inside the card, not over it. */
+.cv .artifact-offer {
+  margin: 0;
+}
+
+/* Cards one under the other in an answer: a little more air than a card and the prose. */
+.sf + .sf {
+  margin-top: 12px;
+}

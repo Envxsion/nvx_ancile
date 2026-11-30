@@ -1,0 +1,13 @@
+{
+ "entries": [
+  {"id":"runtime.size-classes","state":"empty","variant":"base","rule":"scroll-chain","target":".ux-card > div.ux-card__body","row":"UO1"},
+  {"id":"runtime.size-classes","state":"partial","variant":"base","rule":"truncated","target":".ux-card__head > h3.ux-card__title.fit","row":"UO1"},
+  {"id":"runtime.size-classes","state":"partial","variant":"base","rule":"scroll-chain","target":".ux-card > div.ux-card__body","row":"UO1"},
+  {"id":"runtime.size-classes","state":"fine","variant":"base","rule":"truncated","target":".ux-card__head > h3.ux-card__title.fit","row":"UO1"},
+  {"id":"runtime.size-classes","state":"fine","variant":"base","rule":"scroll-chain","target":".ux-card > div.ux-card__body","row":"UO1"},
+  {"id":"runtime.size-classes","state":"touch","variant":"base","rule":"truncated","target":".ux-card__head > h3.ux-card__title.fit","row":"UO1"},
+  {"id":"runtime.size-classes","state":"touch","variant":"base","rule":"scroll-chain","target":".ux-card > div.ux-card__body","row":"UO1"},
+  {"id":"runtime.size-classes","state":"largeTouch","variant":"base","rule":"truncated","target":".ux-card__head > h3.ux-card__title.fit","row":"UO1"},
+  {"id":"runtime.size-classes","state":"largeTouch","variant":"base","rule":"scroll-chain","target":".ux-card > div.ux-card__body","row":"UO1"}
+ ]
+}

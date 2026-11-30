@@ -1,0 +1,434 @@
+/* ---------------------------------------------------------------------------
+   sketch (CMP1, CMP1c): a safe vector drawing. The Cockpit builds every element
+   from the checked spec, so the only colour here is a tone class mapped to a
+   token, mixed with the Aperture light and shade so it holds in Day and Night.
+   The drawing scales with the card's width (a viewBox, no fixed pixel size).
+   Motion is played by surfaces/motion.ts from `data-draw` (stroke, pop, text)
+   and `data-step`; the only thing here that changes is a part coming forward
+   under a pointer or focus, on the Respond intent's time, and it is a colour
+   and an opacity, never travel. Still and Reduced motion change it at once.
+   ------------------------------------------------------------------------ */
+
+.cb-sketch {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.cb-sketch__title {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* The words for a screen reader: hidden by .cb-sr, and inline so the clipped list is the only box that holds them. */
+.cb-sketch__words {
+  position: absolute;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-sketch__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 460px;
+  overflow: visible;
+}
+
+.cb-sketch__stage {
+  min-width: 0;
+}
+
+/* The ground (CMP1c): a hairline pattern under the drawing, drawn from tokens. It separates with a hairline and a
+   surface tint like every card in the family, and casts nothing. Graph paper for a map or a layout, a blueprint for
+   a part, dots for a diagram, a ruler along two edges for something measured. */
+.cb-sketch__stage[data-ground] {
+  position: relative;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-md);
+  background-color: var(--surface-2);
+  background-position: -1px -1px;
+}
+
+.cb-sketch__stage[data-ground='grid'] {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--hair-2) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--hair-2) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--hair) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--hair) 70%, transparent) 1px, transparent 1px);
+  background-size:
+    100px 100px,
+    100px 100px,
+    20px 20px,
+    20px 20px;
+}
+
+.cb-sketch__stage[data-ground='blueprint'] {
+  background-color: color-mix(in srgb, var(--info) 6%, var(--surface-2));
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--info) 24%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--info) 24%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--info) 11%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--info) 11%, transparent) 1px, transparent 1px);
+  background-size:
+    100px 100px,
+    100px 100px,
+    20px 20px,
+    20px 20px;
+}
+
+.cb-sketch__stage[data-ground='dots'] {
+  background-image: radial-gradient(circle at 1px 1px, var(--hair-2) 1px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+
+/* A ruler: minor ticks every 8px and a long one every 40px, along the top and the left edge. */
+.cb-sketch__stage[data-ground='ruler']::before,
+.cb-sketch__stage[data-ground='ruler']::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+
+.cb-sketch__stage[data-ground='ruler']::before {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background-image:
+    repeating-linear-gradient(90deg, var(--ink-3) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(90deg, var(--ink-3) 0 1px, transparent 1px 40px);
+  background-size:
+    100% 4px,
+    100% 9px;
+}
+
+.cb-sketch__stage[data-ground='ruler']::after {
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 10px;
+  background-image:
+    repeating-linear-gradient(0deg, var(--ink-3) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(0deg, var(--ink-3) 0 1px, transparent 1px 40px);
+  background-size:
+    4px 100%,
+    9px 100%;
+}
+
+:root[data-contrast='high'] .cb-sketch__stage[data-ground] {
+  border-color: var(--ink-2);
+}
+
+:root[data-contrast='high'] .cb-sketch__stage[data-ground='grid'] {
+  background-image:
+    linear-gradient(var(--ink-3) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ink-3) 1px, transparent 1px),
+    linear-gradient(var(--hair-2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hair-2) 1px, transparent 1px);
+}
+
+:root[data-contrast='high'] .cb-sketch__stage[data-ground='dots'] {
+  background-image: radial-gradient(circle at 1px 1px, var(--ink-3) 1px, transparent 1.5px);
+}
+
+/* One tone sets one colour; every part of the shape reads it. */
+.sk-t-ink {
+  --sk: var(--ink);
+}
+
+.sk-t-muted {
+  --sk: var(--ink-3);
+}
+
+.sk-t-accent {
+  --sk: var(--series-1);
+}
+
+.sk-t-info {
+  --sk: var(--info);
+}
+
+.sk-t-success {
+  --sk: var(--ok);
+}
+
+.sk-t-warn {
+  --sk: var(--warn);
+}
+
+.sk-t-danger {
+  --sk: var(--fail);
+}
+
+.sk-t-gold {
+  --sk: var(--gold);
+}
+
+.sk-line {
+  fill: none;
+  stroke: var(--sk);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sk-line[data-dash] {
+  stroke-dasharray: 5 4;
+}
+
+/* Dots: a zero-length dash with a round cap is a dot. */
+.sk-line[data-dash='dot'] {
+  stroke-dasharray: 0.1 5.4;
+}
+
+.sk-fill,
+.sk-shade,
+.sk-head,
+.sk-face {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sk-fill {
+  stroke: none;
+}
+
+/* A flat fill: the tone laid thin (soft) or whole (solid) over the card. A raised shape's fill is a gradient below. */
+.sk-fill[data-depth='0'][data-fill='soft'] {
+  fill: color-mix(in srgb, var(--sk) 16%, transparent);
+}
+
+.sk-fill[data-depth='0'][data-fill='solid'] {
+  fill: var(--sk);
+}
+
+.sk-head {
+  fill: var(--sk);
+  stroke: none;
+}
+
+/* The layer under a raised shape: the same outline, pushed down and across and blurred, in the Aperture shade. */
+.sk-shade {
+  fill: rgb(var(--shade-rgb) / 0.26);
+  stroke: none;
+}
+
+.sk-shade--line {
+  fill: none;
+  stroke: rgb(var(--shade-rgb) / 0.26);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Gradients. v runs top to bottom, x across (a cylinder's side, lit at the left), r from a lit point (a sphere). */
+.sk-grad[data-kind='v'][data-fill='soft'] .sk-stop--hi {
+  stop-color: color-mix(in srgb, var(--sk) 26%, var(--surface-a));
+}
+
+.sk-grad[data-kind='v'][data-fill='soft'] .sk-stop--lo {
+  stop-color: color-mix(in srgb, var(--sk) 12%, var(--surface-2));
+}
+
+.sk-grad[data-kind='v'][data-fill='solid'] .sk-stop--hi {
+  stop-color: color-mix(in srgb, var(--sk) 78%, var(--surface-a));
+}
+
+.sk-grad[data-kind='v'][data-fill='solid'] .sk-stop--lo {
+  stop-color: var(--sk);
+}
+
+.sk-grad[data-kind='v'][data-fill='linear'] .sk-stop--hi {
+  stop-color: color-mix(in srgb, var(--sk) 62%, rgb(var(--light-rgb)));
+}
+
+.sk-grad[data-kind='v'][data-fill='linear'] .sk-stop--lo {
+  stop-color: color-mix(in srgb, var(--sk) 86%, rgb(var(--shade-rgb)));
+}
+
+.sk-grad[data-kind='r'] .sk-stop--hi {
+  stop-color: color-mix(in srgb, var(--sk) 42%, rgb(var(--light-rgb)));
+}
+
+.sk-grad[data-kind='r'] .sk-stop--mid {
+  stop-color: var(--sk);
+}
+
+.sk-grad[data-kind='r'] .sk-stop--lo {
+  stop-color: color-mix(in srgb, var(--sk) 60%, rgb(var(--shade-rgb)));
+}
+
+.sk-grad[data-kind='x'][data-fill='soft'] .sk-stop--hi {
+  stop-color: color-mix(in srgb, var(--sk) 18%, var(--raise));
+}
+
+.sk-grad[data-kind='x'][data-fill='soft'] .sk-stop--mid {
+  stop-color: color-mix(in srgb, var(--sk) 24%, var(--surface-2));
+}
+
+.sk-grad[data-kind='x'][data-fill='soft'] .sk-stop--lo {
+  stop-color: color-mix(in srgb, var(--sk) 28%, var(--well));
+}
+
+.sk-grad[data-kind='x'][data-fill='solid'] .sk-stop--hi {
+  stop-color: color-mix(in srgb, var(--sk) 68%, rgb(var(--light-rgb)));
+}
+
+.sk-grad[data-kind='x'][data-fill='solid'] .sk-stop--mid {
+  stop-color: var(--sk);
+}
+
+.sk-grad[data-kind='x'][data-fill='solid'] .sk-stop--lo {
+  stop-color: color-mix(in srgb, var(--sk) 62%, rgb(var(--shade-rgb)));
+}
+
+/* A solid's faces: the tone lit from the top left. Opaque, so a face hides what is behind it. */
+.sk-solid .sk-face {
+  stroke: none;
+}
+
+.sk-solid .sk-line {
+  stroke-width: 1.1;
+}
+
+.sk-face[data-fill='soft'].sk-face--top {
+  fill: color-mix(in srgb, var(--sk) 26%, var(--raise));
+}
+
+.sk-face[data-fill='soft'].sk-face--lit {
+  fill: color-mix(in srgb, var(--sk) 20%, var(--surface-2));
+}
+
+.sk-face[data-fill='soft'].sk-face--dim {
+  fill: color-mix(in srgb, var(--sk) 24%, var(--well));
+}
+
+.sk-face[data-fill='solid'].sk-face--top {
+  fill: color-mix(in srgb, var(--sk) 70%, rgb(var(--light-rgb)));
+}
+
+.sk-face[data-fill='solid'].sk-face--lit {
+  fill: var(--sk);
+}
+
+.sk-face[data-fill='solid'].sk-face--dim {
+  fill: color-mix(in srgb, var(--sk) 66%, rgb(var(--shade-rgb)));
+}
+
+.sk-text {
+  fill: var(--sk);
+  stroke: none;
+  font-family: inherit;
+}
+
+.sk-text[data-weight='bold'] {
+  font-weight: 650;
+}
+
+/* Callouts: the words at the side of the drawing and a leader to the part. Each one is a button. */
+.sk-tag {
+  cursor: pointer;
+  outline: none;
+}
+
+.sk-tag:focus-visible .sk-hit {
+  stroke: var(--signal);
+  stroke-width: 2;
+}
+
+.sk-hit {
+  fill: none;
+  stroke: none;
+  pointer-events: all;
+}
+
+.sk-leader {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sk-dot {
+  fill: var(--sk);
+  stroke: var(--surface-a);
+  stroke-width: 1.2;
+}
+
+.sk-tagtext {
+  fill: var(--ink-2);
+  stroke: none;
+  font-family: inherit;
+}
+
+/* A part comes forward: its outline thickens; when it has a callout the rest steps back and the callout reads in full. */
+.sk-s,
+.sk-tag {
+  transition: opacity var(--mi-respond-ms, 120ms) ease;
+}
+
+.sk-s.is-hot .sk-line {
+  stroke-width: 2.4;
+}
+
+.sk-s.is-hot[data-shape='text'] .sk-text {
+  font-weight: 650;
+}
+
+.cb-sketch__svg[data-hot='tag'] .sk-s:not(.is-hot),
+.cb-sketch__svg[data-hot='tag'] .sk-tag:not(.is-hot) {
+  opacity: 0.34;
+}
+
+.sk-tag.is-hot .sk-leader {
+  stroke: var(--sk);
+  stroke-width: 1.8;
+}
+
+.sk-tag.is-hot .sk-tagtext {
+  fill: var(--ink);
+  font-weight: 650;
+}
+
+:root[data-motion='reduced'] .sk-s,
+:root[data-motion='reduced'] .sk-tag {
+  transition: none;
+}
+
+/* High contrast raises every line and thickens the fills. */
+:root[data-contrast='high'] .sk-line {
+  stroke-width: 2.4;
+}
+
+:root[data-contrast='high'] .sk-solid .sk-line {
+  stroke-width: 1.8;
+}
+
+:root[data-contrast='high'] .sk-leader {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+
+:root[data-contrast='high'] .sk-tagtext {
+  fill: var(--ink);
+}
+
+:root[data-contrast='high'] .sk-fill[data-depth='0'][data-fill='soft'] {
+  fill: color-mix(in srgb, var(--sk) 30%, transparent);
+}
+
+:root[data-contrast='high'] .sk-grad[data-kind='v'][data-fill='soft'] .sk-stop--hi {
+  stop-color: color-mix(in srgb, var(--sk) 40%, var(--surface-a));
+}
+
+:root[data-contrast='high'] .sk-grad[data-kind='v'][data-fill='soft'] .sk-stop--lo {
+  stop-color: color-mix(in srgb, var(--sk) 26%, var(--surface-2));
+}

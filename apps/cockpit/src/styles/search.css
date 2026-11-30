@@ -1,0 +1,285 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  The search look
+ *  Ref      |  WB2a · contracts/searchLook.ts · DX1 (Search)
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  While searching, a small point of light runs along a
+ *           |  faint line under the query; each result lands with a
+ *           |  quiet mark naming where it came from.
+ *  How      |  Tokens only. The light is the live state, so it is the
+ *           |  signal colour; everything else is ink and hairlines.
+ *           |  Results arrive on a steady four-beat stagger, then the
+ *           |  rest at once. Reduced motion: a still point at the start
+ *           |  of the line, and results appear at once.
+ * ------------------------------------------------------------------
+ */
+
+.search-look {
+  display: grid;
+  gap: var(--sp-2, 8px);
+  min-width: 0;
+}
+
+.search-look__query {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+/* ---- the beacon on its line --------------------------------------------------- */
+
+.search-beacon {
+  position: relative;
+  height: 4px;
+  margin: 2px 0 4px;
+  overflow: hidden;
+}
+/* The faint line the light runs along. */
+.search-beacon::before {
+  content: '';
+  position: absolute;
+  inset: 1.5px 0 auto;
+  height: 1px;
+  background: var(--hair);
+}
+.search-beacon__light {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 6px rgb(var(--signal-rgb) / 0.6);
+  animation: search-beacon-run calc(var(--mi-think-ms, 1400ms) * 1.6) var(--mi-think-ease, ease-in-out)
+    infinite;
+}
+@keyframes search-beacon-run {
+  0% {
+    left: 0;
+    opacity: 0.2;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 4px);
+    opacity: 0.2;
+  }
+}
+:root[data-motion='reduced'] .search-beacon__light,
+.search-beacon--still .search-beacon__light {
+  animation: none;
+  opacity: 1;
+}
+.search-beacon--dark .search-beacon__light {
+  animation: none;
+  background: var(--mute-2);
+  box-shadow: none;
+}
+
+/* ---- results --------------------------------------------------------------------- */
+
+.search-results {
+  display: grid;
+  gap: var(--sp-2, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.search-result {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 0 6px 10px;
+  border-left: 1px solid var(--hair);
+  animation: search-arrive var(--mi-arrive-ms, 320ms) var(--mi-arrive-ease, ease-out) both;
+}
+.search-result:nth-child(2) {
+  animation-delay: 60ms;
+}
+.search-result:nth-child(3) {
+  animation-delay: 120ms;
+}
+.search-result:nth-child(n + 4) {
+  animation-delay: 180ms;
+}
+@keyframes search-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+:root[data-motion='reduced'] .search-result {
+  animation: none;
+}
+.search-result__title {
+  display: block;
+  min-width: 0;
+  min-height: 24px;
+  padding-block: 2px;
+  color: var(--ink);
+  font-size: var(--t-body, 14px);
+  overflow-wrap: anywhere;
+}
+.search-result__title:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color, var(--signal));
+  /* Drawn inside the link, so a scrolling list never clips it. */
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+.search-result__snippet {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small, 13px);
+  overflow-wrap: anywhere;
+}
+.search-result__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--mute);
+  font-size: var(--t-meta, 12px);
+}
+/* The quiet mark of where it came from: a small inked seal and the source's name. */
+.search-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.search-mark::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--ink-3);
+  border-radius: 50%;
+}
+
+.search-answer {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm, 6px);
+  background: var(--surface-a, transparent);
+}
+.search-answer__title {
+  color: var(--ink);
+  font-size: var(--t-small, 13px);
+  font-weight: 600;
+}
+.search-answer__text {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small, 13px);
+  overflow-wrap: anywhere;
+}
+
+.search-look__note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--t-small, 13px);
+}
+.search-look__note[data-tone='warn'] {
+  color: var(--ink-2);
+}
+.search-look__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---- Settings › Search the web ---------------------------------------------------- */
+
+.search-engines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.search-engine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
+  min-width: 0;
+}
+.search-engine:first-child {
+  border-top: 0;
+}
+.search-engine__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--t-small, 13px);
+}
+.search-engine__state {
+  color: var(--mute);
+  font-size: var(--t-meta, 12px);
+}
+.search-engine__state[data-state='rested'] {
+  color: var(--warn);
+}
+.search-engine__more {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--ink-3);
+  font-size: var(--t-meta, 12px);
+  overflow-wrap: anywhere;
+}
+.search-engine__more summary {
+  cursor: pointer;
+  min-height: 24px;
+  color: var(--ink-3);
+}
+.search-engine__more p {
+  margin: 4px 0 0;
+}
+.search-engine__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.search-engine__key input {
+  min-width: 0;
+}
+.search-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.search-field input,
+.search-field select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:root[data-targets='large'] .search-result__title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* A bigger place to press than each switch, without moving anything (the settings pattern). */
+.search-settings .ap-switch {
+  margin-inline: 5px;
+}
+.search-settings .search-engine__key .ap-input {
+  flex: 1 1 160px;
+  width: auto;
+}

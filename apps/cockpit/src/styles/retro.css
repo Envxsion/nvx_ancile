@@ -1,0 +1,64 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  What I'd change (Settings › Models › Spend and limits)
+ *  Ref      |  RF1c · efficiency/Retro.tsx · contracts/retro.ts
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  A list of suggestions, each separated by a hairline and
+ *           |  a surface tint. No shadow (not a raised layer), no
+ *           |  violet (Aperture's Button carries the primary action).
+ * ------------------------------------------------------------------
+ */
+
+.retro__row {
+  min-width: 0;
+  max-width: 100%;
+}
+.retro__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.retro__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  overflow-wrap: anywhere;
+}
+.retro__title {
+  font-weight: 600;
+}
+.retro__chip {
+  color: var(--mute);
+}
+.retro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.retro__actions:empty {
+  display: none;
+}
+.retro__foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.retro__row p,
+.retro__row li,
+.retro__row span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

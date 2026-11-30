@@ -1,0 +1,5 @@
+## Clearing a thread's outside-text mark (GH1g)
+
+`GET /api/v1/safety/threads/:id/taint` answers `{ thread_id, tainted, taint, clears }`: whether the thread carries the mark a read of outside text leaves (the kinds of source and the first action, never content) and each time it was cleared before (`at`, `reason`, `sources`, `first_action`). Open to the install key, like reading a run.
+
+`POST /api/v1/safety/threads/:id/taint/clear` with `{ "reason": "I read the page myself" }` (3 to 300 characters, the person's own words) clears it: the thread's later runs start clean, a run that read a page itself keeps its own mark, reading a page again brings it back, and the files a clone, install or download made stay outside text. The answer is `{ thread_id, cleared }` (`cleared` is false when the thread had no mark). The route is the paired browser's alone (a session write under `/safety`): a script with the install key gets 403 `auth.browser_session_required`, and code inside Core without the capability gets `auth.owner_action_required`. A reason that is too short or too long is 400 `request.invalid`.

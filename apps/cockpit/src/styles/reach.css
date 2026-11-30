@@ -1,0 +1,134 @@
+/* ---- The folders a notebook can reach (RP2b) ------------------------------ */
+
+.rf {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  color: var(--fg-2);
+  font-size: var(--t-ui);
+}
+.rf__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  min-width: 0;
+}
+.rf__icon {
+  flex: none;
+  color: var(--fg-3);
+}
+.rf__name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rf__note {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--t-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.rf__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.rf__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: var(--r-md);
+}
+.rf__row:hover {
+  background: var(--wash-2);
+}
+@container (max-width: 480px) {
+  .rf__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .rf__row > :nth-child(3) {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+.rf__add {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.rf__label {
+  color: var(--fg-2);
+  font-size: var(--t-small);
+}
+.rf__addrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rf__addrow > :first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+/* ---- The link card ----------------------------------------------------------- */
+
+.rc-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.rc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg-2);
+  font-size: var(--t-ui);
+  transition: opacity var(--d-micro) var(--ease-out);
+}
+.rc[data-busy] {
+  opacity: 0.7;
+}
+.rc__icon {
+  flex: none;
+  color: var(--fg-3);
+}
+.rc__text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.rc__title {
+  margin: 0;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.rc__why {
+  margin: 2px 0 0;
+  color: var(--mute);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.rc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}

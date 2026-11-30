@@ -1,0 +1,440 @@
+/*
+ * Auto mode in a thread (docs/auto-mode.md): the grouped approval card, the
+ * plan card, the slim "Working to your plan" line, and the quiet "Ran
+ * automatically" badge on a tool step. One card at a time, every one
+ * collapsible. Tokens only: violet is the primary button alone.
+ */
+
+.auto-card {
+  margin-bottom: 8px;
+  border-radius: var(--r-lg);
+  background: var(--sheen), var(--lift);
+  box-shadow:
+    var(--card-edge),
+    inset 0 0 0 1px var(--hair-2);
+  overflow: hidden;
+}
+.auto-card__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 14px 9px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.auto-card__head:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+.auto-card__chev {
+  flex: none;
+  align-self: center;
+  color: var(--mute);
+}
+.auto-card__title {
+  flex: none;
+  font-weight: 600;
+  font-size: var(--t-ui);
+}
+.auto-card__lede {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-3);
+  font-size: var(--t-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.auto-card__count {
+  flex: none;
+  color: var(--mute);
+  font-size: var(--t-small);
+}
+.auto-card__steps,
+.auto-card__items {
+  display: grid;
+  gap: 1px;
+  margin: 0 8px;
+  list-style: none;
+}
+.auto-card__steps li,
+.auto-card__items li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: var(--r-md);
+  transition: background-color var(--d-micro) var(--ease-out);
+}
+.auto-card__steps li:hover,
+.auto-card__items li:hover {
+  background: var(--wash-2);
+}
+.auto-card__n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--chalk);
+  color: var(--fg-3);
+  font-size: var(--t-micro);
+}
+.auto-card__step {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 1px;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+.auto-card__mono {
+  overflow: hidden;
+  color: var(--fg-3);
+  font-family: var(--font-mono);
+  font-size: var(--t-meta);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.auto-card__items .auto-card__mono {
+  color: var(--fg-2);
+  font-size: var(--t-small);
+}
+.auto-card__why {
+  color: var(--fg-3);
+  line-height: 1.35;
+}
+.auto-card__item-acts {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+.auto-card__items li[data-state='allowed'],
+.auto-card__items li[data-state='denied'],
+.auto-card__items li[data-state='gone'] {
+  opacity: 0.6;
+}
+.auto-card__state {
+  flex: none;
+  color: var(--mute);
+  font-size: var(--t-small);
+}
+.auto-card__note {
+  padding: 4px 16px 0;
+  font-size: var(--t-small);
+}
+.auto-card__acts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+.auto-card__acts .auto-card__note {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---- Working to your plan ----------------------------------------------- */
+
+.plan-line {
+  margin-bottom: 6px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.plan-line__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-3);
+  font: inherit;
+  font-size: var(--t-small);
+  text-align: left;
+  cursor: pointer;
+}
+.plan-line__head:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+  border-radius: var(--r-md);
+}
+.plan-line__icon {
+  flex: none;
+  color: var(--ok);
+}
+.plan-line__title {
+  flex: none;
+  color: var(--fg-2);
+}
+.plan-line__summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.plan-line__bar {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 3px;
+  border-radius: var(--r-3xs);
+  background: var(--chalk-2);
+  overflow: hidden;
+}
+.plan-line__bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--r-3xs);
+  background: var(--fg-3);
+  transition: width var(--d-view) var(--ease);
+}
+.plan-line__count {
+  flex: none;
+}
+.plan-line__steps {
+  display: grid;
+  gap: 2px;
+  padding: 0 12px 10px 32px;
+  list-style: none;
+  font-size: var(--t-small);
+  color: var(--fg-3);
+}
+.plan-line__steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.plan-line__steps li[data-used] {
+  color: var(--fg-2);
+}
+.plan-line__steps li[data-used] .icon {
+  color: var(--ok);
+}
+
+/* ---- Ran automatically --------------------------------------------------- */
+
+.auto-ran {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  color: var(--mute);
+  font-size: var(--t-meta);
+  white-space: nowrap;
+  cursor: help;
+  transition:
+    color var(--d-micro) var(--ease-out),
+    background-color var(--d-micro) var(--ease-out);
+}
+.auto-ran:hover,
+.auto-ran:focus-visible {
+  outline: none;
+  background: var(--chalk);
+  color: var(--fg-2);
+}
+
+@media (max-width: 560px) {
+  .auto-card__lede,
+  .plan-line__summary,
+  .auto-card__acts .auto-card__note {
+    display: none;
+  }
+  /* A plan's summary is what you are approving: it stays, cut short. */
+  .auto-card[data-kind='plan'] .auto-card__lede {
+    display: block;
+  }
+  .auto-ran {
+    font-size: 0;
+    gap: 0;
+  }
+  .auto-ran .icon {
+    font-size: var(--t-meta);
+  }
+}
+
+/* Reviewer offline: one quiet line, status tones only (never violet). */
+.reviewer-off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  background: rgb(var(--warn-rgb) / 0.06);
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+.reviewer-off__icon {
+  flex: none;
+  color: var(--warn);
+}
+.reviewer-off__text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.reviewer-off__text strong {
+  font-weight: 500;
+  color: var(--fg);
+}
+.reviewer-off__fix {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.auto-card__tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  font-size: var(--t-micro);
+  color: var(--fg-3);
+}
+
+/* Check my reviewers (Settings, Auto mode) */
+.rcheck__bad {
+  color: var(--warn);
+}
+.rcheck__total th,
+.rcheck__total td {
+  font-weight: 500;
+  color: var(--fg);
+}
+.rcheck__facts {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+
+/* ---- R1: Settings › Auto review and Every private notebook ---- */
+/* Hairline rows on the settings surface; no shadow (not a raised layer). Words wrap; controls never overlap them. */
+.auto-review .setting {
+  grid-template-columns: minmax(0, 1fr);
+}
+.auto-review .setting__words,
+.auto-review .setting__label {
+  min-width: 0;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.auto-review .setting__control {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.auto-review .setting__control .ap-input {
+  width: 9ch;
+}
+.auto-review__chain,
+.auto-review__rules {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.auto-review__reviewer,
+.auto-review__rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  box-shadow: 0 1px 0 var(--hair);
+  min-width: 0;
+}
+.auto-review__reviewer[data-off],
+.auto-review__rule[data-off] {
+  color: var(--fg-3);
+}
+.auto-review__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.auto-review__name code {
+  font-size: var(--t-small);
+}
+.auto-review__where {
+  font-size: var(--t-small);
+}
+.auto-review__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.auto-review__add,
+.auto-review__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.auto-review__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 100%;
+}
+.auto-review__fields .ap-input {
+  flex: 1 1 12ch;
+  min-width: 0;
+}
+.auto-review__preview {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.auto-review__preview[data-broad] {
+  color: var(--warn);
+}
+.auto-review__tier {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+/* R1: the tier chip reuses the scope chip; it meets the larger targets when they are asked for. */
+:root[data-targets='large'] .scope-chip[data-tier] {
+  min-height: 44px;
+}
+@media (pointer: coarse) {
+  .scope-chip[data-tier] {
+    min-height: 40px;
+  }
+}

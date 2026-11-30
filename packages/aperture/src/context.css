@@ -1,0 +1,191 @@
+/* ==========================================================================
+   Context: hit areas by input, panes and what scales with them (UR1)
+
+   The context engine (apps/cockpit/src/runtime/context.ts) writes on <html>:
+     data-input       fine | touch | pen     the input in hand now
+     data-hit         fine | touch           what hit areas are sized for; changes at once
+     data-sized-for   fine | touch           what drawn controls are sized for; changes at
+                                             the next calm moment, so nothing moves under
+                                             the finger
+     data-device      tablet | laptop | desktop | ultrawide
+   data-targets (large | standard) comes from Settings (prefs.ts). A layer opened by touch
+   (a menu, a sheet) carries its own data-hit and data-sized-for: it is new, nothing moves.
+
+   Targets:
+                         minimum   primary   with large targets
+     touch, any device   44        44        48
+     mouse or trackpad   24        32        44
+     pen                 as the last of touch or fine
+   Neighbouring hit areas never overlap; a hit area grows past the drawn control only
+   into free space (.hit-area).
+
+   --hit, --hit-pri   the hit area, for .hit-area and anything drawn outside the layout
+   --ctl, --ctl-pri   the drawn control's smallest size, for min-height and width
+   ========================================================================== */
+
+:root {
+  /* One pixel of the window in the zoomed body's pixels (the body is zoomed: --ui-zoom, prefs.css). A target
+     never shrinks below its size on screen at a small interface zoom; at a large one it keeps its CSS size. */
+  --zpx: calc(1px / var(--ui-zoom, 1));
+  --hit: max(24px, 24 * var(--zpx));
+  --hit-pri: max(32px, 32 * var(--zpx));
+  --ctl: max(24px, 24 * var(--zpx));
+  --ctl-pri: max(32px, 32 * var(--zpx));
+}
+
+/* Before the engine has written anything (first paint), a touch screen is a touch screen. */
+@media (pointer: coarse) {
+  :root:not([data-hit]) {
+    --hit: max(44px, 44 * var(--zpx));
+    --hit-pri: max(44px, 44 * var(--zpx));
+  }
+  :root:not([data-sized-for]) {
+    --ctl: max(44px, 44 * var(--zpx));
+    --ctl-pri: max(44px, 44 * var(--zpx));
+  }
+}
+
+[data-hit='fine'] {
+  --hit: max(24px, 24 * var(--zpx));
+  --hit-pri: max(32px, 32 * var(--zpx));
+}
+[data-hit='touch'] {
+  --hit: max(44px, 44 * var(--zpx));
+  --hit-pri: max(44px, 44 * var(--zpx));
+}
+[data-sized-for='fine'] {
+  --ctl: max(24px, 24 * var(--zpx));
+  --ctl-pri: max(32px, 32 * var(--zpx));
+}
+[data-sized-for='touch'] {
+  --ctl: max(44px, 44 * var(--zpx));
+  --ctl-pri: max(44px, 44 * var(--zpx));
+}
+
+/* Large targets: 44 with a mouse or trackpad, 48 on touch. Settings puts data-targets on <html>; a preview
+   (the gallery, a Settings sample) may put it on its own scope. */
+[data-targets='large'],
+[data-targets='large'] [data-hit='fine'] {
+  --hit: max(44px, 44 * var(--zpx));
+  --hit-pri: max(44px, 44 * var(--zpx));
+}
+[data-targets='large'],
+[data-targets='large'] [data-sized-for='fine'] {
+  --ctl: max(44px, 44 * var(--zpx));
+  --ctl-pri: max(44px, 44 * var(--zpx));
+}
+[data-targets='large'][data-hit='touch'],
+[data-targets='large'] [data-hit='touch'] {
+  --hit: max(48px, 48 * var(--zpx));
+  --hit-pri: max(48px, 48 * var(--zpx));
+}
+[data-targets='large'][data-sized-for='touch'],
+[data-targets='large'] [data-sized-for='touch'] {
+  --ctl: max(48px, 48 * var(--zpx));
+  --ctl-pri: max(48px, 48 * var(--zpx));
+}
+@media (pointer: coarse) {
+  :root[data-targets='large']:not([data-hit]) {
+    --hit: max(48px, 48 * var(--zpx));
+    --hit-pri: max(48px, 48 * var(--zpx));
+  }
+  :root[data-targets='large']:not([data-sized-for]) {
+    --ctl: max(48px, 48 * var(--zpx));
+    --ctl-pri: max(48px, 48 * var(--zpx));
+  }
+}
+
+/* A hit area larger than the drawn control, centred on it, outside the layout: growing it moves
+   nothing. Only where the space round the control is free (it must not reach a neighbour's).
+   The control is the positioning box; .hit-area uses ::after, so not on a control that draws with it. */
+.hit-area {
+  position: relative;
+}
+.hit-area::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--hit)) / 2));
+}
+.hit-area--pri::after {
+  inset: min(0px, calc((100% - var(--hit-pri)) / 2));
+}
+
+/* ---- Panes. A pane is a size container (container name `tile`, the same as the gallery's
+   tile and WS4's tiles); its observer writes data-size and data-height (runtime/sizeClass.ts):
+
+     folded   under 240     slim     240 to 359    narrow   360 to 559
+     medium   560 to 899    wide     900 to 1279   vast     1280 and over
+     short    under 480     regular  480 to 899    tall     900 and over
+
+   Write layout rules as `@container tile (min-width: 560px)`, mobile first, at these widths. */
+
+.pane {
+  container: tile / inline-size;
+  min-width: 0;
+}
+
+/* What scales with the pane (runtime/fit.ts PANE_SCALE holds the same numbers). Only on panes:
+   `data-size` on a control (a small segmented control, a large meter) is that control's own size.
+   --pane-travel   how far an arrival moves, px
+   --pane-time     a duration multiplier
+   --pane-contour  contour line spacing; grain stays at device pixels
+   --pane-contact  a contact shadow and rim multiplier */
+[data-pane][data-size] {
+  --pane-travel: 8px;
+  --pane-time: 1;
+  --pane-contour: 64px;
+  --pane-contact: 1;
+}
+[data-pane][data-size='folded'] {
+  --pane-travel: 4px;
+  --pane-time: 0.85;
+  --pane-contour: 48px;
+  --pane-contact: 0.6;
+}
+[data-pane][data-size='slim'] {
+  --pane-travel: 4px;
+  --pane-time: 0.85;
+  --pane-contour: 48px;
+  --pane-contact: 0.7;
+}
+[data-pane][data-size='narrow'] {
+  --pane-travel: 6px;
+  --pane-time: 0.92;
+  --pane-contour: 56px;
+  --pane-contact: 0.85;
+}
+[data-pane][data-size='wide'] {
+  --pane-travel: 12px;
+  --pane-time: 1.08;
+  --pane-contour: 80px;
+  --pane-contact: 1.2;
+}
+[data-pane][data-size='vast'] {
+  --pane-travel: 16px;
+  --pane-time: 1.15;
+  --pane-contour: 96px;
+  --pane-contact: 1.4;
+}
+
+/* ---- Text that fits (runtime/fit.ts): narrow, then wrap, then truncate with a title.
+   The full text stays in the accessibility tree; only the drawing is clamped. */
+.fit {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.fit[data-fit-narrow] {
+  font-variation-settings: 'wdth' var(--fit-wdth);
+}
+.fit[data-fit-lines='1'] {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fit[data-fit-lines='n'] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--fit-lines);
+  line-clamp: var(--fit-lines);
+}

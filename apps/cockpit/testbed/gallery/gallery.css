@@ -1,0 +1,217 @@
+/* ==========================================================================
+   States gallery (dev server and gallery build only, never shipped)
+
+   Cells are what a check measures: .g-tile (a fixed-width container, the
+   stand-in for a WS4 tile) and .g-stage (the whole window, a component
+   pinned to an anchor). Everything marked data-gallery-chrome is the page
+   around them and is left out of every check. Tokens only, no colours.
+   ========================================================================== */
+
+.g-canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 16px;
+}
+
+/* A stage is the window itself: no frame around it, or a corner anchor would sit past the edge. */
+.g-canvas[data-stage] {
+  padding: 0;
+  gap: 0;
+}
+.g-canvas[data-stage] .g-slot {
+  width: 100%;
+}
+
+.g-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.g-label {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+/* A tile: a definite width, a query container named tile (WS4 keeps this
+   contract). Overflow stays visible, because a real tile that hid it would
+   hide the spills this exists to find. A story's minimum tile (its declared
+   width and height) clips instead, to find what cannot be reached in it. */
+.g-tile {
+  container: tile / inline-size;
+  background: var(--lift);
+  color: var(--fg);
+  outline: 1px solid var(--hair);
+}
+.g-tile[data-min] {
+  overflow: hidden;
+}
+
+/* Neighbours (DX5): a pane under test between two real ones, each a size container (.pane) of its own. */
+.g-neigh {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  background: var(--lift);
+  color: var(--fg);
+  outline: 1px solid var(--hair);
+}
+.g-neigh > .pane {
+  flex: none;
+  background: var(--lift-2, var(--lift));
+  outline: 1px solid var(--hair);
+}
+
+/* A stage: the window. The anchor pins the component to a corner so a
+   menu or popover has to find room at every edge. */
+.g-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+}
+.g-anchor {
+  position: absolute;
+}
+.g-anchor[data-fill] {
+  left: 0;
+  right: 0;
+}
+.g-anchor[data-at='tl'] {
+  top: 0;
+  left: 0;
+}
+.g-anchor[data-at='tr'] {
+  top: 0;
+  right: 0;
+}
+.g-anchor[data-at='bl'] {
+  bottom: 0;
+  left: 0;
+}
+.g-anchor[data-at='br'] {
+  bottom: 0;
+  right: 0;
+}
+/* The centre is a grid, not a translate: a transform would make the anchor
+   the containing block of anything fixed inside it (a toaster, a dialog). */
+.g-stage[data-at='centre'] {
+  display: grid;
+  place-items: center;
+}
+.g-anchor[data-at='centre'] {
+  position: relative;
+}
+.g-anchor[data-fill][data-at='centre'] {
+  width: 100%;
+}
+
+.g-error {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--fail);
+  color: var(--fail);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* The page around the cells (people only; ?bare=1 leaves it out). */
+.g-chrome {
+  font-size: 13px;
+}
+.g-side {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 220px;
+  padding: 12px;
+  overflow: auto;
+  background: var(--lift);
+  border-right: 1px solid var(--hair);
+}
+.g-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.g-side summary {
+  padding: 4px 0;
+  cursor: pointer;
+}
+.g-side ul {
+  margin: 0 0 6px;
+  padding: 0 0 0 14px;
+  list-style: none;
+}
+.g-side li {
+  padding: 2px 0;
+}
+.g-side a {
+  color: var(--fg-2);
+  text-decoration: none;
+}
+.g-side a[aria-current='page'] {
+  color: var(--signal);
+}
+.g-na {
+  color: var(--mute-3);
+}
+.g-check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+  color: var(--mute);
+}
+.g-bar {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  left: 220px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding: 8px 16px;
+  background: var(--lift);
+  border-bottom: 1px solid var(--hair);
+}
+.g-bar fieldset {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.g-bar legend {
+  float: left;
+  margin-right: 6px;
+  padding: 0;
+  color: var(--mute);
+}
+.g-bar button[aria-pressed='true'] {
+  color: var(--signal);
+}
+body:has(.g-chrome) #g-frame {
+  margin-left: 220px;
+  padding-top: 48px;
+}
+
+/* A check measures geometry, not the way there (?bare=1): CSS transitions and
+   keyframes jump to their end state, so nothing is measured mid-move. */
+html[data-gallery-bare] *,
+html[data-gallery-bare] *::before,
+html[data-gallery-bare] *::after {
+  transition: none !important;
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}

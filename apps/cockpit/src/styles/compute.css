@@ -1,0 +1,617 @@
+/* ---------------------------------------------------------------------------
+   Settings → Models: the cost band, node cards with their live confirmation
+   chain, and rules. A node that is changing state breathes in signal (it is
+   live); a running node carries a quiet ok edge. Tokens only.
+   ------------------------------------------------------------------------ */
+
+.compute {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  min-width: 0;
+}
+/* C2: the bar's sentence and its buttons wrap instead of running past the panel on a narrow window. */
+.compute > .admin__bar {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.compute > .admin__bar > p {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+}
+.compute__bar-actions {
+  flex-wrap: wrap;
+}
+.compute__section {
+  display: grid;
+  gap: 10px;
+}
+.compute__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.compute__section-head .admin__h {
+  margin: 0;
+}
+.compute__lede {
+  margin: -4px 0 2px;
+  font-size: var(--t-small);
+}
+.compute__adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.compute__sample {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--s-azure) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-azure) 28%, transparent);
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+.compute__sample > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--s-azure);
+}
+.compute__sample code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+/* --- Cost band ---------------------------------------------------------- */
+
+.cost-band {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: var(--r-lg);
+  box-shadow: var(--card-edge-hover);
+  overflow: hidden;
+}
+.cost-band__tile {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 16px 18px;
+}
+.cost-band__tile + .cost-band__tile {
+  box-shadow: inset 1px 0 0 var(--hair);
+}
+.cost-band__label {
+  font-size: var(--t-small);
+  color: var(--fg-3);
+}
+.cost-band__value {
+  font-family: var(--font-display);
+  font-size: var(--t-stat);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.cost-band__note {
+  font-size: var(--t-small);
+  color: var(--mute);
+}
+.cost-band[data-level='warn'] .cost-band__tile--cap .cost-band__note {
+  color: var(--warn);
+}
+.cost-band[data-level='over'] .cost-band__tile--cap .cost-band__note {
+  color: var(--fail);
+}
+
+.cap-meter {
+  --spent: 0;
+  --projected: 0;
+  position: relative;
+  height: 6px;
+  margin: 4px 0 2px;
+  border-radius: var(--r-pill);
+  background: var(--chalk-2);
+  overflow: hidden;
+}
+.cap-meter__spent,
+.cap-meter__projected {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  transition: width var(--d-medium) var(--ease-out);
+}
+.cap-meter__projected {
+  width: calc(var(--projected) * 100%);
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--fg) 18%, transparent) 0 4px,
+    transparent 4px 8px
+  );
+}
+.cap-meter__spent {
+  width: calc(var(--spent) * 100%);
+  background: var(--ok);
+}
+.cost-band[data-level='warn'] .cap-meter__spent {
+  background: var(--warn);
+}
+.cost-band[data-level='over'] .cap-meter__spent {
+  background: var(--fail);
+}
+
+/* --- Node cards --------------------------------------------------------- */
+
+.node-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.node-card {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  border-radius: var(--r-lg);
+  background: var(--lift);
+  box-shadow: var(--card-edge);
+  animation: rise var(--d-short) var(--ease-out) both;
+  transition:
+    box-shadow var(--d-short) var(--ease),
+    transform var(--d-short) var(--ease-spring);
+}
+.node-card:hover {
+  box-shadow: var(--card-edge-hover);
+}
+.node-card[data-state='running'] {
+  box-shadow:
+    var(--card-edge),
+    inset 3px 0 0 color-mix(in srgb, var(--ok) 70%, transparent);
+}
+.node-card[data-busy],
+.node-card[data-state='starting'],
+.node-card[data-state='stopping'],
+.node-card[data-state='creating'] {
+  box-shadow:
+    var(--card-edge-hover),
+    0 0 0 1px rgb(var(--signal-rgb) / 0.45);
+  animation: node-breathe 2.4s var(--ease-inout) infinite;
+}
+@keyframes node-breathe {
+  50% {
+    box-shadow:
+      var(--card-edge-hover),
+      0 0 0 1px rgb(var(--signal-rgb) / 0.2),
+      0 0 22px -6px rgb(var(--signal-rgb) / 0.45);
+  }
+}
+.node-card[data-state='error'] {
+  box-shadow:
+    var(--card-edge),
+    inset 3px 0 0 var(--fail);
+}
+
+.node-card__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+}
+.node-card__glyph {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
+  background: rgb(var(--void-rgb) / 0.55);
+  box-shadow:
+    var(--hi),
+    inset 0 0 0 1px var(--hair);
+  color: var(--fg-2);
+}
+.node-card[data-state='running'] .node-card__glyph {
+  color: var(--ok);
+}
+.node-card__titles {
+  min-width: 0;
+}
+.node-card__name {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--t-ui);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.node-card__sub {
+  margin: 1px 0 0;
+  overflow: hidden;
+  font-size: var(--t-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.node-card__sample {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-small);
+  color: var(--s-azure);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-azure) 40%, transparent);
+}
+.node-card__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+
+.node-card__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 84px), 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgb(var(--void-rgb) / 0.55);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.node-card__figures dt {
+  font-size: var(--t-small);
+  color: var(--mute);
+}
+.node-card__figures dd {
+  margin: 2px 0 0;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.node-card__models {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: var(--t-small);
+}
+.model-tag {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg-2);
+}
+
+.node-card__chain {
+  position: relative;
+  animation: rise var(--d-short) var(--ease-out) both;
+}
+.node-card__chain .chain {
+  margin: 0;
+}
+.node-card__dismiss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.node-card__history {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+}
+.node-card__history li {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding: 4px 2px;
+  border-top: 1px solid var(--hair);
+}
+.node-card__history li:first-child {
+  border-top: 0;
+}
+.node-card__op-status {
+  text-transform: none;
+}
+.node-card__history li[data-status='failed'] .node-card__op-status,
+.node-card__history li[data-status='timed_out'] .node-card__op-status {
+  color: var(--fail);
+}
+.node-card__history li[data-status='confirmed'] .node-card__op-status {
+  color: var(--ok);
+}
+
+.node-card__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.node-card__activity {
+  margin-right: auto;
+  font-size: var(--t-small);
+}
+.node-card__manual {
+  font-size: var(--t-small);
+}
+
+/* --- Rules -------------------------------------------------------------- */
+
+.rules {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  overflow: hidden;
+}
+.rule {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  transition:
+    background var(--d-micro) var(--ease),
+    opacity var(--d-micro) var(--ease);
+}
+.rule + .rule {
+  border-top: 1px solid var(--hair);
+}
+.rule:not([data-enabled]) .rule__main {
+  opacity: 0.55;
+}
+.rule__main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.rule__title {
+  font-weight: 600;
+}
+.rule__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+.rule__num {
+  width: 6.5em;
+}
+.rule__field .ap-input {
+  width: auto;
+  flex: none;
+}
+
+/* Rule dialog: empty fields, a day toggle group and a node picker. */
+.rule-dialog__form {
+  display: grid;
+  gap: 18px;
+}
+.rule-dialog .rule__num {
+  width: 14em;
+  max-width: 100%;
+}
+
+.daypick {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: rgb(var(--void-rgb) / 0.45);
+  box-shadow: var(--vault);
+  justify-self: start;
+}
+.daypick__day {
+  min-width: 40px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: calc(var(--r-sm) - 2px);
+  font-size: var(--t-small);
+  color: var(--mute);
+  transition:
+    color var(--d-micro) var(--ease-out),
+    background var(--d-micro) var(--ease-out),
+    transform var(--d-short) var(--ease-spring);
+}
+.daypick__day:hover {
+  color: var(--fg);
+}
+.daypick__day:active {
+  transform: scale(0.94);
+}
+.daypick__day[aria-pressed='true'] {
+  color: var(--fg);
+  background: var(--sheen), var(--lift-3);
+  box-shadow: var(--card-edge);
+}
+[data-theme='light'] .daypick {
+  background: var(--chalk);
+}
+[data-theme='light'] .daypick__day[aria-pressed='true'] {
+  background: var(--lift);
+}
+
+.rule-nodes {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.rule-nodes__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.rule-nodes__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+  cursor: pointer;
+}
+
+/* --- Add node ----------------------------------------------------------- */
+
+.compute__bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.add-node__form {
+  display: grid;
+  gap: 14px;
+}
+
+/* Setting a pod up by hand: closed by default, so the dialog stays short. */
+.pod-setup {
+  border-top: 1px solid var(--hair);
+  padding-top: 12px;
+  font-size: var(--t-small);
+}
+.pod-setup summary {
+  cursor: pointer;
+  color: var(--fg-2);
+}
+.pod-setup summary:focus-visible {
+  outline-offset: 2px;
+  border-radius: var(--r-2xs);
+}
+.pod-setup__body {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.pod-setup__body p {
+  margin: 0;
+}
+.pod-setup__block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: start;
+}
+.pod-setup__label {
+  grid-column: 1 / -1;
+  color: var(--fg-3);
+  font-size: var(--t-small);
+}
+.pod-setup__code {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: rgb(var(--void-rgb) / 0.55);
+  box-shadow: var(--vault);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.pod-setup__warn {
+  color: var(--warn);
+}
+
+@media (max-width: 720px) {
+  .cost-band {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cost-band__tile + .cost-band__tile {
+    box-shadow: inset 0 1px 0 var(--hair);
+  }
+  .node-card__figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Reduced motion is the resolved setting (prefs.css), not the OS alone */
+:root[data-motion='reduced'] .node-card,
+:root[data-motion='reduced'] .node-card__chain {
+  animation: none;
+}
+
+/* --- Waking your GPU node (in the thread) ------------------------------- */
+
+.waking {
+  --p: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--signal) 6%, var(--lift));
+  box-shadow:
+    var(--card-edge),
+    inset 0 0 0 1px rgb(var(--signal-rgb) / 0.3);
+  animation: rise var(--d-short) var(--ease-out) both;
+}
+.waking__glyph {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--signal-ink);
+  background: rgb(var(--signal-rgb) / 0.12);
+  animation: pulse 1.8s var(--ease) infinite;
+}
+.waking__main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.waking__title {
+  font-weight: 600;
+}
+.waking__detail {
+  font-size: var(--t-small);
+}
+.waking__bar {
+  height: 3px;
+  margin-top: 4px;
+  border-radius: var(--r-pill);
+  background: var(--chalk-2);
+  overflow: hidden;
+}
+.waking__bar > span {
+  display: block;
+  width: calc(var(--p) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--signal);
+  transition: width 1s linear;
+}
+@media (max-width: 560px) {
+  .waking {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .waking > .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+    grid-column: 1 / -1;
+  }
+}
+:root[data-motion='reduced'] .waking,
+:root[data-motion='reduced'] .waking__glyph {
+  animation: none;
+}

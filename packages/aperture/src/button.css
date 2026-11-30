@@ -1,0 +1,488 @@
+/* ==========================================================================
+   Controls: the button family (UO1a)
+
+   Study 6 (studies kit.css .b, .pri, .q, .dng, .ico, .sm): an inner matte, a
+   highlight on the edge the light hits, a thick lower lip, a press that sinks
+   into a well. Cut corners at --cut-s. Tokens only. Top-level rules only.
+
+   Forms:  secondary (a raised plate), primary (the signal, lit along the top),
+           quiet (ink until reached for), danger (a fail-tinted plate),
+           link, link-danger, link-quiet (text actions), bar (the toolbar form:
+           flat until hover, sinks when pressed or open), icon (square), and
+           the menu form (a chevron, aria-haspopup) on any of them.
+   States: rest, hover (lifts 1 px), press and pressed/open (sinks), focus (a
+           line inside the box: an outline would be clipped by the cut),
+           disabled (a flat well), busy (the label stays, a crescent waxes).
+   Touch:  the drawn control grows to --ctl (44 on touch, context.css); text
+           actions keep their line and grow a hit area instead.
+   Signal violet is the primary's fill and the focus line, nothing else.
+   ========================================================================== */
+
+.ap-btn {
+  --cut: var(--cut-s);
+  --h: 34px;
+  --lip: var(--hair-2);
+  --ap-lift: 1px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: max(var(--h), var(--ctl, 24px));
+  /* A row may squeeze it down to its longest word, never to a column of letters; the label wraps between words. */
+  max-width: 100%;
+  padding: 4px 15px;
+  margin: 0;
+  border: 0;
+  font: inherit;
+  font-size: var(--t-ui);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  text-align: center;
+  text-decoration: none;
+  /* A long label wraps inside the control rather than running out of it */
+  overflow-wrap: break-word;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  /* A corner that sits in a rounded frame follows it (see data-corner below); the others stay square. */
+  border-radius: var(--rc-tl, 0) var(--rc-tr, 0) var(--rc-br, 0) var(--rc-bl, 0);
+  clip-path: polygon(
+    var(--cut-tl, var(--cut)) 0,
+    100% 0,
+    100% calc(100% - var(--cut-br, var(--cut))),
+    calc(100% - var(--cut-br, var(--cut))) 100%,
+    0 100%,
+    0 var(--cut-tl, var(--cut))
+  );
+  transition:
+    transform 50ms var(--ease-out),
+    background-color var(--d-micro) var(--ease-out),
+    color var(--d-micro) var(--ease-out),
+    box-shadow var(--d-micro) var(--ease-out);
+}
+/* ---- Concentric corners (PX2) ----------------------------------------------------
+   A control near the corner of a rounded frame takes the corner's curve, not a cut or a
+   square: the frame says its radius (--frame-r) and how far in the control sits from both
+   edges (--frame-gap, 0 when it sits flush); the control's own corner is the frame's radius
+   less that gap, never under --r-3xs, so the two curves share a centre. Name the corners on
+   the control: data-corner="tr" (or "tl br", "bl"). The tl and br corners are cut on a
+   button; naming one swaps the cut for the curve. Where the markup is not ours to change, a
+   rule can set --rc-tl, --rc-tr, --rc-br or --rc-bl to var(--r-in) on the control instead. */
+.ap-btn {
+  --r-in: max(var(--r-3xs), calc(var(--frame-r, 0px) - var(--frame-gap, 0px)));
+}
+.ap-btn[data-corner~='tl'] {
+  --rc-tl: var(--r-in);
+  --cut-tl: 0px;
+}
+.ap-btn[data-corner~='tr'] {
+  --rc-tr: var(--r-in);
+}
+.ap-btn[data-corner~='br'] {
+  --rc-br: var(--r-in);
+  --cut-br: 0px;
+}
+.ap-btn[data-corner~='bl'] {
+  --rc-bl: var(--r-in);
+}
+:root[data-motion='reduced'] .ap-btn,
+:root[data-motion='still'] .ap-btn {
+  --ap-lift: 0px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) .ap-btn {
+    --ap-lift: 0px;
+  }
+}
+.ap-btn:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-btn[data-quiet-return]:focus-visible {
+  outline-color: transparent;
+}
+.ap-btn:disabled,
+.ap-btn[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.ap-btn[data-busy] {
+  cursor: progress;
+}
+
+/* ---- Sizes ---------------------------------------------------------------- */
+.ap-btn--xs {
+  --h: 24px;
+  padding: 2px 8px;
+  gap: 5px;
+}
+.ap-btn--sm {
+  --h: 28px;
+  padding: 3px 11px;
+  gap: 6px;
+}
+.ap-btn--lg {
+  --h: 42px;
+  --cut: var(--cut-m);
+  padding: 6px 20px;
+  font-size: var(--t-body);
+}
+.ap-btn--block {
+  width: 100%;
+}
+/* An icon-only button is never a speck: 32 px at the least (44 on touch, through --ctl), whatever size it asks
+   for. A size only changes how much room the drawing has, not how small the place to press is. */
+.ap-btn--icon,
+.ap-btn--icon.ap-btn--sm,
+.ap-btn--icon.ap-btn--xs {
+  --h: 32px;
+  min-width: max(var(--h), var(--ctl, 24px));
+  padding: 0;
+  gap: 0;
+}
+.ap-btn--icon.ap-btn--xs {
+  --cut: var(--cut-xs);
+}
+.ap-btn--icon.ap-btn--lg {
+  --h: 38px;
+}
+:root[data-targets='large'] .ap-btn {
+  min-height: max(var(--h), 44px);
+}
+:root[data-targets='large'] .ap-btn--icon {
+  min-width: max(var(--h), 44px);
+}
+
+/* ---- Secondary: the raised plate (the default) ---------------------------- */
+.ap-btn--secondary,
+.ap-btn--danger {
+  background: linear-gradient(180deg, var(--raise), var(--surface-2));
+  box-shadow:
+    var(--rim),
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 -3px 0 var(--lip);
+}
+[data-theme='dark'] .ap-btn--secondary {
+  --lip: rgb(var(--shade-rgb) / 0.45);
+}
+.ap-btn--secondary:hover:not(:disabled, [aria-disabled='true'], [data-busy]) {
+  background: linear-gradient(180deg, var(--raise), color-mix(in oklab, var(--raise) 60%, var(--surface-2)));
+  transform: translateY(calc(var(--ap-lift) * -1));
+  box-shadow:
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 0 rgb(var(--rim-rgb) / calc(var(--rim-alpha) + 0.12)),
+    inset 0 0 0 1px color-mix(in oklab, var(--ink) 30%, transparent),
+    inset 0 -3px 0 var(--lip);
+}
+
+/* Pressed: :active, a toggle's aria-pressed, an open menu's aria-expanded */
+.ap-btn--secondary:active:not(:disabled, [aria-disabled='true'], [data-busy]),
+.ap-btn--secondary:is([aria-pressed='true'], [aria-expanded='true']):not(:disabled, [aria-disabled='true']) {
+  background: linear-gradient(180deg, var(--surface-2), var(--well));
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 2px 3px rgb(var(--shade-rgb) / 0.22);
+}
+[data-theme='dark'] .ap-btn--secondary:active:not(:disabled, [aria-disabled='true'], [data-busy]),
+[data-theme='dark']
+  .ap-btn--secondary:is([aria-pressed='true'], [aria-expanded='true']):not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 2px 4px rgb(var(--shade-rgb) / 0.7);
+}
+.ap-btn:active:not(:disabled, [aria-disabled='true'], [data-busy]) {
+  transform: translateY(var(--ap-lift));
+}
+
+/* ---- Primary: the signal, lit along the top and thick along the bottom ---- */
+.ap-btn--primary {
+  background: linear-gradient(180deg, rgb(var(--c-white) / 0.18), transparent 55%), var(--signal);
+  color: var(--on-signal);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--c-white) / 0.35),
+    inset 0 -3px 0 rgb(var(--c-black) / 0.22);
+}
+.ap-btn--primary:hover:not(:disabled, [aria-disabled='true'], [data-busy]) {
+  background: linear-gradient(180deg, rgb(var(--c-white) / 0.3), transparent 55%), var(--signal);
+  transform: translateY(calc(var(--ap-lift) * -1));
+  box-shadow:
+    inset 0 1px 0 rgb(var(--c-white) / 0.45),
+    inset 0 -3px 0 rgb(var(--c-black) / 0.2);
+}
+.ap-btn--primary:active:not(:disabled, [aria-disabled='true'], [data-busy]),
+.ap-btn--primary:is([aria-pressed='true'], [aria-expanded='true']):not(:disabled, [aria-disabled='true']) {
+  background: var(--signal-fill);
+  box-shadow: inset 0 2px 4px rgb(var(--c-black) / 0.35);
+}
+/* The signal is the fill, so the line is the text colour */
+.ap-btn--primary:focus-visible {
+  outline-color: var(--on-signal);
+}
+.ap-btn--primary kbd {
+  background: rgb(var(--c-black) / 0.14);
+  color: inherit;
+  box-shadow: none;
+}
+
+/* ---- Danger: a plate tinted with the fail colour; it never fills red ------ */
+.ap-btn--danger {
+  color: var(--fail);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--fail) 7%, var(--raise)),
+    color-mix(in oklab, var(--fail) 10%, var(--surface-2))
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--fail) 40%, transparent),
+    inset 0 -3px 0 color-mix(in oklab, var(--fail) 25%, transparent);
+}
+.ap-btn--danger:hover:not(:disabled, [aria-disabled='true'], [data-busy]) {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--fail) 14%, var(--raise)),
+    color-mix(in oklab, var(--fail) 18%, var(--surface-2))
+  );
+  transform: translateY(calc(var(--ap-lift) * -1));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--fail) 60%, transparent),
+    inset 0 -3px 0 color-mix(in oklab, var(--fail) 35%, transparent);
+}
+.ap-btn--danger:active:not(:disabled, [aria-disabled='true'], [data-busy]) {
+  background: color-mix(in oklab, var(--fail) 18%, var(--well));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--fail) 50%, transparent),
+    inset 0 2px 4px rgb(var(--shade-rgb) / 0.35);
+}
+
+/* ---- Quiet and the toolbar form: no plate until reached for --------------- */
+.ap-btn--quiet,
+.ap-btn--bar {
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+}
+.ap-btn--bar {
+  padding-inline: 9px;
+  color: var(--ink-3);
+}
+.ap-btn--bar.ap-btn--icon {
+  padding: 0;
+}
+.ap-btn--quiet:hover:not(:disabled, [aria-disabled='true'], [data-busy]),
+.ap-btn--bar:hover:not(:disabled, [aria-disabled='true'], [data-busy]) {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+.ap-btn--quiet:active:not(:disabled, [aria-disabled='true'], [data-busy]),
+.ap-btn--bar:active:not(:disabled, [aria-disabled='true'], [data-busy]),
+.ap-btn--bar:is([aria-pressed='true'], [aria-expanded='true'], [data-active]):not(
+  :disabled,
+  [aria-disabled='true']
+) {
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--surface-2), var(--well));
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 2px 3px rgb(var(--shade-rgb) / 0.22);
+}
+.ap-btn--quiet:active:not(:disabled, [aria-disabled='true'], [data-busy]),
+.ap-btn--bar:active:not(:disabled, [aria-disabled='true'], [data-busy]) {
+  transform: none;
+}
+
+/* ---- Text actions: an action that reads as words; violet stays reserved --- */
+.ap-btn--link {
+  --h: 0px;
+  min-height: 0;
+  padding: 0;
+  gap: 5px;
+  font-weight: 560;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  text-align: start;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--hair-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.ap-btn--link-danger {
+  color: var(--fail);
+  text-decoration-color: color-mix(in oklab, var(--fail) 40%, transparent);
+}
+.ap-btn--link-quiet {
+  color: var(--ink-3);
+  text-decoration-color: transparent;
+}
+.ap-btn--link:hover:not(:disabled, [aria-disabled='true']) {
+  text-decoration-color: currentColor;
+}
+.ap-btn--link-quiet:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--ink);
+}
+.ap-btn--link:active:not(:disabled) {
+  transform: none;
+  opacity: 0.8;
+}
+.ap-btn--link:focus-visible {
+  outline-offset: 2px;
+}
+/* The hit area grows past the words (on touch to --hit), so the line keeps its height */
+.ap-btn--link::before {
+  content: '';
+  position: absolute;
+  inset: min(-6px, calc((100% - var(--hit, 24px)) / 2)) min(-2px, calc((100% - var(--hit, 24px)) / 2));
+}
+/* A touch screen is a 40px target even before the shell has switched --hit to touch (the input engine writes
+   data-hit once a finger is seen; until then --hit still says fine, and a link would be 34px tall). */
+@media (pointer: coarse) {
+  .ap-btn--link::before {
+    inset: min(-6px, calc((100% - max(var(--hit, 24px), 40px)) / 2))
+      min(-2px, calc((100% - max(var(--hit, 24px), 40px)) / 2));
+    /* Above the lines and rows beside it, which are positioned too and paint later, so the whole place to press answers. */
+    z-index: 1;
+  }
+}
+:root[data-targets='large'] .ap-btn.ap-btn--link {
+  min-height: 0;
+}
+
+/* ---- Disabled: a flat well ------------------------------------------------- */
+.ap-btn:not(.ap-btn--link):is(:disabled, [aria-disabled='true']) {
+  color: var(--ink-3);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  opacity: 0.75;
+}
+.ap-btn:is(.ap-btn--quiet, .ap-btn--bar):is(:disabled, [aria-disabled='true']) {
+  background: transparent;
+  box-shadow: none;
+  opacity: 0.55;
+}
+.ap-btn.ap-btn--link:is(:disabled, [aria-disabled='true']) {
+  color: var(--ink-3);
+  text-decoration-color: transparent;
+  opacity: 0.75;
+}
+
+/* ---- Busy: the label stays and a crescent waxes beside it ----------------- */
+.ap-btn[data-busy] {
+  color: var(--ink-2);
+}
+.ap-btn--primary[data-busy] {
+  color: var(--on-signal);
+}
+.ap-btn__busy {
+  flex: none;
+  stroke: currentColor;
+  stroke-dasharray: 38;
+  stroke-dashoffset: 38;
+  transform: rotate(-90deg);
+  animation: ap-wax 1.2s var(--ease-inout) infinite;
+}
+@keyframes ap-wax {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+:root[data-motion='reduced'] .ap-btn__busy,
+:root[data-motion='still'] .ap-btn__busy {
+  stroke-dashoffset: 19;
+}
+.ap-btn__chev {
+  flex: none;
+  margin-inline-end: -4px;
+  color: var(--ink-3);
+  transition: transform var(--d-micro) var(--ease-out);
+}
+.ap-btn[aria-expanded='true'] > .ap-btn__chev {
+  transform: rotate(180deg);
+}
+
+/* ---- A count on an icon button (unread, waiting): live state, so signal ----
+   The badge hangs off the top-right corner and the icon steps in by 2px, so the number never sits on the drawing (the
+   gallery's overlap rule); the button keeps its size.
+   It stays inside the bar at every size. A 32px icon button sits in a 44px bar with 6px above it, so the badge hangs
+   4px (top -4px). A button that is the bar's whole height (touch, large targets: --ctl) has nothing above it, so the
+   badge moves down by half of every extra pixel of height and ends in the corner, inside the button (top 2px at 44px).
+   A clip-path cuts whatever lies outside the box, so a button that carries a badge widens its own cut-corner clip
+   upward and to the right to take it; the diagonal at the bottom right is the same line, only longer. 30 Nov: the
+   badge was cut at the top by this clip (fine pointer), and by the window's edge on touch. */
+.ap-btn:has(> .ap-btn__badge) {
+  --btn-h: max(32px, var(--ctl, 24px));
+  clip-path: polygon(
+    var(--cut-tl, var(--cut)) 0,
+    calc(100% - 28px) 0,
+    calc(100% - 28px) -8px,
+    calc(100% + 4px) -8px,
+    calc(100% + 4px) calc(100% - var(--cut-br, var(--cut)) - 4px),
+    calc(100% - var(--cut-br, var(--cut))) 100%,
+    0 100%,
+    0 var(--cut-tl, var(--cut))
+  );
+}
+.ap-btn:has(> .ap-btn__badge) > svg {
+  translate: -2px 2px;
+}
+.ap-btn__badge {
+  position: absolute;
+  top: calc(var(--btn-h, 32px) / 2 - 20px);
+  right: 0;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: var(--r-pill);
+  background: var(--signal);
+  color: var(--on-signal);
+  font-size: var(--t-badge);
+  line-height: 14px;
+  font-weight: 600;
+  box-shadow: 0 0 0 2px var(--chrome);
+  animation: ap-badge-in var(--d-medium) var(--ease-spring);
+}
+@keyframes ap-badge-in {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* ---- High contrast and forced colours ------------------------------------- */
+:root[data-contrast='high'] .ap-btn--secondary,
+:root[data-contrast='high'] .ap-btn--danger {
+  box-shadow:
+    inset 0 0 0 2px var(--hair-2),
+    inset 0 -3px 0 var(--lip);
+}
+@media (forced-colors: active) {
+  .ap-btn {
+    border: 1px solid ButtonText;
+    clip-path: none;
+    forced-color-adjust: none;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+  /* The primary is marked by a heavier edge, never a Highlight fill: the focus line is Highlight (access.css). */
+  .ap-btn--primary {
+    border-width: 2px;
+    font-weight: 750;
+  }
+  .ap-btn:is(.ap-btn--link, .ap-btn--bar, .ap-btn--quiet) {
+    border-color: transparent;
+    background: Canvas;
+    color: LinkText;
+  }
+  .ap-btn:is(:disabled, [aria-disabled='true']) {
+    color: GrayText;
+    border-color: GrayText;
+  }
+  .ap-btn:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

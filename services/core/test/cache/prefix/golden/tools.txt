@@ -1,0 +1,15 @@
+- fs_delete
+  Delete a file or an empty folder from the workspace.
+  {"additionalProperties":false,"properties":{"path":{"description":"Path inside /workspace, relative (\"notes/a.md\") or absolute (\"/workspace/notes/a.md\").","type":"string"}},"required":["path"],"type":"object"}
+- fs_list
+  List the files and folders in a workspace folder.
+  {"additionalProperties":false,"properties":{"path":{"description":"Folder to list; defaults to the workspace root.","type":"string"}},"type":"object"}
+- fs_read
+  Read a text file from the workspace.
+  {"additionalProperties":false,"properties":{"path":{"description":"Path inside /workspace, relative (\"notes/a.md\") or absolute (\"/workspace/notes/a.md\").","type":"string"}},"required":["path"],"type":"object"}
+- fs_write
+  Create or overwrite a text file in the workspace. Folders are created as needed.
+  {"additionalProperties":false,"properties":{"content":{"description":"The whole new content of the file.","type":"string"},"path":{"description":"Path inside /workspace, relative (\"notes/a.md\") or absolute (\"/workspace/notes/a.md\").","type":"string"}},"required":["path","content"],"type":"object"}
+- mcp_call
+  Call a tool by its full name when it is not in your tool list: one from an MCP server that connected after this conversation began, or one you found with find_tools. Give the tool’s full name and its arguments. Tools connected since the conversation began are listed in the context block of the latest message. Tools you already have are called directly.
+  {"additionalProperties":false,"properties":{"arguments":{"description":"The arguments the tool takes, as that tool describes them.","type":"object"},"name":{"description":"The full name of the tool, such as github__create_issue.","type":"string"}},"required":["name"],"type":"object"}

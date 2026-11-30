@@ -1,0 +1,17 @@
+## Code intelligence (CD1a)
+| Code | Status | Message / what to do |
+|---|---|---|
+| `code.timed_out` | 504 | "The <server> language server did not answer <what>." / Try again in a moment, or search the files with `fs_list` and `fs_read`. A large project can take a while to load the first time. A `code_*` tool does not raise this for a read: it answers from a text search and says so. Raised by the client (`codeintel/client.ts`) for a request with no answer in time (15 s by default). |
+| `code.server_crashed` | 502 | "The <server> language server stopped." / NVX Ancile starts it again once. If it stops again, Settings, Extensions and automations, Code intelligence shows it as crashed; turn it off and on to try again. `error.detail` holds the last of its error output. |
+| `code.server_error` | 422 | "The <server> language server could not do that." / Check the file and the position, or try `fs_read` for the plain text. The server answered with an error. |
+| `code.server_not_ready` | 409 | "The <server> language server is not ready." / This needs the language server, and a text search cannot do it safely. Turn it on in Settings, Code intelligence, or wait until it has started. Raised by `code_rename` only: a rename is never worked out from a text search. |
+| `code.no_project` | 409 | "This notebook has no project folder." / Code intelligence works inside a notebook's project folder. Choose one for the notebook first. |
+| `code.outside_project` | 403 | "That file is outside the notebook's project folder." / Use a path inside the project folder. Code intelligence never reads or changes files outside it. Raised before any language server hears of the path; a link or `..` that leaves the folder is refused the same way. |
+| `code.unsupported_file` | 400 | "No language server covers that kind of file." / The servers cover TypeScript and JavaScript, Python, Rust and Go. Use `fs_read` for other files. |
+| `code.file_too_large` | 413 | "That file is too large for code intelligence." / Files over 2 MB are skipped. Use `fs_read` to read part of it, or search it with a shell command. |
+| `code.bad_position` | 400 | "That place is not in the file." / Give a 1-based line and either the symbol as it is written on that line or a 1-based column. |
+| `code.bad_handle` | 400 | "That handle is not one NVX Ancile gave." / Use the handle from a `code_definition`, `code_references` or `code_symbols` answer exactly as it was given. |
+| `code.file_changed` | 409 | "A file changed while the rename was being prepared." (or "...the rewrite...", from `code_rewrite`) / Nothing was written. Run the rename or rewrite again so it starts from the file as it is now. Raised when a file's hash is not the one the preview or the server's edits were worked out from. |
+| `code.rename_refused` | 409 | "The rename was not applied." / Nothing was written. Check the new name, or rename in smaller steps. `error.detail` says why: a name the language cannot use, an edit that does not line up with the file, a file outside the folder, or a file the permission gate refused (a protected file). |
+| `code.install_failed` | 502 | "<Server> did not install." / Check this computer can reach the download, then press Turn on again. Nothing from a download that failed its check is used. `error.detail` says which check: the registry's hash, the file's hash, or the Go toolchain. |
+| `code.server_unknown` | 404 | "There is no such language server." / The servers are `typescript`, `python`, `rust` and `go`, and `ast-grep` for search by structure. |

@@ -1,0 +1,294 @@
+/* HI1: the one History view and the one storage control.
+   Tokens only. The spine takes the identity hue of its kind (set as --hue on .history); signal violet is not used. */
+
+.history {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.history__empty,
+.history__note,
+.history__since {
+  padding: 0 4px;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--mute);
+}
+.history__spine {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  min-width: 0;
+}
+.history__entry {
+  position: relative;
+  min-width: 0;
+  padding-left: 18px;
+}
+/* The spine: one line through the entries, in the hue of the kind. */
+.history__entry::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: color-mix(in oklab, var(--hue) 55%, var(--hair));
+}
+.history__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  width: 100%;
+  min-height: var(--row);
+  padding: 6px 8px;
+  text-align: left;
+  border-radius: var(--r-sm);
+  color: var(--fg);
+  transition: background-color var(--d-micro) var(--ease-out);
+}
+.history__head:hover {
+  background: var(--chalk);
+}
+.history__dot {
+  position: absolute;
+  left: 1px;
+  top: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hue);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.history__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.history__what {
+  display: block;
+  min-width: 0;
+  font-size: var(--t-body);
+  overflow-wrap: anywhere;
+}
+.history__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+  font-size: var(--t-meta);
+  color: var(--mute);
+}
+.history__meta > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.history__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.history__mark {
+  padding: 0 6px;
+  font-size: var(--t-small);
+  line-height: 20px;
+  color: var(--fg-3);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.history__mark[data-mark='lost'] {
+  color: var(--fail);
+}
+.history__entry[data-missing] .history__what {
+  color: var(--fg-3);
+}
+.history__body {
+  display: grid;
+  gap: 8px;
+  padding: 4px 8px 10px;
+  min-width: 0;
+}
+.history__diff,
+.history__patch,
+.history__rows {
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  font-size: var(--t-small);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.history__patch {
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+}
+.history__patch [data-line='add'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.history__patch [data-line='del'] {
+  color: var(--fg-3);
+  text-decoration: line-through;
+}
+.history__rows {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.history__rows li {
+  display: grid;
+  gap: 2px;
+}
+.history__rowlabel {
+  font-size: var(--t-meta);
+  color: var(--mute);
+}
+.history__why {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.history__missing,
+.history__merge,
+.history__confirm {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  font-size: var(--t-small);
+}
+.history__missing p,
+.history__merge p {
+  margin: 0;
+}
+.history__sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.history__sides pre {
+  margin: 0;
+  max-height: 160px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--t-small);
+}
+.history__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.history__confirm {
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.history__all {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 4px;
+}
+.history__sheet {
+  max-height: 85vh;
+  overflow: auto;
+}
+
+/* The storage control in This computer */
+.hstore {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.hstore__bar {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.hstore__seg {
+  min-width: 2px;
+  background: var(--hue);
+}
+.hstore__parts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.hstore__part {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 6px;
+  text-align: left;
+  border-radius: var(--r-sm);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+button.hstore__part {
+  min-height: 44px;
+}
+button.hstore__part:hover {
+  background: var(--chalk);
+}
+.hstore__swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hue);
+}
+.hstore__line,
+.hstore__plan {
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.hstore__plan {
+  color: var(--fg-2);
+}
+.hstore__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.hstore__kinds {
+  display: grid;
+  gap: 6px;
+}
+.hstore .setting {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: 0;
+}
+.hstore .setting__label {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.hstore .setting__control {
+  justify-content: flex-start;
+}
+/* The switch is small to look at and large to press (its knob is ::after, so the hit area is ::before). */
+.trash__chips .rail__tab {
+  min-height: 44px;
+}

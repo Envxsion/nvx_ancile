@@ -1,0 +1,5 @@
+{
+ "entries": [
+  {"id":"usage.saver","state":"backoffNotice","variant":"base","rule":"truncated","target":".hint-line > span.hint-line__text","row":"UO1"}
+ ]
+}

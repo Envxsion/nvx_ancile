@@ -1,0 +1,12 @@
+## Notes as files (NK1a)
+| Code | Status | Message / what to do |
+|---|---|---|
+| `note.not_found` | 404 | "That note is not here." / It may have been deleted or moved, or it is in a private notebook you are not working in (the answer is the same, so nothing says it exists). List the notes in the notebook, or look in Recently deleted. |
+| `note.out_of_scope` | 403 | "A note can only be changed in the notebook you are working in" (also: "A note cannot move into or out of a private notebook"). / An agent changes the notes of the notebook its thread is in, and reads those of another notebook that is not private. Open a thread in the other notebook, or change the note yourself. A move would carry words out of (or into) a private notebook: copy them yourself if you mean to. |
+| `note.text_not_found` | 409 | "That text is not in the note" (or "appears more than once"). / The words a passage change or a suggestion names must be in the note exactly once. Read the note again and copy them as they are now, or add a few more words around them. |
+| `note.suggestion_stale` | 409 | "The note changed since this was suggested." / The words the suggestion would replace are no longer there exactly once. Dismiss it, or ask for a new one. Nothing was changed. |
+| `note.suggestion_gone` | 404 | "That suggestion was already decided." / Open the note to see what is still waiting. |
+| `note.folder_failed` | 500 | "The note could not be saved to the notes folder." / The disk may be full, or another program has the folder locked. Save again. The note was not changed: a change that git refuses puts the row and the file back as they were. |
+| `note.bad_path` | 400 | "That is not a place a note can be kept." / A bug: report it. Note files are markdown files inside the notes folder, never inside `.git`. |
+| `note.bad_args` | 400 | "That <tool> call is not valid." / Names the argument and what was expected. A whole-text change to a note names the revision it was read at (`base_revision`) or the version (`base_version`); a passage change gives `find` and `replace`. |
+| `note.stale_revision` | 409 | Unchanged (NB3), now checked against the file as well as the row: a note changed by another program is brought up to date first, so a save made from before it is refused with the note as it is now, and the file is never overwritten. `error.context.note` is the note, `base_revision` and `current_revision` the two numbers. |

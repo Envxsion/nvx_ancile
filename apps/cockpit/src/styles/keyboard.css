@@ -1,0 +1,44 @@
+/* Keyboard (KB1): a critical approval is answered from the keyboard by holding A. The button fills as the key
+   is held, in the signal colour (live state), and empties if the key is let go. */
+
+.ap-btn:where(:not(.ap-btn--icon, .ap-btn--link))[data-hold] {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--on-signal) 28%, transparent) var(--hold, 0%),
+    transparent var(--hold, 0%)
+  );
+}
+
+/* Settings: the keymap picker above the list of shortcuts. */
+.keymap-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  margin-bottom: var(--sp-3);
+  min-width: 0;
+}
+.keymap-tools .ap-seg__opt {
+  min-height: 28px;
+}
+@media (pointer: coarse) {
+  .keymap-tools .ap-seg__opt {
+    min-height: 40px;
+  }
+}
+:root[data-targets='large'] .keymap-tools .ap-seg__opt {
+  min-height: 44px;
+}
+.keymap-tools__acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+}
+.keymap-tools .ap-btn--link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}

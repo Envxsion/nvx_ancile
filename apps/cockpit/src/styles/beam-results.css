@@ -1,0 +1,173 @@
+/* Beam results under a fused answer (B2). One quiet line closed; tokens only; nothing casts a shadow. */
+
+.beamres {
+  margin: 4px 0 10px;
+  border-radius: var(--r-md);
+  background: var(--lift);
+  box-shadow: var(--card-edge);
+  overflow: hidden;
+  min-width: 0;
+}
+.beamres[data-open] {
+  box-shadow: var(--card-edge-hover);
+}
+
+.beamres__bar,
+.beamres__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  color: var(--fg-2);
+  font-size: var(--t-small);
+  text-align: left;
+  transition: background var(--d-micro) var(--ease);
+}
+.beamres__bar:hover,
+.beamres__head:hover {
+  background: var(--chalk);
+}
+/* The ring is an inset shadow; under forced colours the system turns the outline on, so the outline sits inside too
+   (the section clips whatever is drawn outside the button). */
+.beamres__bar:focus-visible,
+.beamres__head:focus-visible {
+  outline: none;
+  outline-offset: calc(var(--focus-w) * -1);
+  box-shadow: var(--focus-ring-inset);
+}
+
+/* Who an answer is from, and the closed line: they wrap, so nothing is cut off and nothing needs a tooltip to read. */
+.beamres__summary,
+.beamres__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+}
+.beamres__summary {
+  font-weight: 560;
+}
+.beamres__fig,
+.beamres__tools {
+  font-size: var(--t-meta);
+  white-space: nowrap;
+}
+/* Row tags and figures: one line when there is room; they stack at the right when there is not. */
+.beamres__head .beamres__label {
+  flex: 1 1 8ch;
+}
+.beamres__meta {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.beamres__end {
+  flex: none;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  color: var(--fail);
+  font-size: var(--t-meta);
+  line-height: 18px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fail) 40%, transparent);
+}
+/* On a narrow row the tag and the figures wrap inside the row instead of running out of it. */
+.beamres__meta > :is(.beamres__end, .beamres__fig, .beamres__tools) {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.beamres__row[data-capped] .beamres__end {
+  color: var(--warn);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--warn) 45%, transparent);
+}
+.beamres__row[data-outcome='stopped'] .beamres__end {
+  color: var(--fg-3);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+
+.beamres__chev {
+  flex: none;
+  margin-left: 2px;
+  transition: transform var(--d-short) var(--ease-spring);
+}
+.beamres[data-open] > .beamres__bar .beamres__chev,
+.beamres__row[data-open] > .beamres__head .beamres__chev {
+  transform: rotate(180deg);
+}
+
+.beamres__list {
+  display: grid;
+  /* One column that may shrink: an auto column grows to the widest unbroken label and pushes every row out. */
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hair);
+}
+.beamres__row {
+  min-width: 0;
+}
+.beamres__row + .beamres__row {
+  border-top: 1px solid var(--hair);
+}
+
+.beamres__body {
+  padding: 4px 12px 10px;
+  border-top: 1px solid var(--hair);
+  animation: rise var(--d-short) var(--ease-out) both;
+}
+.beamres__answer,
+.beamres__why {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.beamres__why p,
+.beamres__note {
+  margin: 0;
+  font-size: var(--t-small);
+}
+.beamres__why-title {
+  color: var(--fg);
+}
+.beamres__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.beamres__foot {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 2px;
+}
+
+/* A tool step in a member's answer: in a thread the step's card bleeds 8px past its words. Here that bleed would
+   run past the step and toward the section's edge (its ring with it), so the card sits inside its own box. */
+.beamres__text .tool-step > summary {
+  margin: 0;
+}
+.beamres__text .tool-step[open]::before {
+  left: 15.5px;
+}
+/* The file name is the step's subject, not a footnote: it keeps the step's own size, not 0.88 of it. */
+.beamres__text .tool-step__target[data-mono] {
+  font-size: 1em;
+}
+:root[data-targets='large'] .beamres__text .tool-step > summary {
+  min-height: 44px;
+}
+
+:root[data-motion='reduced'] .beamres__body {
+  animation: none;
+}
+:root[data-motion='reduced'] .beamres__chev {
+  transition: none;
+}

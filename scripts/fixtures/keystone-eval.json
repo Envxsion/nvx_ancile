@@ -1,0 +1,436 @@
+{
+  "version": 1,
+  "about": "The adaptive-bar eval set. Unit tests play a scripted model over these prompts (the Answer row is first, the right tools are offered, their results reach the cards). scripts/live-keystone-eval.mjs runs the same prompts against the real bar and reports what the real model did. `expect.tools` is what a good model is expected to call, never a rule Core applies: Core applies none. `answerFirst` is whether the Answer row ranks first in Ctrl+K (false only for a navigation command). `nav` lists the person's own items that make a command a strong match.",
+  "own_items": [
+    { "section": "commands", "title": "Open agents board" },
+    { "section": "commands", "title": "Toggle sidebar" },
+    { "section": "settings", "title": "Models" },
+    { "section": "settings", "title": "Appearance" },
+    { "section": "threads", "title": "Drift report" },
+    { "section": "threads", "title": "Budget 2026" },
+    { "section": "notebooks", "title": "Sensor logs" }
+  ],
+  "prompts": [
+    {
+      "id": "weather-city",
+      "group": "weather",
+      "q": "what is the weather in Hobart",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_weather"],
+        "args": { "lookup_weather": { "place": "Hobart" } },
+        "view": "lookup.weather"
+      }
+    },
+    {
+      "id": "weather-small-town",
+      "group": "weather",
+      "q": "how cold is it in Bicheno, Tasmania right now",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_weather"],
+        "args": { "lookup_weather": { "place": "Bicheno, Tasmania" } },
+        "view": "lookup.weather"
+      }
+    },
+    {
+      "id": "weather-japanese",
+      "group": "weather",
+      "q": "東京の天気はどうですか",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_weather"],
+        "args": { "lookup_weather": { "place": "東京" } },
+        "view": "lookup.weather"
+      }
+    },
+    {
+      "id": "weather-diacritics",
+      "group": "weather",
+      "q": "is it going to rain in Zürich this afternoon",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_weather"],
+        "args": { "lookup_weather": { "place": "Zürich" } },
+        "view": "lookup.weather"
+      }
+    },
+    {
+      "id": "weather-polish",
+      "group": "weather",
+      "q": "will it rain in Kraków tomorrow",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_weather"],
+        "args": { "lookup_weather": { "place": "Kraków" } },
+        "view": "lookup.weather"
+      }
+    },
+    {
+      "id": "weather-outback",
+      "group": "weather",
+      "q": "how hot is it in Alice Springs today",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_weather"],
+        "args": { "lookup_weather": { "place": "Alice Springs" } },
+        "view": "lookup.weather"
+      }
+    },
+    {
+      "id": "weather-portuguese",
+      "group": "weather",
+      "q": "temperature in São Paulo this evening",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_weather"],
+        "args": { "lookup_weather": { "place": "São Paulo" } },
+        "view": "lookup.weather"
+      }
+    },
+    {
+      "id": "weather-forecast",
+      "group": "weather",
+      "q": "give me the forecast for Reykjavik",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_weather"],
+        "args": { "lookup_weather": { "place": "Reykjavik" } },
+        "view": "lookup.weather"
+      }
+    },
+
+    {
+      "id": "stocks-compare-us",
+      "group": "stocks",
+      "q": "compare Nvidia and AMD stock over 3 months",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_stocks"],
+        "args": { "lookup_stocks": { "tickers": ["Nvidia", "AMD"], "range": "3m" } },
+        "view": "lookup.stocks"
+      }
+    },
+    {
+      "id": "stocks-bhp",
+      "group": "stocks",
+      "q": "how has BHP done this year",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_stocks"],
+        "args": { "lookup_stocks": { "tickers": ["BHP.AX"], "range": "1y" } },
+        "view": "lookup.stocks"
+      }
+    },
+    {
+      "id": "stocks-toyota",
+      "group": "stocks",
+      "q": "what is Toyota's share price doing",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_stocks"],
+        "args": { "lookup_stocks": { "tickers": ["Toyota"] } },
+        "view": "lookup.stocks"
+      }
+    },
+    {
+      "id": "stocks-samsung",
+      "group": "stocks",
+      "q": "Samsung Electronics against Apple shares over the last 6 months",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_stocks"],
+        "args": { "lookup_stocks": { "tickers": ["Samsung Electronics", "Apple"], "range": "6m" } },
+        "view": "lookup.stocks"
+      }
+    },
+    {
+      "id": "stocks-reliance",
+      "group": "stocks",
+      "q": "Reliance Industries stock this month",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_stocks"],
+        "args": { "lookup_stocks": { "tickers": ["Reliance Industries"], "range": "1m" } },
+        "view": "lookup.stocks"
+      }
+    },
+    {
+      "id": "stocks-tesla",
+      "group": "stocks",
+      "q": "how is Tesla stock doing lately",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_stocks"],
+        "args": { "lookup_stocks": { "tickers": ["Tesla"], "range": "3m" } },
+        "view": "lookup.stocks"
+      }
+    },
+    {
+      "id": "stocks-sony-nintendo",
+      "group": "stocks",
+      "q": "compare Sony and Nintendo shares this year",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_stocks"],
+        "args": { "lookup_stocks": { "tickers": ["Sony", "Nintendo"] } },
+        "view": "lookup.stocks"
+      }
+    },
+    {
+      "id": "stocks-index",
+      "group": "stocks",
+      "q": "what has the S&P 500 been up to this year",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_stocks"],
+        "args": { "lookup_stocks": { "tickers": ["^GSPC"] } },
+        "view": "lookup.stocks"
+      }
+    },
+    {
+      "id": "stocks-cba",
+      "group": "stocks",
+      "q": "Commonwealth Bank of Australia share price over six months",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_stocks"],
+        "args": { "lookup_stocks": { "tickers": ["Commonwealth Bank of Australia"], "range": "6m" } },
+        "view": "lookup.stocks"
+      }
+    },
+    {
+      "id": "stocks-chips",
+      "group": "stocks",
+      "q": "ASML versus TSMC volatility over a year",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["lookup_stocks"],
+        "args": { "lookup_stocks": { "tickers": ["ASML", "TSMC"] } },
+        "view": "lookup.stocks"
+      }
+    },
+
+    {
+      "id": "world-engine",
+      "group": "world",
+      "q": "how does a four stroke engine work",
+      "answerFirst": true,
+      "expect": { "tools": [], "card": "compose" }
+    },
+    {
+      "id": "world-555",
+      "group": "world",
+      "q": "show me the pinout of an ic555 timer",
+      "answerFirst": true,
+      "expect": { "tools": [], "card": "compose" }
+    },
+    {
+      "id": "world-planets",
+      "group": "world",
+      "q": "how far is each planet from the sun",
+      "answerFirst": true,
+      "expect": { "tools": [], "card": "compose" }
+    },
+    {
+      "id": "world-transformer",
+      "group": "world",
+      "q": "explain how a transformer steps voltage up",
+      "answerFirst": true,
+      "expect": { "tools": [], "card": "compose" }
+    },
+    {
+      "id": "world-osi",
+      "group": "world",
+      "q": "what are the layers of the osi model",
+      "answerFirst": true,
+      "expect": { "tools": [], "card": "compose" }
+    },
+    {
+      "id": "world-avocado",
+      "group": "world",
+      "q": "how many calories are in an avocado",
+      "answerFirst": true,
+      "expect": { "tools": [] }
+    },
+
+    {
+      "id": "ancile-float",
+      "group": "ancile",
+      "q": "how do I float a window in NVX Ancile",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["guide_search"],
+        "args": { "guide_search": { "query": "float a window" } },
+        "guide": true
+      }
+    },
+    {
+      "id": "ancile-saved",
+      "group": "ancile",
+      "q": "where is my chat saved in Ancile",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["guide_search"],
+        "args": { "guide_search": { "query": "where a chat is saved" } },
+        "guide": true
+      }
+    },
+    {
+      "id": "ancile-model",
+      "group": "ancile",
+      "q": "how do I change the model the search bar uses",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["guide_search"],
+        "args": { "guide_search": { "query": "search bar model" } },
+        "guide": true
+      }
+    },
+    {
+      "id": "ancile-private",
+      "group": "ancile",
+      "q": "what does a private notebook mean in Ancile",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["guide_search"],
+        "args": { "guide_search": { "query": "private notebook" } },
+        "guide": true
+      }
+    },
+    {
+      "id": "ancile-node",
+      "group": "ancile",
+      "q": "how do I start a compute node",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["guide_search"],
+        "args": { "guide_search": { "query": "start a compute node" } },
+        "guide": true
+      }
+    },
+
+    {
+      "id": "workspace-drift",
+      "group": "workspace",
+      "q": "what did I write about sampling drift last week",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["workspace_search"],
+        "args": { "workspace_search": { "query": "sampling drift" } }
+      }
+    },
+    {
+      "id": "workspace-notes",
+      "group": "workspace",
+      "q": "find my notes on the March recalibration",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["workspace_search"],
+        "args": { "workspace_search": { "query": "March recalibration" } }
+      }
+    },
+    {
+      "id": "workspace-thread",
+      "group": "workspace",
+      "q": "summarise my thread about the sensor",
+      "answerFirst": true,
+      "expect": { "tools": ["workspace_search"], "args": { "workspace_search": { "query": "sensor" } } }
+    },
+    {
+      "id": "workspace-sources",
+      "group": "workspace",
+      "q": "which of my sources mention humidity calibration",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["workspace_search"],
+        "args": { "workspace_search": { "query": "humidity calibration" } }
+      }
+    },
+
+    {
+      "id": "fiction-vice-beach",
+      "group": "uncertain",
+      "q": "show me where Vice Beach is on the GTA 6 map",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["web_search"],
+        "args": { "web_search": { "query": "Vice Beach GTA 6 map location" } },
+        "card": "compose",
+        "approximate": true
+      }
+    },
+    {
+      "id": "fiction-mordor",
+      "group": "uncertain",
+      "q": "where is Mordor relative to the Shire",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["web_search"],
+        "args": { "web_search": { "query": "Mordor relative to the Shire map" } },
+        "card": "compose",
+        "approximate": true
+      }
+    },
+    {
+      "id": "fiction-westeros",
+      "group": "uncertain",
+      "q": "sketch the main kingdoms of Westeros on a map",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["web_search"],
+        "args": { "web_search": { "query": "Westeros kingdoms map" } },
+        "card": "compose",
+        "approximate": true
+      }
+    },
+    {
+      "id": "unreleased-console",
+      "group": "uncertain",
+      "q": "what do we know about the next big Nintendo console",
+      "answerFirst": true,
+      "expect": {
+        "tools": ["web_search"],
+        "args": { "web_search": { "query": "next Nintendo console rumours" } },
+        "approximate": true
+      }
+    },
+
+    {
+      "id": "nav-agents",
+      "group": "navigation",
+      "q": "open agents board",
+      "answerFirst": false,
+      "expect": { "tools": [] }
+    },
+    {
+      "id": "nav-models",
+      "group": "navigation",
+      "q": "settings models",
+      "answerFirst": false,
+      "expect": { "tools": [] }
+    },
+    {
+      "id": "nav-sidebar",
+      "group": "navigation",
+      "q": "toggle sidebar",
+      "answerFirst": false,
+      "expect": { "tools": [] }
+    },
+
+    {
+      "id": "nonsense-keys",
+      "group": "nonsense",
+      "q": "asdf qwer zxcv uiop",
+      "answerFirst": true,
+      "expect": { "tools": [] }
+    },
+    {
+      "id": "nonsense-words",
+      "group": "nonsense",
+      "q": "blue the sleep a under ratio",
+      "answerFirst": true,
+      "expect": { "tools": [] }
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+/* ------------------------------------------------------------------
+   Edge handles (docs/ux.md, Nothing can be lost): the grip a hidden sidebar,
+   side panel or status bar leaves on its edge, so the way back is where the
+   thing was. Quiet by default: a hairline-weight mark, no words, until hovered
+   or focused (the tooltip names it and gives its key). Tokens only.
+   ------------------------------------------------------------------ */
+
+.edge {
+  position: absolute;
+  z-index: 34;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.edge__grip {
+  display: block;
+  border-radius: var(--r-pill);
+  background: var(--hair-2);
+  transition: background-color var(--d-micro) var(--ease-out);
+}
+.edge:hover .edge__grip,
+.edge:focus-visible .edge__grip {
+  background: var(--mute);
+}
+.edge:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: -2px;
+}
+
+/* The sidebar's and the side panel's, on the left and right edges of the main area. */
+.edge--rail,
+.edge--drawer {
+  top: 50%;
+  translate: 0 -50%;
+  width: max(24px, var(--hit, 24px));
+  height: max(72px, calc(var(--hit, 24px) * 1.6));
+}
+.edge--rail {
+  left: 0;
+}
+.edge--drawer {
+  right: 0;
+}
+.edge--rail .edge__grip,
+.edge--drawer .edge__grip {
+  width: 4px;
+  height: 36px;
+}
+
+/* The status bar's: the 6 px row a hidden bar leaves along the bottom, with a hit area reaching up into the work. */
+/* A quarter of the way along, not the middle: a tablet's terminal tab sits in the middle of this edge. With a mouse it
+   is the 6 px row itself with a hit area reaching up into the work (nothing else is within 24 px of it). */
+.edge--status {
+  position: relative;
+  grid-area: status;
+  z-index: 34;
+  align-self: end;
+  justify-self: start;
+  width: min(160px, 30%);
+  height: 100%;
+  margin-left: calc(25% - min(160px, 30%) / 2);
+}
+.edge--status::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: max(24px, var(--hit, 24px));
+}
+/* With a finger (or large targets) the strip is a press target tall and has a band of its own under the main area, the
+   way the terminal's tab does on a tablet (terminal.css, UX2), so it sits on nothing. */
+:root:is([data-hit='touch'], [data-targets='large']) .edge--status {
+  height: max(22px, calc(var(--hit, 24px) / 2));
+}
+:root:is([data-hit='touch'], [data-targets='large']) .shell[data-statusbar='false'] > .shell__main {
+  margin-bottom: max(calc(max(22px, var(--hit, 24px) / 2) - 6px), var(--grab-h, 0px));
+}
+.edge--status .edge__grip {
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  translate: -50% 0;
+  width: 56px;
+  height: 3px;
+}

@@ -1,0 +1,12 @@
+/* Settings: Storage */
+.storage__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.storage__gb {
+  width: 5.5rem;
+  text-align: right;
+}

@@ -1,0 +1,30 @@
+{
+ "entries": [
+  {"id":"engines.model-chip","state":"empty","variant":"max","rule":"tap","target":"button.composer__model [large]","row":"UO1"},
+  {"id":"engines.model-chip","state":"modelUnavailable","variant":"base","rule":"text-size","target":"div.model-menu__note","row":"UO1"},
+  {"id":"engines.model-chip","state":"modelUnavailable","variant":"max","rule":"tap","target":".g-anchor > button.composer__model [large]","row":"UO1"},
+  {"id":"engines.model-chip","state":"modelUnavailable","variant":"max","rule":"text-size","target":"div.model-menu__note","row":"UO1"},
+  {"id":"engines.model-chip","state":"modelUnavailable","variant":"touch","rule":"tap","target":".g-anchor > button.composer__model [coarse]","row":"UO1"},
+  {"id":"engines.model-chip","state":"named","variant":"base","rule":"spill","target":"button.composer__model","row":"UO1"},
+  {"id":"engines.model-chip","state":"named","variant":"calm","rule":"spill","target":"button.composer__model","row":"UO1"},
+  {"id":"engines.model-chip","state":"named","variant":"max","rule":"spill","target":"button.composer__model","row":"UO1"},
+  {"id":"engines.model-chip","state":"named","variant":"max","rule":"tap","target":"button.composer__model [large]","row":"UO1"},
+  {"id":"engines.model-chip","state":"named","variant":"min","rule":"spill","target":"button.composer__model","row":"UO1"},
+  {"id":"engines.model-chip","state":"named","variant":"reduced-motion","rule":"spill","target":"button.composer__model","row":"UO1"},
+  {"id":"engines.model-chip","state":"noKey","variant":"base","rule":"text-size","target":"div.model-menu__note","row":"UO1"},
+  {"id":"engines.model-chip","state":"noKey","variant":"max","rule":"tap","target":".g-anchor > button.composer__model [large]","row":"UO1"},
+  {"id":"engines.model-chip","state":"noKey","variant":"max","rule":"text-size","target":"div.model-menu__note","row":"UO1"},
+  {"id":"engines.model-chip","state":"noKey","variant":"touch","rule":"tap","target":".g-anchor > button.composer__model [coarse]","row":"UO1"},
+  {"id":"engines.model-chip","state":"partial","variant":"base","rule":"spill","target":"button.composer__model","row":"UO1"},
+  {"id":"engines.model-chip","state":"partial","variant":"calm","rule":"spill","target":"button.composer__model","row":"UO1"},
+  {"id":"engines.model-chip","state":"partial","variant":"max","rule":"spill","target":"button.composer__model","row":"UO1"},
+  {"id":"engines.model-chip","state":"partial","variant":"max","rule":"tap","target":"button.composer__model [large]","row":"UO1"},
+  {"id":"engines.model-chip","state":"partial","variant":"min","rule":"spill","target":"button.composer__model","row":"UO1"},
+  {"id":"engines.model-chip","state":"partial","variant":"reduced-motion","rule":"spill","target":"button.composer__model","row":"UO1"},
+  {"id":"engines.model-chip","state":"private","variant":"base","rule":"text-size","target":"div.model-menu__note","row":"UO1"},
+  {"id":"engines.model-chip","state":"private","variant":"max","rule":"tap","target":".g-anchor > button.composer__model [large]","row":"UO1"},
+  {"id":"engines.model-chip","state":"private","variant":"max","rule":"text-size","target":"div.model-menu__note","row":"UO1"},
+  {"id":"engines.model-chip","state":"private","variant":"touch","rule":"tap","target":".g-anchor > button.composer__model [coarse]","row":"UO1"},
+  {"id":"engines.model-chip","state":"private","variant":"touch","rule":"unreachable","target":"play {\"do\":\"click\",\"target\":\"button.composer__model\"}","row":"UO1","engines":["webkit"],"flaky":true}
+ ]
+}

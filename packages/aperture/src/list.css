@@ -1,0 +1,252 @@
+/* ==========================================================================
+   Lists: rows with a mark, a title, meta and trailing actions (UO1d)
+
+   Rows are separated by a hairline and a surface tint, never a shadow.
+   The row you are in is marked by a line of signal along its edge (the
+   one place a list spends it); a chosen row is tinted. Trailing actions
+   are quiet until hover or focus: they stay in the tab order (the
+   opacity changes, nothing is removed), and on touch they are always
+   drawn. Tokens only. Top-level rules only.
+
+   States: rest, hover, press, focus (a line inside the row), selected,
+           active, disabled, loading (ghost lines), empty, error, hard text.
+   Touch:  rows are at least 40 high (--ctl is 44 on touch).
+   ========================================================================== */
+
+.ap-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  list-style: none;
+}
+.ap-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: max(40px, var(--ctl, 24px));
+  box-shadow: inset 0 -1px 0 var(--hair);
+  border-radius: var(--r-xs);
+  transition: background-color var(--d-micro) var(--ease-out);
+}
+.ap-list--bare .ap-row {
+  box-shadow: none;
+}
+.ap-row__main {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  gap: 10px;
+  min-width: 0;
+  min-height: inherit;
+  padding: 4px 8px;
+  margin: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+.ap-row[data-interactive] .ap-row__main {
+  cursor: pointer;
+}
+.ap-row__lead {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  color: var(--ink-3);
+}
+.ap-row__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ap-row__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-size: var(--t-ui);
+  line-height: 1.35;
+}
+.ap-row__meta {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.ap-row--dense {
+  min-height: max(30px, var(--ctl, 24px));
+}
+.ap-row--dense .ap-row__main {
+  padding-block: 2px;
+  gap: 8px;
+}
+@media (pointer: coarse) {
+  .ap-row--dense {
+    min-height: 40px;
+  }
+}
+.ap-row--tall .ap-row__meta {
+  white-space: normal;
+}
+.ap-row__handle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--hit, 24px);
+  min-height: var(--hit, 24px);
+  color: var(--ink-3);
+  cursor: grab;
+  opacity: 0;
+}
+.ap-row__trail {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-inline-end: 8px;
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+}
+.ap-row__actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding-inline-end: 4px;
+  opacity: 0;
+  transition: opacity var(--d-micro) var(--ease-out);
+}
+
+/* Quiet until hover or focus; never removed, so the keyboard always reaches them. */
+.ap-row:hover .ap-row__actions,
+.ap-row:hover .ap-row__handle,
+.ap-row:focus-within .ap-row__actions,
+.ap-row:focus-within .ap-row__handle,
+/* The keyboard on a control inside them shows them whatever the row around them is (25 Nov: the layout check's hover-only rule). */
+.ap-row__actions:focus-within,
+.ap-row__handle:focus-visible,
+.ap-row[data-selected] .ap-row__actions,
+.ap-row[data-active] .ap-row__actions {
+  opacity: 1;
+}
+:root[data-input='touch'] .ap-row__actions,
+:root[data-input='touch'] .ap-row__handle {
+  opacity: 1;
+}
+
+.ap-row[data-interactive]:hover:not([data-disabled]) {
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
+}
+.ap-row[data-interactive]:active:not([data-disabled]) {
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+}
+.ap-row__main:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-row[data-selected] {
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+.ap-row[data-active] {
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+  box-shadow:
+    inset 2px 0 0 var(--signal),
+    inset 0 -1px 0 var(--hair);
+}
+.ap-row[data-active] .ap-row__title {
+  font-weight: 600;
+}
+.ap-row[data-disabled] {
+  opacity: 0.5;
+}
+.ap-row[data-disabled] .ap-row__main {
+  cursor: not-allowed;
+}
+
+/* Loading, empty, error */
+.ap-row--skeleton {
+  box-shadow: none;
+}
+.ap-row__ghost {
+  display: block;
+  flex: 1 1 0;
+  height: 10px;
+  margin: 0 8px;
+  border-radius: var(--r-3xs);
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+}
+.ap-row--skeleton:nth-child(2) .ap-row__ghost {
+  max-width: 70%;
+}
+.ap-row--skeleton:nth-child(3) .ap-row__ghost {
+  max-width: 45%;
+}
+.ap-list__note {
+  padding: 12px 8px;
+  color: var(--ink-3);
+  font-size: var(--t-ui);
+  line-height: 1.45;
+}
+.ap-list__note--error {
+  color: var(--fail);
+}
+
+/* The four-beat stagger: rows 0 to 3 one beat apart, the rest on the fourth. */
+@keyframes ap-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes ap-row-fade {
+  from {
+    opacity: 0;
+  }
+}
+.ap-row[data-arrive='arrive'] {
+  animation: ap-row-in var(--d-short, 180ms) var(--ease-out) both;
+  animation-delay: var(--ap-row-delay, 0ms);
+}
+.ap-row[data-arrive='fade'],
+.ap-row[data-arrive='group'] {
+  animation: ap-row-fade var(--d-short, 180ms) var(--ease-out) both;
+  animation-delay: var(--ap-row-delay, 0ms);
+}
+
+:root[data-motion='reduced'] .ap-row,
+:root[data-motion='reduced'] .ap-row__actions {
+  animation: none;
+  transition: none;
+}
+:root[data-contrast='high'] .ap-row[data-active] {
+  box-shadow:
+    inset 3px 0 0 var(--ink),
+    inset 0 -1px 0 var(--ink);
+}
+@media (forced-colors: active) {
+  .ap-row__main:focus-visible {
+    outline-color: Highlight;
+  }
+  .ap-row[data-active] {
+    border-inline-start: 3px solid Highlight;
+  }
+  .ap-row[data-selected] {
+    outline: 1px solid ButtonText;
+  }
+}

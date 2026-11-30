@@ -1,0 +1,591 @@
+/* Usage: meters, plan limits and the Settings → Models → Spend and limits page (usage/*.tsx).
+   Meters are neutral, then --warn near the line, then --fail at it: never
+   signal violet (live state only) and never gilt (kept, not a warning).
+   Engines wear identity hues: gateway azure, Claude Code cyan, lab jade. */
+
+.u-meter {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 54px;
+  height: 4px;
+  border-radius: var(--r-3xs);
+  background: var(--chalk-2);
+  overflow: hidden;
+  vertical-align: middle;
+}
+.u-meter[data-size='large'] {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--r-2xs);
+}
+.u-meter__fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: var(--fg-3);
+  transition: transform var(--d-view) var(--ease);
+}
+/* Near the line is striped and at it is solid with a notch at the end, so the tone is not colour alone (AC1). */
+.u-meter[data-tone='high'] .u-meter__fill {
+  background: repeating-linear-gradient(135deg, var(--warn) 0 3px, rgb(var(--warn-rgb) / 0.45) 3px 5px);
+}
+.u-meter[data-tone='over'] .u-meter__fill {
+  background: var(--fail);
+  box-shadow: inset -3px 0 0 var(--ground);
+}
+.u-meter__mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -1px;
+  background: var(--fg-2);
+  opacity: 0.55;
+}
+/* Reduced motion is the resolved setting (prefs.css), not the OS alone */
+:root[data-motion='reduced'] .u-meter__fill {
+  transition: none;
+}
+
+.u-gauge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.u-gauge__num {
+  min-width: 3ch;
+  color: var(--fg-2);
+}
+
+.u-quiet {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--t-small);
+}
+
+/* Plan limits */
+.u-plan {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.u-plan[data-compact] {
+  gap: 10px;
+}
+.u-plan__row {
+  display: grid;
+  gap: 6px;
+}
+/* The bar spans its row wherever the limits are listed (the status bar's own meter stays small). */
+.u-plan .u-meter {
+  width: 100%;
+}
+.u-plan__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.u-plan__title {
+  color: var(--fg);
+}
+.u-plan__row[data-kind='week_model'] .u-plan__title {
+  color: var(--fg-2);
+}
+.u-plan__pct {
+  color: var(--fg-2);
+}
+.u-plan__reset {
+  color: var(--mute);
+  font-size: var(--t-small);
+}
+.u-plan[data-compact] .u-plan__reset {
+  font-size: var(--t-meta);
+}
+.u-plan__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+.u-plan__pace {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--warn);
+  font-size: var(--t-small);
+}
+.u-plan[data-compact] .u-plan__pace {
+  font-size: var(--t-meta);
+}
+.u-plan-note {
+  margin: 12px 0 0;
+  color: var(--mute);
+  font-size: var(--t-small);
+}
+.u-plan-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.u-plan-empty ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--fg-2);
+}
+/* Claude Code in NVX Ancile: what was measured here. */
+.u-cc-threads {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.u-cc-threads li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: baseline;
+  font-size: var(--t-small);
+}
+.u-cc-threads a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.u-plan-empty p {
+  margin: 0;
+}
+.u-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--fg-2);
+  font: inherit;
+  font-size: var(--t-small);
+  cursor: pointer;
+  transition:
+    background-color var(--d-micro) var(--ease),
+    color var(--d-micro) var(--ease);
+}
+.u-refresh:hover:not(:disabled) {
+  background: var(--chalk);
+  color: var(--fg);
+}
+.u-refresh:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.u-refresh:focus-visible {
+  outline: 2px solid var(--signal-ink);
+  outline-offset: 2px;
+}
+
+/* The page */
+.u-view {
+  display: grid;
+  gap: 28px;
+}
+.u-card {
+  padding: 18px 20px;
+  border-radius: var(--r-md);
+}
+.u-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.u-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 0 0 18px;
+}
+.u-totals > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+}
+.u-totals dt {
+  color: var(--fg-3);
+  font-size: var(--t-small);
+}
+.u-totals dd {
+  margin: 0;
+}
+.u-totals dd:nth-of-type(1) {
+  color: var(--fg);
+  font-size: var(--t-h2);
+  letter-spacing: -0.01em;
+}
+.u-totals dd.u-quiet {
+  font-size: var(--t-meta);
+}
+
+.u-chart {
+  position: relative;
+  margin: 0 0 22px;
+}
+.u-chart svg {
+  display: block;
+  width: 100%;
+  height: 112px;
+}
+.u-chart__bar {
+  fill: var(--series-1);
+  opacity: 0.85;
+  transition: opacity var(--d-micro) var(--ease);
+}
+.u-chart g:hover .u-chart__bar {
+  opacity: 1;
+}
+.u-chart__bar[data-engine='gateway'] {
+  fill: var(--series-2);
+}
+/* Colour is never the only difference (AC1): Claude Code bars are striped, lab bars dotted. The patterns are
+   drawn in UsageChart's <defs>; the cut-outs are the card's own surface. */
+.u-chart__bar[data-engine='claude_code'] {
+  fill: url(#u-pat-cc);
+}
+.u-chart__bar[data-engine='lab'] {
+  fill: url(#u-pat-lab);
+}
+.u-pat__base--cc {
+  fill: var(--series-3);
+}
+.u-pat__base--lab {
+  fill: var(--series-4);
+}
+.u-pat__cut {
+  fill: var(--surface);
+}
+.u-chart__axis {
+  position: relative;
+  height: 16px;
+  margin-top: 6px;
+  border-top: 1px solid var(--hair);
+}
+.u-chart__axis span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  color: var(--mute);
+  font-size: var(--t-meta);
+  white-space: nowrap;
+}
+.u-chart__empty {
+  position: absolute;
+  inset: 0 0 22px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--t-small);
+}
+
+.u-breaks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px 28px;
+}
+.u-h3 {
+  margin: 0 0 8px;
+  color: var(--fg-3);
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+.u-break ul {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.u-break__row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 64px auto auto;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--t-small);
+}
+.u-break__swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-3xs);
+  background: var(--series-1);
+}
+.u-break__label {
+  overflow: hidden;
+  color: var(--fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-break__bar {
+  position: relative;
+  height: 4px;
+  border-radius: var(--r-3xs);
+  background: var(--chalk-2);
+  overflow: hidden;
+}
+.u-break__bar > span {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: var(--series-1);
+}
+.u-break__num {
+  min-width: 5ch;
+  color: var(--fg-2);
+  text-align: right;
+}
+[data-engine='gateway'].u-break__swatch,
+.u-break__bar > [data-engine='gateway'] {
+  background: var(--series-2);
+}
+[data-engine='claude_code'].u-break__swatch,
+.u-break__bar > [data-engine='claude_code'] {
+  background: var(--series-3);
+}
+[data-engine='lab'].u-break__swatch,
+.u-break__bar > [data-engine='lab'] {
+  background: var(--series-4);
+}
+/* A shape for each engine too (AC1): square, circle, diamond, triangle. */
+.u-break__swatch[data-engine='gateway'] {
+  border-radius: 50%;
+}
+.u-break__swatch[data-engine='claude_code'] {
+  border-radius: 0;
+  clip-path: var(--shape-diamond);
+}
+.u-break__swatch[data-engine='lab'] {
+  border-radius: 0;
+  clip-path: var(--shape-triangle);
+}
+
+.u-compute {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+  font-size: var(--t-small);
+}
+.u-compute > span:first-child {
+  color: var(--fg-3);
+}
+.u-more {
+  margin: 10px 0 0;
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .u-card {
+    padding: 14px;
+  }
+  .u-break__row {
+    grid-template-columns: 8px minmax(0, 1fr) auto auto;
+  }
+  .u-break__bar {
+    display: none;
+  }
+}
+
+.u-head-controls {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+/* ---- Context now, and lines that say why a block is empty ---------------- */
+.u-context {
+  display: grid;
+  gap: 8px;
+}
+.u-context__thread {
+  margin: 0;
+  font-size: var(--t-small);
+}
+.u-context__meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--fg);
+}
+.u-context__parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px 16px;
+  margin: 4px 0 0;
+  font-size: var(--t-small);
+}
+.u-context__parts dt {
+  color: var(--fg-3);
+}
+.u-context__parts dd {
+  margin: 0;
+  color: var(--fg-2);
+}
+.u-context > .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  justify-self: start;
+}
+.u-empty-line {
+  margin: 12px 0 0;
+  font-size: var(--t-small);
+}
+
+/* CA7: the prompt cache (usage/CacheView.tsx). A row is label, hit bar, hit rate, saving. */
+.u-cache__row {
+  grid-template-columns: minmax(0, 1fr) 56px auto auto;
+}
+.u-cache .u-breaks {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.u-cache .u-break {
+  min-width: 0;
+}
+.u-cache {
+  container-type: inline-size;
+}
+/* Narrow: the name keeps its room and the bar goes (the rate says the same). */
+@container (max-width: 340px) {
+  .u-cache__row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .u-cache__row > .u-break__bar {
+    display: none;
+  }
+}
+.u-ancile > .u-empty-line + .u-breaks {
+  margin-top: 16px;
+}
+.u-cache__reasons {
+  display: grid;
+  gap: 10px;
+}
+.u-cache__reasons > li {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.u-cache__reason {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  color: var(--fg);
+  font-size: var(--t-small);
+}
+.u-cache__cause {
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+/* The plan's monthly API credit (credentials/PlanCredit.tsx, routes/admin/CreditFirst.tsx). */
+.credit-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.credit-setting__head,
+.route-goal__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.credit-setting__title,
+.route-goal__title {
+  color: inherit;
+  font-weight: 500;
+}
+.credit-setting__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.credit-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.credit-meter__line,
+.credit-meter__note {
+  margin: 0;
+}
+
+/* --- The needle (PX1): a half dial with a red zone, in place of a bar ------------------------- */
+.u-needle {
+  display: inline-flex;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  vertical-align: middle;
+}
+.u-needle__dial {
+  display: block;
+  overflow: visible;
+}
+.u-needle__track {
+  fill: none;
+  stroke: var(--hair);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+/* The red zone is a thicker arc as well as a colour, so the line is readable without colour. */
+.u-needle__zone {
+  fill: none;
+  stroke: var(--fail);
+  stroke-width: 3.4;
+  stroke-linecap: butt;
+}
+.u-needle__hand {
+  transform-origin: 14px 14px;
+  transition: transform var(--d-view) var(--ease-spring);
+}
+.u-needle__hand path {
+  fill: none;
+  stroke: var(--fg-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.u-needle[data-tone='high'] .u-needle__hand path {
+  stroke: var(--warn);
+}
+.u-needle[data-tone='over'] .u-needle__hand path {
+  stroke: var(--fail);
+}
+.u-needle__hub {
+  fill: var(--fg-2);
+}
+:root[data-motion='reduced'] .u-needle__hand,
+:root[data-fid='performance'] .u-needle__hand {
+  transition: none;
+}
+@media (forced-colors: active) {
+  .u-needle__track,
+  .u-needle__hand path {
+    stroke: CanvasText;
+  }
+  .u-needle__zone {
+    stroke: Highlight;
+  }
+  .u-needle__hub {
+    fill: CanvasText;
+  }
+}

@@ -1,0 +1,112 @@
+/* ==========================================================================
+   The light cycle's stage (gallery only: light/Light.stories.tsx)
+
+   A small workspace in the shape UO1 will give the app: a bar along the top,
+   a bar down the side (both on the ground), and a tile with text on it, with
+   gutters between them, so every effect of the light cycle shows: the ground
+   grade in the gutters, the casts and rims at the tile's edges, the tint of
+   the bars. Only the story imports this sheet; the release build never does.
+   ========================================================================== */
+
+.lcs {
+  display: grid;
+  grid-template-columns: minmax(70px, 28%) minmax(0, 1fr);
+  grid-template-rows: 40px minmax(180px, 1fr);
+  gap: 16px;
+  min-height: 300px;
+  padding: 14px;
+  color: var(--ink);
+}
+.lcs__top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  min-width: 0;
+  font-size: var(--t-small);
+}
+.lcs__top strong {
+  font-weight: 560;
+}
+.lcs__top small {
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+.lcs__spacer {
+  flex: 1;
+  min-width: 0;
+}
+.lcs__side {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 12px 10px;
+  min-width: 0;
+  font-size: var(--t-small);
+}
+.lcs__side span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.lcs__side span:first-child {
+  color: var(--ink);
+  font-weight: 560;
+}
+.lcs__side small {
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+.lcs__tile {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px 18px;
+  min-width: 0;
+  border-radius: var(--r-lg);
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.lcs__tile h3 {
+  margin: 0;
+  font-size: var(--t-h3);
+  font-weight: 560;
+}
+.lcs__tile p {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.lcs__tile small {
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+
+/* UO1g: the tile as a long thread, scrolled to its end: the text runs to the tile's very edge and the rim must stay a hairline over it. */
+.lcs__tile[data-thread] {
+  display: block;
+  height: 300px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.lcs__scroll {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0 24px;
+  overflow: auto;
+}
+.lcs__scroll p {
+  font-size: var(--t-body);
+  color: var(--ink);
+}
+
+.lcs__scroll:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}

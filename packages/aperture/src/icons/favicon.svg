@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34" width="32" height="32" role="img" aria-label="NVX Ancile">
+  <!-- LG1 option C, Pearled, favicon cut (20 px and under): heavier halves, a wider gap, no ring
+       (it would clog), a bigger core, so nothing is thinner than 1.5 px. Transparent, violet for every edition.
+       On a light browser the gradient steps down to the light-ground ink. -->
+  <style>
+    .a { stop-color: #cdc1ff }
+    .b { stop-color: #9d86ff }
+    .c { stop-color: #7a63e6 }
+    @media (prefers-color-scheme: light) {
+      .a { stop-color: #8b74f2 }
+      .b { stop-color: #5a3fd6 }
+      .c { stop-color: #3e29a6 }
+    }
+  </style>
+  <defs>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="30" y2="31"><stop class="a" offset="0"/><stop class="b" offset="0.5"/><stop class="c" offset="1"/></linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13.2,3.8 C8.1,4.1 4.5,7 4.5,10.8 C4.5,14 9.7,14.4 9.7,17 C9.7,19.6 4.5,20 4.5,23.2 C4.5,27 8.1,29.9 13.2,30.2"/>
+    <path d="M20.8,3.8 C25.9,4.1 29.5,7 29.5,10.8 C29.5,14 24.3,14.4 24.3,17 C24.3,19.6 29.5,20 29.5,23.2 C29.5,27 25.9,29.9 20.8,30.2"/>
+    <circle cx="17" cy="17" r="2.8" fill="url(#ink)" stroke="none"/>
+  </g>
+</svg>

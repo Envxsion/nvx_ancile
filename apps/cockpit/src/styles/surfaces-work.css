@@ -1,0 +1,418 @@
+/* ---------------------------------------------------------------------------
+   Surfaces of work in progress (DI3e): a plan that moves as a run works, and
+   what a run changed. They sit in the same fixed frame as every surface
+   (.sf in surfaces.css): a hairline, a surface tint, no shadow. Tokens only.
+   Both worlds. Signal violet is only the live state (the step in progress), the
+   primary button (Merge) and focus. A tile may sit in a thread, a window or the
+   bar, so the layout answers its own width (container query). No timer, no
+   loop, nothing moves at rest: a marker changes colour and nothing else.
+   ------------------------------------------------------------------------ */
+
+/* Plan */
+.sf-plan {
+  min-width: 0;
+}
+
+.sf-plan__steps {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A long plan scrolls inside its own card (a thread, a window and the bar all keep a card a card's height). */
+.sf-plan__steps[data-long],
+.sf-chg__files[data-long] {
+  max-height: min(24rem, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sf-plan__files[data-long] {
+  max-height: 9rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sf-plan__steps[data-long]:focus-visible,
+.sf-plan__files[data-long]:focus-visible,
+.sf-chg__files[data-long]:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+
+.sf-plan__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 7px 0;
+}
+
+/* A rail from each step's marker down to the next one's, so the plan reads as a sequence. */
+.sf-plan__step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 25px;
+  bottom: -11px;
+  inset-inline-start: 6px;
+  width: 1.5px;
+  background: var(--hair-2);
+}
+
+.sf-plan__step[data-state='done']:not(:last-child)::before {
+  background: var(--ink-3);
+}
+
+.sf-plan__mark {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border: 1.5px solid var(--ink-3);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.sf-plan__step[data-state='doing'] .sf-plan__mark {
+  border-color: var(--signal);
+  background: var(--signal);
+}
+
+.sf-plan__step[data-state='done'] .sf-plan__mark {
+  border-color: var(--ink-2);
+  background: var(--ink-2);
+}
+
+.sf-plan__step[data-state='skipped'] .sf-plan__mark {
+  border-style: dashed;
+}
+
+.sf-plan__step[data-state='failed'] .sf-plan__mark {
+  border-color: var(--warn);
+  background: var(--warn);
+}
+
+.sf-plan__title {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sf-plan__step[data-state='doing'] .sf-plan__title {
+  font-weight: 600;
+}
+
+.sf-plan__step[data-state='done'] .sf-plan__title,
+.sf-plan__step[data-state='skipped'] .sf-plan__title {
+  color: var(--ink-2);
+}
+
+.sf-plan__word {
+  margin-inline-start: 8px;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.sf-plan__note,
+.sf-plan__said {
+  margin: 2px 0 0;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.sf-plan__said {
+  color: var(--ink-2);
+}
+
+/* The files a step touches: small mono lines in a well, so they read as a list to scan and not as the step's words. */
+.sf-plan__files {
+  display: grid;
+  gap: 1px;
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  list-style: none;
+  border-radius: var(--sf-in);
+  background: var(--well);
+  color: var(--ink-2);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--t-ui);
+}
+
+.sf-plan__files li {
+  overflow-wrap: anywhere;
+}
+
+.sf-plan__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Skip shows on hover and focus, and always where there is no hover. */
+.sf-plan__skip {
+  opacity: 0;
+}
+
+.sf-plan__step:hover .sf-plan__skip,
+.sf-plan__step:focus-within .sf-plan__skip {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .sf-plan__skip {
+    opacity: 1;
+  }
+}
+
+.sf-plan__line {
+  color: var(--ink-3);
+}
+
+.sf-plan__fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  cursor: pointer;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sf-plan__fold > summary:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.sf-plan__fold[open] > summary {
+  margin-bottom: 6px;
+}
+
+@container (max-width: 360px) {
+  .sf-plan__step {
+    grid-template-columns: 14px minmax(0, 1fr);
+  }
+  .sf-plan__acts {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
+/* Changes */
+.sf-chg {
+  min-width: 0;
+}
+
+/* The changed files are one contained list: a hairline box, a row a file, the path in the data face. */
+.sf-chg__files {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--hair);
+  border-radius: var(--sf-in);
+  overflow: hidden;
+}
+
+.sf-chg__file + .sf-chg__file {
+  border-top: 1px solid var(--hair);
+}
+
+.sf-chg__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 4px 14px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sf-chg__row:hover {
+  background: var(--well);
+}
+
+.sf .sf-chg__row:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+
+.sf-chg__path {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--t-ui);
+  overflow-wrap: anywhere;
+}
+
+.sf-chg__kind {
+  color: var(--ink-3);
+}
+
+.sf-chg__counts {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sf-chg__diff {
+  margin: 0 0 8px;
+  padding: 6px 0;
+  max-height: 320px;
+  overflow: auto;
+  border-radius: var(--sf-in);
+  background: var(--well);
+  color: var(--ink-2);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--t-ui);
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.sf-chg__diff:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.sf-chg__ln {
+  display: block;
+  min-height: 1.5em;
+  padding: 0 8px;
+}
+
+.sf-chg__ln[data-k='add'] {
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ink);
+}
+
+.sf-chg__ln[data-k='del'] {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--ink);
+}
+
+.sf-chg__ln[data-k='hunk'] {
+  color: var(--ink-3);
+}
+
+.sf-chg__line {
+  color: var(--ink-2);
+}
+
+.sf-chg__ask {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: var(--sf-in);
+  background: var(--well);
+  overflow-wrap: anywhere;
+}
+
+.sf-chg__ask p {
+  margin: 0;
+}
+
+.sf-chg__ask .sf__row {
+  margin-top: 0;
+}
+
+@container (max-width: 360px) {
+  .sf-chg__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sf-chg__kind {
+    display: none;
+  }
+}
+
+:root[data-contrast='high'] .sf-chg__files,
+:root[data-contrast='high'] .sf-chg__file,
+:root[data-contrast='high'] .sf-chg__ask {
+  border-color: var(--ink-2);
+}
+
+:root[data-contrast='high'] .sf-plan__mark {
+  border-color: var(--ink);
+}
+
+:root[data-targets='large'] .sf-chg__row,
+:root[data-targets='large'] .sf-plan__fold > summary {
+  min-height: 44px;
+}
+
+/* A touch screen: a finger-sized row to press, and Skip always there. */
+@media (pointer: coarse) {
+  .sf-chg__row,
+  .sf-plan__fold > summary {
+    min-height: 44px;
+  }
+}
+
+/* VB1: how far the run has got. A hairline track and a fill that grows from the start (the fill's scale is
+   the share done; it glides in surfaces-motion.css). Complete is the one place gilt marks a finish. */
+.sf-plan__bar {
+  height: 4px;
+  margin: 2px 0 10px;
+  overflow: hidden;
+  border-radius: var(--sf-in);
+  background: var(--hair);
+}
+
+.sf-plan__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--ink-3);
+  transform-origin: 0 50%;
+}
+
+.sf-plan__bar[data-complete] .sf-plan__fill {
+  background: var(--gilt-hi);
+}
+
+/* A step that is done carries a tick, so done reads without colour. */
+.sf-plan__step[data-state='done'] .sf-plan__mark {
+  position: relative;
+}
+
+.sf-plan__step[data-state='done'] .sf-plan__mark::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 3px;
+  height: 6px;
+  border: solid var(--ground);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+:root[data-contrast='high'] .sf-plan__bar {
+  background: var(--ink-3);
+}
+
+@media (forced-colors: active) {
+  .sf-plan__fill {
+    background: CanvasText;
+  }
+  .sf-plan__step[data-state='done'] .sf-plan__mark::after {
+    border-color: Canvas;
+  }
+  .sf-plan__step[data-state='doing'] .sf-plan__mark,
+  .sf-plan__step[data-state='done'] .sf-plan__mark,
+  .sf-plan__step[data-state='failed'] .sf-plan__mark {
+    background: CanvasText;
+    border-color: CanvasText;
+  }
+  .sf-chg__ln[data-k='add'],
+  .sf-chg__ln[data-k='del'] {
+    background: transparent;
+    border-inline-start: 3px solid CanvasText;
+  }
+}

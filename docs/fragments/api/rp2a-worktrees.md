@@ -1,0 +1,10 @@
+## A run in its own folder (RP2a)
+
+A run that would share a project folder with another live run, or that you start as parallel, works in its own git worktree on a branch `ancile/<short run id>-<slug>` (a copy, for a folder without git). Reads change nothing; the actions are the paired browser's alone.
+
+- `GET /worktrees?run_id=&project=` answers `{ items: [card] }`, newest first. A card is `{ id, run_id, engine, model, mode: worktree|snapshot, status: running|finished|interrupted|merged|kept|discarded, branch, base_branch, base_sha, path, rel, project_dir, created_at, ended_at, setup: { state: none|done|failed|needs_approval|refused, command, exit_code, output_tail, reason }, notes, changes: { files, additions, deletions, commits, uncommitted, unmerged, overlap } | null, offers, not_sandbox }`. The first read after a run ends saves what it left as a commit on its branch, with `Ancile-Run`, `Ancile-Author`, `Ancile-Model` and `Ancile-Engine` trailers.
+- `GET /worktrees/:id` answers one card.
+- `GET /worktrees/:id/merge-preview` answers `{ id, into, state: clean|fast_forward|conflicts|up_to_date|unknown|unrelated, conflicts, overlap, commits, message }`: git's own preview, and the base check (files this run changed that changed again in your folder since it started).
+- `POST /worktrees/:id/actions { op }` is one of `review` (answers `review: { files, more, commits }`), `merge { acknowledge_overlap? }` (answers `merge: { output, conflicts }`; a merge that stops on conflicts leaves them for the repository panel; 409 `worktree.overlap` until acknowledged), `keep`, `discard { confirm_unmerged? }` (409 `worktree.unmerged` while the branch has work that is in no other branch) and `setup` (runs the project's setup command after the gate decides it again on the real text). Every answer carries the new `card`.
+
+`.ancile/worktree.json`, checked in with the project: `{ "copy": [files], "link": [folders], "setup": "command" }`. Paths stay inside the project; folders are linked (a junction on Windows), never copied; `node_modules`, `.venv` and `venv` are linked when git ignores them.

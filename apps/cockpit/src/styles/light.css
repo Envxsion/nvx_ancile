@@ -1,0 +1,206 @@
+/* ==========================================================================
+   The light cycle (ST1e, ST1 section 13)
+
+   Loaded with the lazy chunk of light/engine.ts, so nothing here is in the
+   first download. The engine builds the layers (light/layers.ts) and sets
+   html[data-lc] once they are in; until then the shell is the plain theme.
+
+   Two containers, neither a stacking context of its own (.lc is display:
+   contents): .lc-back is layer 0 and 1, under the app (the ground grade, the
+   textures, clouds, pools of light, stars, the casts the tiles throw, and a
+   backing for each bar); .lc-front is the rims on the edges of tiles facing
+   the sun, above the tiles and below every menu and dialog.
+
+   What moves is only opacity and transform; a shadow is a box-shadow drawn
+   once; no filter is ever animated. Between minutes a layer eases over a
+   moment; while a preview plays, and with Reduced motion, it does not.
+   ========================================================================== */
+
+.lc {
+  display: contents;
+}
+.lc-back,
+.lc-front {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lc-back {
+  z-index: -1;
+}
+.lc-front {
+  z-index: 4;
+}
+
+/* The shell is the ground itself while the light cycle runs: it draws nothing, and the layers behind show. */
+html[data-lc] body,
+html[data-lc] .shell {
+  background: transparent;
+}
+
+.lc-ph,
+.lc-tex,
+.lc-cl,
+.lc-pool,
+.lc-stars,
+.lc-motes,
+.lc-cast,
+.lc-bar,
+.lc-bt,
+.lc-rimbox,
+.lc-spillbox,
+.lc-rs {
+  position: absolute;
+}
+
+/* Ground: one layer for each phase, two shown at a time and crossfaded. */
+.lc-ph {
+  inset: 0;
+  will-change: opacity;
+}
+
+/* Layer 1: the texture of each theme, drawn at a fixed size and scaled to the window. */
+.lc-tex {
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 900px;
+  transform-origin: 0 0;
+  transform: scale(var(--lc-sx, 1), var(--lc-sy, 1));
+  opacity: 0;
+  background-size: 100% 100%;
+}
+
+/* Clouds: a tinted image that repeats, moved by the clock a pixel a minute. Flat haze until the image is in. */
+.lc-cl {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--lc-cc);
+  opacity: 0;
+  will-change: opacity, transform;
+}
+.lc-cl--img {
+  width: 2880px;
+  background-color: transparent;
+  background-repeat: repeat-x;
+  background-size: 1440px 100vh;
+}
+
+.lc-pool {
+  width: 560px;
+  height: 380px;
+  margin: -190px 0 0 -280px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.lc-stars,
+.lc-motes {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* A tile's cast, in the ground behind it: a solid shape with a soft edge drawn once, then only moved and faded. */
+.lc-cast {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* A bar sits on its own backing: the theme's ground, tinted by the light of the phase (colour only, so the bar keeps its luminance). */
+.lc-bar {
+  overflow: hidden;
+}
+.lc-bt {
+  inset: 0;
+  mix-blend-mode: color;
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* Rims: thin strips along the edges of a tile, clipped to its corners, thicker where it faces the sun. */
+.lc-rimbox {
+  overflow: hidden;
+}
+.lc-rs {
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* Between minutes a layer eases over a moment. Not while a preview plays, with Reduced motion, or in Performance. */
+.lc[data-fid='balanced'] :is(.lc-ph, .lc-tex, .lc-cl, .lc-pool, .lc-cast, .lc-bt, .lc-rs),
+.lc[data-fid='beautiful']
+  :is(.lc-ph, .lc-tex, .lc-cl, .lc-pool, .lc-cast, .lc-stars, .lc-motes, .lc-bt, .lc-rs) {
+  transition:
+    opacity var(--d-view) linear,
+    transform var(--d-view) linear;
+}
+html[data-lc-play] .lc *,
+html[data-motion='reduced'] .lc *,
+.lc[data-fid='performance'] * {
+  transition: none !important;
+}
+.lc[data-fid='performance'] :is(.lc-tex, .lc-pool, .lc-stars, .lc-motes, .lc-cast) {
+  display: none !important;
+}
+
+/* Reading tiles are 96% opaque all day with no glass blur; their casts are drawn in the ground behind them. Glass
+   and blur stay for raised layers. */
+html[data-lc] .slab[data-mat='air'] .slab__edge {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-lc] .slab[data-mat='air'] .slab__face {
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--surface-a) 96%, transparent),
+    color-mix(in oklab, var(--surface) 96%, transparent) 80%
+  );
+}
+
+/* A live rim breathes by Night at the pace of the hour: slower in the small hours. */
+html[data-lc][data-theme='dark'] .slab[data-live] .slab__edge {
+  animation-duration: var(--lc-breath, 3.6s);
+}
+
+/* The sky dial beside the clock: a quiet 20 px glyph, the phase in its tooltip. */
+html[data-lc] .lc-dial {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.lc-dial svg {
+  display: block;
+}
+.lc-dial .lc-sky {
+  fill: var(--surface-2);
+  stroke: none;
+}
+.lc-dial .lc-arc {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+.lc-dial .lc-hz {
+  fill: none;
+  stroke: var(--hair-2);
+  stroke-width: 1;
+}
+.lc-dial .lc-sun circle {
+  fill: var(--surface-a);
+  stroke: var(--ink-2);
+  stroke-width: 1.1;
+}
+.lc-dial .lc-moon path {
+  fill: var(--ink-2);
+  stroke: none;
+}

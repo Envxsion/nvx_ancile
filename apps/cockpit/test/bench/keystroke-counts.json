@@ -1,0 +1,26 @@
+{
+  "items": [10, 500, 2000],
+  "typed": "drift study 1",
+  "budgets": {
+    "unchangedRowRenders": {
+      "max": 0,
+      "why": "A row that looks the same in the same group is not drawn again: Row is memo'd on what it draws, so a key costs the rows that changed, not all of them (it was 36 to 52 a key)."
+    },
+    "rendersPerRow": {
+      "max": 1,
+      "why": "A row that does change is drawn once for the key, not once for each commit that follows it (the box, the deferred results, the highlight); it was 4 to 5 times."
+    },
+    "rowsMounted": {
+      "max": 40,
+      "why": "Results are capped per section and Top matches takes three, so a key mounts about as many rows whether there are 10 threads or 2,000."
+    },
+    "layoutReads": {
+      "max": 2,
+      "why": "Typing reads no layout (a read makes the browser lay the page out before it can answer); two are allowed for the one place that may need it, and a read per row would grow with the list and fail at 500."
+    },
+    "commitsToSettle": {
+      "max": 8,
+      "why": "The box, the deferred results, cmdk choosing a row and the highlight moving to the first one settle in a handful of commits, never one per row or per result."
+    }
+  }
+}

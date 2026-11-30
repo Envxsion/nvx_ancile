@@ -1,0 +1,32 @@
+/*
+ * The attention ledger (runtime/AttentionLedger.tsx): a hairline table, no
+ * colour of its own. Wraps inside a narrow tile; never scrolls the page.
+ */
+
+.attention-ledger__caption {
+  padding: 0 0 8px;
+  text-align: left;
+  font-size: var(--t-meta);
+  color: var(--mute);
+}
+@container (max-width: 480px) {
+  .attention-ledger thead {
+    display: none;
+  }
+  .attention-ledger,
+  .attention-ledger tbody,
+  .attention-ledger tr,
+  .attention-ledger th,
+  .attention-ledger td {
+    display: block;
+  }
+  .attention-ledger tr {
+    padding: 6px 0;
+    border-top: 1px solid var(--edge-2);
+  }
+  .attention-ledger th,
+  .attention-ledger td {
+    padding: 1px 0;
+    border: 0;
+  }
+}

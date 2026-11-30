@@ -1,0 +1,9 @@
+{
+ "entries": [
+  {"id":"search.look","state":"partial","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"search.look","state":"aLotOfData","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"search.look","state":"results","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"search.look","state":"answerCard","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"search.look","state":"restedEngine","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"}
+ ]
+}

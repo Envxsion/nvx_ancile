@@ -1,0 +1,186 @@
+/* Model identity (MI1): the mark, the seam between answers and the filter line.
+   Colour is the identity ramp (--hue is set from a --s-* token). The initials are mostly the text colour with a trace of
+   the family's (contrast.test.ts holds them at 4.5:1 in every world); the shape says the family without colour. */
+
+.mmark {
+  flex: none;
+  display: inline-block;
+  vertical-align: middle;
+  overflow: visible;
+}
+.mmark__shape :is(circle, rect, polygon) {
+  fill: color-mix(in oklab, var(--hue) 14%, transparent);
+  stroke: var(--hue);
+  stroke-width: 1.4;
+}
+.mmark__initials {
+  /* Drawn with currentColor, so the colour is a text colour like any other (the light cycle's contrast check hides
+     and measures it as it does text). */
+  color: color-mix(in oklab, var(--hue) 30%, var(--fg));
+  fill: currentColor;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* The answer's header: the old colour square takes its family's shape. It is a pseudo-element, so the header
+   holds the same elements as before (the mark proper, with initials, is drawn where a model stands alone). */
+.msg-model {
+  gap: 7px;
+}
+.msg-model::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+}
+/* The same six shapes as the mark (models/mark.ts), as masks, so the header stays one element. */
+.msg-model[data-shape='circle']::before {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8.6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8.6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.msg-model[data-shape='square']::before {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='2' y='2' width='16' height='16' rx='3.2'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='2' y='2' width='16' height='16' rx='3.2'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.msg-model[data-shape='diamond']::before {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolygon points='10,1 19,10 10,19 1,10'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolygon points='10,1 19,10 10,19 1,10'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.msg-model[data-shape='triangle']::before {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolygon points='10,2 18.6,17.2 1.4,17.2'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolygon points='10,2 18.6,17.2 1.4,17.2'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.msg-model[data-shape='hexagon']::before {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolygon points='10,1.4 17.6,5.7 17.6,14.3 10,18.6 2.4,14.3 2.4,5.7'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolygon points='10,1.4 17.6,5.7 17.6,14.3 10,18.6 2.4,14.3 2.4,5.7'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.msg-model[data-shape='octagon']::before {
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolygon points='6.6,2 13.4,2 18,6.6 18,13.4 13.4,18 6.6,18 2,13.4 2,6.6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolygon points='6.6,2 13.4,2 18,6.6 18,13.4 13.4,18 6.6,18 2,13.4 2,6.6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* Tier and payer, last in the answer's quiet line: it takes what room is left, right-aligned, and shortens
+   before it would start a line of its own, so it never makes the line taller. The line itself shows on hover. */
+.msg__who {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A seam (MI1): the answering model changed, so the answer's header (its name and shape, already there)
+   carries a hairline to the edge, and on hover or focus two choices laid over its end. Nothing here takes a
+   row or any height, so a thread is no taller for a seam, at any width. */
+.msg__head:has(.mseam__acts) {
+  position: relative;
+}
+.msg__head:has(.mseam__acts) .msg-model {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.mseam__rule {
+  flex: 1 1 24px;
+  min-width: 12px;
+  height: 1px;
+  background: var(--hair);
+}
+.mseam__acts {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-inline-start: var(--sp-3);
+  background: var(--surface);
+  font-size: var(--t-meta);
+  white-space: nowrap;
+  transition: opacity var(--d-short) var(--ease);
+}
+.mseam__acts .ap-btn--link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+/* The two choices come up when you are on the answer, by pointer or keyboard, and stay on touch. */
+@media (hover: hover) {
+  .msg:not(:hover, :focus-within) .mseam__acts {
+    opacity: 0;
+  }
+}
+/* On touch the link itself is the target size: a hit area drawn outside the words does not reach here. */
+@media (pointer: coarse) {
+  .mseam__acts .ap-btn--link,
+  .mseam .ap-btn--link {
+    min-height: 40px;
+  }
+}
+:root[data-targets='large'] :is(.mseam__acts, .mseam) .ap-btn--link {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: var(--sp-2);
+}
+:root[data-motion='reduced'] .mseam__acts {
+  transition: none;
+}
+
+/* The filter line: while one model's answers are on screen, one line says so, with the way back. */
+.mseam {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  min-width: 0;
+  padding-block: var(--sp-2);
+  font-size: var(--t-meta);
+  color: var(--mute-2);
+  list-style: none;
+}
+.mseam__who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mseam__note {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mseam--filter {
+  justify-content: space-between;
+  padding-inline: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2, transparent);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.mseam .ap-btn--link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}

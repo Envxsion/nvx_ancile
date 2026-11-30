@@ -1,0 +1,63 @@
+node_modules/
+dist/
+dist-gallery/
+build/
+.turbo/
+.vite/
+coverage/
+playwright-report/
+test-results/
+crawl-report/
+gallery-report/
+tests/gallery/.cache/
+# The e2e suite's paired-browser state (a session cookie for the test profile)
+tests/e2e/.auth/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+
+# Local data: user memory, uploads, db volumes, traces. Never committed here.
+# Memory has its own git repository inside data/memory.
+data/
+.env
+.env.*
+!.env.example
+
+# Secrets
+*.pem
+*private-key*
+licence.token
+license.token
+
+.DS_Store
+Thumbs.db
+
+# Upstream reference clones (read-only). Odysseus is AGPL: reference only, never copied.
+# Permissive upstreams are imported into the tree deliberately (see docs/upstream.md).
+upstream/
+
+# Native runtime binaries and instance data (scripts/runtime)
+.ancile/
+
+# Desktop app: Rust build output, bundled sidecars, generated schemas
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/sidecars/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/app-icon.png
+
+# pnpm perf (scripts/perf): the reports it writes
+perf-report*.json
+perf-report*.md
+
+dist-contracts/
+
+# Sweep suite: its paired-browser state and report
+tests/sweep/.auth/
+tests/sweep/report/

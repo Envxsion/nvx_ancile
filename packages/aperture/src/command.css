@@ -1,0 +1,509 @@
+/* ==========================================================================
+   The command surface (UO1e): the Keystone's slab, input, rows, groups,
+   foot and states
+
+   DX3's Keystone material (studies keystone.css): a layer 4 panel with the
+   cut corners of a dialog (--cut-l), a lit edge along the side the light
+   hits, glass in Beautiful and a solid face elsewhere. The panel is a
+   frame (unclipped, so its cast is not cut), a shade under it and the face.
+   The input is large and quiet; a result group is a heading with a
+   trailing hairline and a count; the selected row takes a wash, an inset
+   line and a corner notch (the one violet a result list spends: focus).
+   Loaded with the palette's own chunk, never up front. Tokens only.
+
+   States: rest, focus (the selected row), empty, loading, no results,
+           danger row, Pro (a gilt hairline along the top), touch (44 rows).
+   ========================================================================== */
+
+.ap-cmd-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--scrim);
+  animation: ap-fade-in var(--d-short) var(--ease-out);
+}
+[data-theme='light'] .ap-cmd-scrim {
+  background: rgb(var(--void-rgb) / 0.6);
+}
+
+/* ---- The frame, the shade and the face ---- */
+.ap-cmd {
+  --cut: var(--cut-l);
+  position: fixed;
+  z-index: 51;
+  /* The page is zoomed (--ui-zoom); the window's units are not, so they are divided by it to stay inside. */
+  top: calc(8vh / var(--ui-zoom, 1));
+  left: 50%;
+  width: min(720px, calc(90vw / var(--ui-zoom, 1)));
+  translate: -50% 0;
+  animation: pop var(--d-short) var(--ease);
+}
+.ap-cmd:focus {
+  outline: none;
+}
+/* The cast: a blurred copy of the face's shape, so the cut corners keep their shape under the glow. */
+.ap-cmd__shade {
+  position: absolute;
+  inset: 14px 10px -8px;
+  z-index: -1;
+  background: rgb(var(--shade-rgb) / 0.3);
+  filter: blur(26px);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+  pointer-events: none;
+}
+.ap-cmd__face {
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  background: linear-gradient(176deg, var(--raise), var(--surface-2));
+  /* The lit edge: a hairline, brighter along the side the light hits. */
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--ink) 14%, transparent),
+    inset 0 0 0 1px var(--hair-2);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+:root[data-contrast='high'] .ap-cmd__face {
+  box-shadow: inset 0 0 0 2px var(--hair-2);
+}
+/* Pro: a hairline along the top edge, nothing more (DX1: Keystone row). */
+.ap-cmd__face[data-pro]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: var(--pro-hair);
+  pointer-events: none;
+}
+
+/* ---- The input ---- */
+.ap-cmd__input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-3);
+}
+.ap-cmd__input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-body);
+}
+.ap-cmd__input input:focus {
+  outline: none;
+}
+/* The scope the search is narrowed to ("Web"): always in the row, a full chip with a word and a way off, so it is never
+   something you are stuck in without noticing. Ink on a wash with a hard ring, never violet. */
+.ap-cmd__scope {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 28px;
+  max-width: 50%;
+  margin: 0;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ap-cmd__scope > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ap-cmd__scope--removable {
+  cursor: pointer;
+  transition: background-color var(--d-micro) var(--ease-out);
+}
+.ap-cmd__scope--removable:hover {
+  background: color-mix(in oklab, var(--ink) 10%, transparent);
+}
+.ap-cmd__scope--removable:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-cmd__scope svg {
+  flex: none;
+  color: var(--ink-2);
+}
+/* A labelled control at the end of the row (Filters): a word, so nobody has to guess what a small icon does. */
+.ap-cmd__chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: max(28px, var(--ctl, 24px));
+  margin: 0;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--t-small);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--d-micro) var(--ease-out),
+    color var(--d-micro) var(--ease-out);
+}
+.ap-cmd__chip:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.ap-cmd__chip[aria-expanded='true'] {
+  background: var(--wash);
+  color: var(--ink);
+}
+.ap-cmd__chip[data-on] {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+.ap-cmd__chip:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-cmd__chip-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--surface-a);
+  font-size: var(--t-badge);
+  font-weight: 600;
+}
+.ap-cmd__busy {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--hair-2);
+  border-top-color: var(--signal);
+  animation: ancile-spin 0.8s linear infinite;
+}
+
+/* ---- The list, its groups and its rows ---- */
+.ap-cmd__list {
+  max-height: min(560px, calc(58vh / var(--ui-zoom, 1)));
+  overflow: auto;
+  padding: 6px;
+  scroll-padding: 6px;
+}
+.ap-cmd [cmdk-group-heading] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 4px;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+/* The heading's trailing hairline; the count (when there is one) sits after it. */
+.ap-cmd [cmdk-group-heading]::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hair);
+  order: 1;
+}
+.ap-cmd__count {
+  order: 2;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.ap-cmd [cmdk-item] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.ap-cmd [cmdk-item][data-selected='true'] {
+  color: var(--ink);
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--signal) 14%, transparent),
+    color-mix(in oklab, var(--signal) 3%, transparent)
+  );
+  box-shadow: inset 2px 0 0 var(--signal);
+}
+/* The corner notch: a cut you can see from across the room. */
+.ap-cmd [cmdk-item][data-selected='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--signal);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.ap-cmd [cmdk-item][data-danger][data-selected='true']::before {
+  background: var(--fail);
+}
+.ap-cmd [cmdk-item][data-danger] .ap-cmd__label {
+  color: var(--ink);
+}
+.ap-cmd [cmdk-item][data-danger] .icon {
+  color: var(--fail);
+}
+.ap-cmd [cmdk-item] .kbd-group,
+.ap-cmd__current {
+  margin-left: auto;
+}
+.ap-cmd__current {
+  font-size: var(--t-meta);
+  color: var(--signal-ink);
+}
+.ap-cmd__meta {
+  margin-left: auto;
+  font-size: var(--t-meta);
+}
+.ap-cmd__meta + .ap-cmd__current {
+  margin-left: 10px;
+}
+.ap-cmd__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-cmd__stack {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.ap-cmd__snippet {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-cmd__snippet mark {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--signal) 20%, transparent);
+  border-radius: var(--r-3xs);
+}
+.ap-cmd__swatch {
+  width: 9px;
+  height: 9px;
+  margin: 0 3px;
+  border-radius: var(--r-3xs);
+  background: var(--hue);
+}
+/* KP1: a setting's state beside its row. Calm ink: not live state. */
+.ap-cmd__state {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: var(--r-sm);
+  background: var(--wash);
+  color: var(--ink-2);
+  font-size: var(--t-meta);
+  white-space: nowrap;
+}
+.ap-cmd .model-badge {
+  margin-left: 8px;
+  font-size: var(--t-meta);
+}
+.ap-cmd kbd {
+  height: 20px;
+  font-size: var(--t-meta);
+}
+
+/* ---- Filters ---- */
+.ap-cmd__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  border: 0;
+  font-size: var(--t-small);
+}
+.ap-cmd__filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ap-cmd__filters select,
+.ap-cmd__filters input {
+  min-height: 26px;
+  max-width: 16ch;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.ap-cmd__filters select:focus-visible,
+.ap-cmd__filters input:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: 1px;
+}
+.ap-cmd__filterbar {
+  border-bottom: 1px solid var(--hair);
+}
+
+/* ---- Empty, loading and no results ---- */
+.ap-cmd__empty {
+  padding: 28px 16px;
+  color: var(--ink-3);
+  text-align: center;
+}
+.ap-cmd__note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ap-cmd__note[data-kind='loading'] {
+  color: var(--ink-2);
+}
+
+/* ---- The status line: something to know that is not a result. One sentence, one action, only while true. ---- */
+.ap-cmd__status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-4);
+  border-top: 1px solid var(--hair);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.ap-cmd__status > svg,
+.ap-cmd__status > .icon {
+  flex: none;
+  color: var(--ink-3);
+}
+.ap-cmd__status[data-tone='warn'] > svg,
+.ap-cmd__status[data-tone='warn'] > .icon {
+  color: var(--warn);
+}
+.ap-cmd__status-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-cmd__status .ap-btn--link {
+  flex: none;
+}
+
+/* ---- The foot: one quiet line of the keys that work on the selected row ---- */
+.ap-cmd__foot {
+  display: flex;
+  /* Wraps rather than running past the panel: a longer label, a larger text size or a narrower window all fit. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+  min-height: 40px;
+  padding: var(--sp-2) var(--sp-4);
+  border-top: 1px solid var(--hair);
+  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--ink) 4%, transparent));
+  color: var(--ink-2);
+  font-size: var(--t-meta);
+}
+.ap-cmd__foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ap-cmd__hint {
+  white-space: nowrap;
+}
+.ap-cmd__keys {
+  display: inline-flex;
+  gap: 2px;
+}
+/* Readable caps: 12 px words on a 22 px key. */
+.ap-cmd__foot kbd {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 var(--sp-1);
+  color: var(--ink-2);
+  font-size: var(--t-meta);
+  font-weight: 500;
+}
+
+/* Touch: rows are a full finger's height. */
+@media (pointer: coarse) {
+  .ap-cmd [cmdk-item] {
+    min-height: 44px;
+  }
+}
+
+:root[data-motion='reduced'] .ap-cmd,
+:root[data-motion='reduced'] .ap-cmd-scrim,
+:root[data-motion='reduced'] .ap-cmd__busy {
+  animation: none;
+}
+/* Performance: a flat face, no cast. */
+:root[data-fid='performance'] .ap-cmd__shade {
+  display: none;
+}
+
+/* Forced colours: a 1 px edge in system colours, no clip and no cast. */
+@media (forced-colors: active) {
+  .ap-cmd__face {
+    clip-path: none;
+    border: 1px solid CanvasText;
+  }
+  .ap-cmd__shade {
+    display: none;
+  }
+  .ap-cmd [cmdk-item][data-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .ap-cmd__face[data-pro]::after {
+    display: none;
+  }
+}
+
+/* The Pro mark in the filters panel reads at the badge floor (11 px). */
+.ap-cmd__filterbar .gilt-pill {
+  font-size: var(--t-badge);
+}

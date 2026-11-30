@@ -1,0 +1,88 @@
+/* ==========================================================================
+   Legacy aliases
+
+   Every token that existed before the new material language maps onto a
+   semantic token here, so the whole app renders in the new palette with no
+   component edit. New work reads the semantic names (semantic.css). Each
+   alias goes when the last component that reads it is rebuilt (DX5, UO1).
+
+   The tints (prefs.css) still override these names directly; they move onto
+   the looks later (TT1). pro.css no longer does: Pro is never the base colour.
+   ========================================================================== */
+
+:root,
+[data-theme='dark'] {
+  /* Grounds */
+  --void: var(--ground);
+  --void-rgb: var(--ground-rgb);
+  --void-deep: var(--well);
+  --chrome: var(--ground);
+
+  /* The lift ladder */
+  --lift: var(--surface);
+  --lift-2: var(--surface-2);
+  --lift-3: var(--raise);
+  --panel: var(--surface-2);
+
+  /* Text. --mute-3 is not for text: rules, dots, gutters, the offline mark. */
+  --fg: var(--ink);
+  --fg-rgb: var(--ink-rgb);
+  --fg-2: var(--ink-2);
+  --fg-3: var(--ink-2);
+  --mute: var(--ink-3);
+  --mute-2: var(--ink-3);
+  --mute-3: color-mix(in oklab, var(--ink-3) 62%, var(--ground));
+  --placeholder: var(--ink-3);
+
+  /* Edges and washes, all of the ink at low alpha (Night strengths) */
+  --edge: var(--hair-2);
+  --edge-2: rgb(var(--ink-rgb) / 0.26);
+  --edge-3: rgb(var(--ink-rgb) / 0.42);
+  --wash: rgb(var(--ink-rgb) / 0.02);
+  --wash-2: rgb(var(--ink-rgb) / 0.045);
+  --chalk: rgb(var(--ink-rgb) / 0.07);
+  --chalk-2: rgb(var(--ink-rgb) / 0.12);
+  --chalk-3: rgb(var(--ink-rgb) / 0.2);
+
+  /* States */
+  --unknown: var(--mute-3);
+
+  /* Two names components read that no sheet ever defined, so they resolved
+     to nothing (found by test/tokens.contract.test.ts): the find bar's field
+     and its highlighted match, and a few muted labels. */
+  --bg: var(--well);
+  --fg-1: var(--ink);
+}
+
+[data-theme='light'] {
+  --void: var(--ground);
+  --void-rgb: var(--ground-rgb);
+  --void-deep: var(--well);
+  --chrome: var(--ground);
+
+  --lift: var(--surface);
+  --lift-2: var(--surface-2);
+  --lift-3: var(--raise);
+  --panel: var(--surface-2);
+
+  --fg: var(--ink);
+  --fg-rgb: var(--ink-rgb);
+  --fg-2: var(--ink-2);
+  --fg-3: var(--ink-2);
+  --mute: var(--ink-3);
+  --mute-2: var(--ink-3);
+  --mute-3: color-mix(in oklab, var(--ink-3) 62%, var(--ground));
+  --placeholder: var(--ink-3);
+
+  /* Day strengths: paper takes lighter rules */
+  --edge: var(--hair-2);
+  --edge-2: rgb(var(--ink-rgb) / 0.2);
+  --edge-3: rgb(var(--ink-rgb) / 0.34);
+  --wash: rgb(var(--ink-rgb) / 0.02);
+  --wash-2: rgb(var(--ink-rgb) / 0.04);
+  --chalk: rgb(var(--ink-rgb) / 0.05);
+  --chalk-2: rgb(var(--ink-rgb) / 0.08);
+  --chalk-3: rgb(var(--ink-rgb) / 0.14);
+
+  --unknown: var(--mute-3);
+}

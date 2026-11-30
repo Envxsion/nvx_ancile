@@ -1,0 +1,888 @@
+/* ---------------------------------------------------------------------------
+   compose (CMP1): the building blocks a model lays out a card with. Tokens
+   only; both worlds; high contrast raises every line. A card is not a raised
+   layer, so nothing here casts a shadow; blocks separate with a hairline and a
+   surface tint. Text is --t-ui, or --t-small for a caption. Violet is only for
+   focus and the primary button (Aperture's); series colour is the data ramp.
+   Motion is played by Aperture intents in the components, so Still and
+   Reduced motion are silent with nothing to switch off here. Container queries
+   only: a card sits in a thread, a window or the bar.
+   ------------------------------------------------------------------------ */
+
+.cb {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cb__title {
+  margin: 0;
+  font-size: var(--t-ui);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Layout */
+.cb-stack {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cb-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.cb-inline[data-wrap='no'] {
+  flex-wrap: nowrap;
+}
+
+.cb-inline > * {
+  min-width: 0;
+}
+
+/* Stats and cards in a row share the width, so a row of figures reads as one band. */
+.cb-inline > .cb-stat,
+.cb-inline > .cb-card {
+  flex: 1 1 140px;
+}
+
+.cb-grid {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+
+.cb-grid[data-cols='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cb-grid[data-cols='2'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.cb-grid[data-cols='3'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+
+.cb-grid[data-cols='4'],
+.cb-grid[data-cols='5'],
+.cb-grid[data-cols='6'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+}
+
+.cb-grid > * {
+  min-width: 0;
+}
+
+.cb-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.cb-card[data-tone='info'] {
+  border-inline-start: 3px solid var(--info);
+}
+
+.cb-card[data-tone='success'] {
+  border-inline-start: 3px solid var(--ok);
+}
+
+.cb-card[data-tone='warn'] {
+  border-inline-start: 3px solid var(--warn);
+}
+
+.cb-card__title {
+  margin: 0;
+  font-size: var(--t-ui);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cb-tabs {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cb-tabs__panel {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cb-accordion {
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.cb-fold + .cb-fold {
+  border-top: 1px solid var(--hair);
+}
+
+.cb-fold__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cb-fold__head:hover {
+  background: var(--wash);
+}
+
+.cb-fold__head:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: -2px;
+}
+
+.cb-fold__chev {
+  width: 8px;
+  height: 8px;
+  border-inline-end: 2px solid var(--ink-3);
+  border-block-end: 2px solid var(--ink-3);
+  transform: rotate(-45deg);
+}
+
+.cb-fold[data-open] .cb-fold__chev {
+  transform: rotate(45deg);
+}
+
+.cb-fold__body {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 10px;
+  min-width: 0;
+}
+
+.cb-divider {
+  width: 100%;
+  height: 0;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+}
+
+/* Content */
+.cb-heading {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cb-heading[data-level='1'] {
+  font-size: var(--t-lg, 1.25em);
+}
+
+.cb-heading[data-level='2'] {
+  font-size: var(--t-md, 1.1em);
+}
+
+.cb-text,
+.cb-list,
+.cb-timeline__text,
+.cb-callout__text {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.cb-text[data-tone='muted'] {
+  color: var(--ink-3);
+}
+
+.cb-text[data-tone='strong'] {
+  font-weight: 600;
+}
+
+.cb-text[data-problem] {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid var(--hair);
+}
+
+.cb-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cb-link:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.cb-list {
+  padding-inline-start: 20px;
+}
+
+.cb-quote {
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--hair);
+}
+
+.cb-quote blockquote {
+  margin: 0;
+  color: var(--ink-2);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.cb-quote figcaption {
+  margin-top: 4px;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+
+.cb-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 1px 8px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-pill);
+  background: var(--wash);
+  color: var(--ink-2);
+  font-size: var(--t-badge, var(--t-small));
+  overflow-wrap: anywhere;
+}
+
+.cb-badge[data-tone='info'] {
+  color: var(--info);
+  border-color: rgb(var(--info-rgb) / 0.4);
+  background: rgb(var(--info-rgb) / 0.1);
+}
+
+.cb-badge[data-tone='success'] {
+  color: var(--ok);
+  border-color: rgb(var(--ok-rgb) / 0.4);
+  background: rgb(var(--ok-rgb) / 0.1);
+}
+
+.cb-badge[data-tone='warn'] {
+  color: var(--warn);
+  border-color: rgb(var(--warn-rgb) / 0.4);
+  background: rgb(var(--warn-rgb) / 0.1);
+}
+
+.cb-badge[data-tone='danger'] {
+  color: var(--fail);
+  border-color: rgb(var(--fail-rgb) / 0.4);
+  background: rgb(var(--fail-rgb) / 0.1);
+}
+
+.cb-callout {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--hair);
+  border-inline-start: 3px solid var(--info);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.cb-callout[data-tone='success'] {
+  border-inline-start-color: var(--ok);
+}
+
+.cb-callout[data-tone='warn'] {
+  border-inline-start-color: var(--warn);
+}
+
+.cb-callout__title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* A stat: a number that reads at a glance, with its change and a quiet hint. */
+.cb-stat {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.cb-stat__label,
+.cb-stat__hint {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+.cb-stat__value {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--t-lg, 1.4em);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cb-stat__change {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.cb-stat__mark {
+  width: 0;
+  height: 0;
+  border-inline: 4px solid transparent;
+}
+
+.cb-stat__change[data-dir='up'] {
+  color: var(--ink);
+}
+
+.cb-stat__change[data-dir='up'] .cb-stat__mark {
+  border-block-end: 6px solid currentColor;
+}
+
+.cb-stat__change[data-dir='down'] {
+  color: var(--ink);
+}
+
+.cb-stat__change[data-dir='down'] .cb-stat__mark {
+  border-block-start: 6px solid currentColor;
+}
+
+.cb-stat__change[data-dir='flat'] .cb-stat__mark {
+  display: none;
+}
+
+/* Progress: a bar, or a ring beside its words. */
+.cb-progress {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cb-progress__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cb-progress__label,
+.cb-progress__value {
+  margin: 0;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.cb-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--well);
+  border: 1px solid var(--hair);
+}
+
+.cb-bar__fill {
+  height: 100%;
+  min-width: 2px;
+  border-radius: var(--r-pill);
+  background: var(--series-1);
+  transform-origin: left center;
+}
+
+.cb-progress--ring {
+  grid-auto-flow: column;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.cb-ring {
+  width: 56px;
+  height: 56px;
+  transform: rotate(-90deg);
+}
+
+.cb-ring circle {
+  fill: none;
+  stroke-width: 3.6;
+}
+
+.cb-ring__track {
+  stroke: var(--well);
+}
+
+.cb-ring__fill {
+  stroke: var(--series-1);
+  stroke-linecap: round;
+}
+
+.cb-kv {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.cb-kv__row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.cb-kv__row:last-child {
+  border-bottom: 0;
+}
+
+.cb-kv dt {
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.cb-kv dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.cb-image {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cb-image figcaption {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+
+.cb-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+}
+
+.cb-timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.cb-timeline__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 10px;
+}
+
+.cb-timeline__step::before {
+  content: '';
+  position: absolute;
+  inset-block: 14px 0;
+  inset-inline-start: 6px;
+  width: 1px;
+  background: var(--hair);
+}
+
+.cb-timeline__step:last-child::before {
+  display: none;
+}
+
+.cb-timeline__dot {
+  width: 11px;
+  height: 11px;
+  margin-top: 5px;
+  border: 2px solid var(--ink-3);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+}
+
+.cb-timeline__step[data-state='done'] .cb-timeline__dot {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.cb-timeline__step[data-state='doing'] .cb-timeline__dot {
+  border-color: var(--signal);
+}
+
+.cb-timeline__title {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cb-timeline__at {
+  margin-inline-end: 8px;
+  color: var(--ink-3);
+  font-weight: 400;
+  font-size: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.cb-timeline__text {
+  color: var(--ink-2);
+}
+
+.cb-table {
+  display: grid;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-md);
+}
+
+.cb-table__row {
+  display: grid;
+  grid-template-columns: repeat(var(--cb-cols, 2), minmax(90px, 1fr));
+  border-bottom: 1px solid var(--hair);
+}
+
+.cb-table__row:last-child {
+  border-bottom: 0;
+}
+
+.cb-table__row > * {
+  padding: 6px 10px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.cb-table__row--head > * {
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+/* A chart from a handful of numbers. */
+.cb-chart {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cb-chart__title {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.cb-chart__svg {
+  width: 100%;
+  height: auto;
+  max-height: 160px;
+  overflow: visible;
+}
+
+.cb-chart[data-mark='spark'] .cb-chart__svg {
+  max-height: 40px;
+}
+
+.cb-chart__bar {
+  fill: var(--series-1);
+  /* VB1: a bar grows from its foot when the surface draws it in (surfaces/motion.ts, data-draw="y"). */
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.cb-chart__base {
+  stroke: var(--hair);
+  stroke-width: 1;
+}
+
+.cb-chart__line {
+  stroke: var(--series-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.cb-chart__dot {
+  fill: var(--surface);
+  stroke: var(--series-1);
+  stroke-width: 2;
+}
+
+.cb-chart__labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+
+.cb-chart__labels > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Interactive */
+.cb-checklist {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cb-checklist__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cb-checklist__title,
+.cb-checklist__count {
+  margin: 0;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.cb-checklist__count {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.cb-checklist__items {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cb-checklist__item {
+  min-width: 0;
+  min-height: 28px;
+}
+
+.cb-checklist__item[data-done] .ap-check__label,
+.cb-checklist__item[data-done] .ap-check {
+  color: var(--ink-3);
+}
+
+.cb-ticks {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  /* Room for a focus ring that sits outside a cell, which the scroll frame would otherwise cut. */
+  padding: 6px;
+  overflow-x: auto;
+}
+
+.cb-ticks__row {
+  display: grid;
+  grid-template-columns: minmax(80px, 2fr) repeat(var(--cb-cols, 7), minmax(28px, 1fr));
+  gap: 4px;
+  align-items: center;
+}
+
+.cb-ticks__row--head {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  text-align: center;
+}
+
+.cb-ticks__name {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.cb-ticks__cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 28px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid var(--hair-2, var(--hair));
+  border-radius: var(--r-xs);
+  background: var(--well);
+  cursor: pointer;
+}
+
+.cb-ticks__cell[data-on] {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.cb-ticks__cell:hover {
+  border-color: var(--ink-3);
+}
+
+.cb-ticks__cell:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 1px;
+}
+
+.cb-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.cb-field--inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cb-field__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cb-field__head output {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.cb-range {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  accent-color: var(--signal);
+  cursor: pointer;
+}
+
+/* Aperture's select clips its own ring; draw it whole, inside. */
+.cb-field .ap-input--select:focus-visible {
+  clip-path: none;
+  outline-offset: calc(var(--focus-w) * -1);
+}
+
+/* The tab list scrolls, so it would clip a ring that reaches past a tab; give it room. */
+.cb .cb-tabs .ap-tabs__list {
+  padding: 4px 4px 3px;
+}
+
+/* The ring sits well inside the tab, so the scrolling list cannot cut it. */
+.cb .cb-tabs .ap-tab:focus-visible {
+  outline-offset: calc(var(--focus-w) * -2);
+}
+
+.cb-range:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+/* 44px targets under large targets. */
+:root[data-targets='large'] .cb-fold__head,
+:root[data-targets='large'] .cb-checklist__item,
+:root[data-targets='large'] .cb-ticks__cell,
+:root[data-targets='large'] .cb-range {
+  min-height: 44px;
+}
+
+:root[data-targets='large'] .cb-ticks__cell {
+  min-width: 44px;
+}
+
+:root[data-targets='large'] .cb-ticks__row {
+  grid-template-columns: minmax(80px, 2fr) repeat(var(--cb-cols, 7), minmax(44px, 1fr));
+}
+
+/* Narrow: a habit's name sits above its cells, so seven days fit the card with no scrolling to cut a focus ring. */
+@container (max-width: 420px) {
+  .cb-ticks {
+    overflow-x: visible;
+  }
+
+  .cb-ticks__row,
+  :root[data-targets='large'] .cb-ticks__row {
+    grid-template-columns: repeat(var(--cb-cols, 7), minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .cb-ticks__name {
+    grid-column: 1 / -1;
+    padding-top: 4px;
+  }
+
+  .cb-ticks__row--head > :first-child {
+    display: none;
+  }
+
+  .cb-ticks__cell {
+    min-width: 0;
+  }
+
+  :root[data-targets='large'] .cb-ticks__cell {
+    min-width: 0;
+  }
+}
+
+/* Narrow: a row of blocks stacks, and a table scrolls inside its own frame. */
+@container (max-width: 360px) {
+  .cb-inline {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cb-kv__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .cb-progress--ring {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .cb-ring {
+    width: 44px;
+    height: 44px;
+  }
+}

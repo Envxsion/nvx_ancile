@@ -1,0 +1,36 @@
+/* ==========================================================================
+   Semantic tokens: the contract every look fulfils
+
+   world-day.css and world-night.css define these. A look is a block that
+   redefines some or all of them; test/tokens.semantic.test.ts fails when a
+   look leaves one out. Components never read the look files: they read the
+   semantic names below (directly for new work, through legacy.css for the
+   names that existed before the new material language).
+
+   Ground       --ground  --ground-rgb  --ground-a  --ground-b
+   Surfaces     --surface  --surface-a  --surface-2  --raise  --well  --side
+   Ink          --ink  --ink-rgb  --ink-2  --ink-3
+   Edges        --hair  --hair-2
+   Light        --light-rgb  --shade-rgb  --glow-1-rgb  --glow-2-rgb
+                --lx  --ly  --sun-warmth
+   Brand        --signal  --signal-rgb  --signal-fill
+                --gold  --gold-rgb  --glint  --glint-1  --glint-2  --saffron
+   Status       --ok  --fail  --warn  --info   (+ -rgb twins)
+   Other        --code-ground  --dot
+
+   What is below is the same in every look: the shape of things.
+   ========================================================================== */
+
+:root {
+  /* The cut. Corners are cut, not rounded: a tile loses its top right and
+     bottom left corners to a chamfer of this size (the studies' .slab). */
+  --cut-xs: 3px; /* chips, badges, keycaps */
+  --cut-s: 6px; /* controls */
+  --cut-m: 10px; /* tiles */
+  --cut-l: 14px; /* dialogs, the palette */
+
+  /* Spacing grows past --sp-7 for the airier screens (UO1) */
+  --sp-8: 64px;
+  --sp-9: 96px;
+  --sp-10: 128px;
+}

@@ -1,0 +1,180 @@
+/* ==========================================================================
+   Tags, details and bulk tagging on sources (ROADMAP S6). Tokens only.
+   ========================================================================== */
+
+.source-tags {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0 6px 6px;
+  list-style: none;
+}
+.source-tags > li {
+  min-width: 0;
+  max-width: 100%;
+}
+.source-tags .tag {
+  height: auto;
+  min-height: 20px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* A tag you can press is a target: 24px (WCAG 2.2 target size). */
+.source-tags .tag--btn {
+  height: 24px;
+}
+.tag--btn {
+  cursor: pointer;
+  transition:
+    background-color var(--d-micro) var(--ease-out),
+    color var(--d-micro) var(--ease-out);
+}
+.tag--btn:hover:not(:disabled) {
+  color: var(--fg);
+  background: var(--chalk);
+}
+.tag--btn[aria-pressed='true'] {
+  color: var(--fg);
+  background: var(--chalk-2);
+  box-shadow: inset 0 0 0 1px var(--edge-2);
+}
+.tag--btn:disabled {
+  cursor: default;
+}
+.ap-dialog .source-tags {
+  padding: 0 0 6px;
+}
+.ap-dialog .source-tags .tag {
+  gap: 2px;
+  padding-right: 2px;
+}
+
+/* Select mode: a checkbox sits over the card's left edge, and the card makes room for it. */
+.source-card__pick {
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.source-card__pick + .source-card__main,
+.source-card__pick + .source-card__rename {
+  padding-left: 30px;
+}
+
+.panel__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 0 8px;
+}
+.tagbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.tagbar__count {
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--fg-3);
+}
+.tagbar .ap-input {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.panel__bar-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Test search (SR3): a query, the kind of turn to try it as, and the passages in the order they ranked. */
+.tsearch {
+  min-width: 0;
+}
+.tsearch__form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tsearch__form .ap-input {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.tsearch__modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+:root[data-targets='large'] .tsearch__modes .chip {
+  min-width: 44px;
+  height: auto;
+  min-height: 44px;
+  justify-content: center;
+}
+.tsearch__sum {
+  margin: 0;
+}
+.tsearch__fail {
+  margin: 0;
+  color: var(--fg);
+}
+.tsearch__hits {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tsearch__hits li {
+  display: grid;
+  grid-template-columns: 2.5ch minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: baseline;
+  min-width: 0;
+}
+.tsearch__rank {
+  color: var(--mute);
+  text-align: right;
+}
+.tsearch__what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 560;
+}
+.tsearch__verdict {
+  color: var(--mute);
+  text-align: right;
+}
+.tsearch__hits li[data-in] .tsearch__verdict {
+  color: var(--fg);
+}
+.tsearch__parts,
+.tsearch__excerpt {
+  grid-column: 2 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tsearch__parts {
+  font-size: var(--t-meta);
+}
+.tsearch__excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--fg-2);
+}

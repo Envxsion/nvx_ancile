@@ -1,0 +1,5 @@
+{
+ "entries": [
+  {"id":"notify.toast","state":"bottomCentre","variant":"min","rule":"hscroll","target":"page","row":"UO1","engines":["webkit"]}
+ ]
+}

@@ -1,0 +1,82 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  Code intelligence (Settings › Extensions and automations)
+ *  Ref      |  CD1a · codeintel/CodeServers.tsx · contracts/
+ *           |  codeServers.contract.ts
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  Hairline rows on the settings surface; a thin ink
+ *           |  meter for a fetch under way. No shadow (not a raised
+ *           |  layer), no violet (a server is neither focus nor live
+ *           |  state), tokens only.
+ * ------------------------------------------------------------------
+ */
+
+.codeservers__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.codeservers__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
+  min-width: 0;
+}
+.codeservers__row:first-child {
+  border-top: 0;
+}
+.codeservers__words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.codeservers__name {
+  color: var(--ink);
+  font-size: var(--t-small, 13px);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.codeservers__langs {
+  color: var(--mute);
+  font-size: var(--t-small, 13px);
+  overflow-wrap: anywhere;
+}
+.codeservers__line {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-small, 13px);
+  overflow-wrap: anywhere;
+}
+.codeservers__row[data-state='crashed'] .codeservers__line {
+  color: var(--ink);
+}
+.codeservers__meter {
+  display: block;
+  flex-basis: 100%;
+  max-inline-size: 240px;
+  block-size: 3px;
+  margin-top: 4px;
+  border-radius: var(--r-pill);
+  background: var(--hair);
+  overflow: hidden;
+}
+.codeservers__meter > span {
+  display: block;
+  block-size: 100%;
+  background: var(--ink-3);
+}
+.codeservers__failed {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

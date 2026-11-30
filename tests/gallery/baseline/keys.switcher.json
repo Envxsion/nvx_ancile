@@ -1,0 +1,5 @@
+{
+ "entries": [
+  {"id":"keys.switcher","state":"recent","variant":"base","rule":"truncated","target":".switcher__item > span.switcher__title","row":"UO1"}
+ ]
+}

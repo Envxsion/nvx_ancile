@@ -1,0 +1,7 @@
+## Routing reads the free catalogue (FR1b)
+
+`GET /api/v1/free/offers` (FR1) gains one optional field on an offer: `marked: { why: "gone" | "out_of_quota", at, until, detail }`. It is present while an offer that answered "not found" or "out of quota" during a request waits for the next check; `until` is when a quota mark ends (null for `gone`) and `detail` is a sentence of Ancile's own, never the provider's text. With `?notebook=<id>`, `here.ok` is false for a marked offer until its mark ends. No route was added, and nothing in the list can be written by a request: a mark is made only by a chain walk that saw the failure.
+
+`GET /api/v1/messages/:id/explain` gains `free: { offer_id, name, data_terms, terms_words, terms_read } | null`: the free offer that wrote the answer and how its provider treated what you send, as the offer read when the answer was written (a later change of terms does not rewrite it). It is null for any other answer and for an answer written before NVX Ancile kept the record. The last hundred such answers are kept in the settings (`free.answers`: run id, model id and the terms; no prompt or answer).
+
+A seam note (`seam.cause`) may now be `free_offer`: the model that would have answered is a free offer the catalogue does not let routing use (paused, quarantined, waiting for a second source, no longer listed, marked, too small a window for the request, or never listed by a completed check), and the note says why.

@@ -1,0 +1,75 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  Cheaper routes (Settings › Models › Spend and limits)
+ *  Ref      |  RF1b · efficiency/Presets.tsx · contracts/presets.ts
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  Three pills in a row that wraps, each separated by a
+ *           |  hairline and a surface tint. No shadow (not a raised
+ *           |  layer), no violet (the Switch carries live state).
+ *           |  Controls are Aperture's own; nothing here styles one.
+ * ------------------------------------------------------------------
+ */
+
+.presets-panel {
+  min-width: 0;
+}
+.presets__pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.presets__pill {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  overflow-wrap: anywhere;
+}
+.presets__name {
+  font-weight: 600;
+}
+.presets__chip {
+  color: var(--mute);
+}
+.presets__switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.presets__parts {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.presets__row {
+  min-width: 0;
+  max-width: 100%;
+}
+.presets__row p,
+.presets__row li,
+.presets__row span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.presets__pill select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.presets__pills > li {
+  min-width: 0;
+}

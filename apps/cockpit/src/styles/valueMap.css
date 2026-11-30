@@ -1,0 +1,138 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  Value by model (Settings › Models › Spend and limits)
+ *  Ref      |  RF1a · efficiency/ValueMap.tsx · contracts/valueMap.ts
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  Ink dots on the settings surface inside a hairline
+ *           |  frame, a thin ring of ink for how often answers were
+ *           |  kept. No shadow (not a raised layer), no violet (a dot
+ *           |  is neither focus nor live state). Controls are
+ *           |  Aperture's own; nothing here styles one.
+ * ------------------------------------------------------------------
+ */
+
+.vmap-panel {
+  min-width: 0;
+}
+.vmap__lengths {
+  margin: 4px 0 8px;
+}
+.vmap {
+  margin: 0;
+  min-width: 0;
+}
+.vmap__axis {
+  margin: 0;
+  color: var(--mute);
+  font-size: var(--t-small, 13px);
+}
+.vmap__plot {
+  position: relative;
+  height: 220px;
+  margin: 4px 0;
+  border-left: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+  min-width: 0;
+}
+.vmap__tick {
+  position: absolute;
+  left: 6px;
+  max-width: 54px;
+  color: var(--ink-3);
+  font-size: var(--t-meta, 12px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.vmap__tick--hi {
+  top: 4px;
+}
+.vmap__tick--lo {
+  bottom: 4px;
+}
+/* The dots' own field, inset so a dot at an edge stays inside the frame and clear of the cost labels. */
+.vmap__field {
+  position: absolute;
+  inset: 14px 14px 14px 66px;
+}
+.vmap__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* A dot's place is a share of the plot (its inline translate), so the drawing keeps its shape at any size. */
+.vmap__dot {
+  transform-box: view-box;
+}
+.vmap__mark {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--d-short) var(--ease-out);
+}
+.vmap__dot:hover .vmap__mark {
+  transform: scale(1.25);
+}
+.vmap__hit {
+  fill: transparent;
+}
+.vmap__track {
+  fill: none;
+  stroke: var(--hair);
+  stroke-width: 2;
+}
+.vmap__ring {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.vmap__core {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.vmap__dot[data-hollow] .vmap__core {
+  fill: transparent;
+}
+.vmap__xrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-left: 66px;
+  color: var(--ink-3);
+  font-size: var(--t-meta, 12px);
+  min-width: 0;
+}
+.vmap figcaption {
+  margin-top: 6px;
+}
+.vmap__text {
+  margin-top: 8px;
+}
+.vmap__text summary {
+  /* A target a finger can hit (44 px). */
+  display: list-item;
+  padding: 12px 0;
+  line-height: 20px;
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: var(--t-small, 13px);
+}
+.vmap__text ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+  font-size: var(--t-small, 13px);
+}
+.vmap__text li {
+  overflow-wrap: anywhere;
+}
+
+:root[data-motion='reduced'] .vmap__mark,
+:root[data-motion='reduced'] .vmap__dot:hover .vmap__mark {
+  transition: none;
+  transform: none;
+}

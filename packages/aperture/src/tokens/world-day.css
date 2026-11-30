@@ -1,0 +1,141 @@
+/* ==========================================================================
+   Day: the light world, and its default look, lime
+
+   A warm paper ground, the sun at 11:00 from the top left. The values are
+   the approved studies' (base.css,
+   data-theme="lime"). Every semantic token (semantic.css lists them) is
+   defined here and in world-night.css; a test fails if either world misses
+   one. The other Day looks (TT1) add blocks keyed
+   [data-theme='light'][data-look='...'].
+
+   Top-level rules only: no @layer, no nesting (test/tokenCss.ts reads
+   top-level rules).
+   ========================================================================== */
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Ground, and the two stops of the field of light it carries */
+  --ground: #efece6;
+  --ground-rgb: 239 236 230;
+  --ground-a: #fbf7ef;
+  --ground-b: #e2dbcf;
+
+  /* Surfaces */
+  --surface: #f3f0ea;
+  --surface-a: #fcfbf7;
+  --surface-2: #f2efe9;
+  --raise: #fdfcf9;
+  --well: #e9e5dd;
+  --side: #d9d2c4;
+
+  /* Ink */
+  --ink: #1b1a1f;
+  --ink-rgb: 27 26 31;
+  --ink-2: #4a4752;
+  --ink-3: #67636f;
+
+  /* Edges: warm, never grey */
+  --hair: rgb(58 44 30 / 0.14);
+  --hair-2: rgb(58 44 30 / 0.24);
+
+  /* Light: the sun at 11:00, upper left, until D12 moves it */
+  --light-rgb: 255 244 220;
+  --shade-rgb: 58 44 30;
+  --glow-1-rgb: 255 190 96;
+  --glow-2-rgb: 110 146 232;
+  --lx: -0.67;
+  --ly: -0.74;
+  --sun-warmth: 0.25;
+
+  /* Brand */
+  --signal: #583ed2;
+  --signal-rgb: 88 62 210;
+  --signal-fill: #6347e4;
+  --gold: #8f6a17;
+  --gold-rgb: 143 106 23;
+  --glint: #c9a24a;
+  /* The Pro heart of the mark (mark.tsx): gold to saffron, deeper by Day so the
+     stroke holds on a warm ground. Not a status, a link or a button. */
+  --glint-1: #a8790f;
+  --glint-2: #b8580c;
+  --saffron: #b8580c;
+
+  /* Status. Each always comes with a shape (DX1). */
+  --ok: #1a6647;
+  --ok-rgb: 26 102 71;
+  --fail: #ac2117;
+  --fail-rgb: 172 33 23;
+  --warn: #795300;
+  --warn-rgb: 121 83 0;
+  --info: #2a599e;
+  --info-rgb: 42 89 158;
+
+  /* Other */
+  --code-ground: #efebe4;
+  --dot: #1b1a1f;
+
+  /* The ramp darkened to hold 3:1 as small strokes on paper */
+  --s-coral: #c8462a;
+  --s-amber: #a86a00;
+  --s-jade: #12875a;
+  --s-cyan: #0f8499;
+  --s-azure: #2f62cc;
+  --s-violet: #6e4fd8;
+  --s-magenta: #b23d92;
+  --s-chalk: #6f7882;
+  /* As text the light ramp is mixed a fifth of the way to --ink: 4.5:1 */
+  --ramp-ink: 80%;
+
+  /* Carried over from the graphite world (depth.css re-derives the shadows) */
+  --hi: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --hi-2: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  --vault: inset 0 1px 2px rgb(58 44 30 / 0.1), inset 0 0 0 1px var(--hair-2);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.6), transparent 40%);
+  --glass: rgb(252 251 247 / 0.56);
+  --glass-thick: rgb(252 251 247 / 0.7);
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.55), transparent 45%);
+  --glass-scrim: rgb(239 236 230 / 0.4);
+  --scrim: rgb(239 236 230 / 0.72);
+  --glow: 0.9;
+  --grain-opacity: 0.045;
+
+  /* Gilt, deeper on paper (see world-night.css for what it means). The ink
+     stays the measured deep brass until pro.css is rebased on --gold. */
+  --gilt: #785514;
+  --gilt-rgb: 120 85 20;
+  --gilt-hi: #b98f4e;
+  --gilt-lo: #5e4620;
+  --gilt-hair: linear-gradient(
+    135deg,
+    rgb(122 90 30 / 0.45),
+    rgb(185 143 78 / 0.2) 50%,
+    rgb(122 90 30 / 0.35)
+  );
+  --gilt-sheen: linear-gradient(
+    100deg,
+    #b98f4e 0%,
+    #e8ce96 22%,
+    #f3e2b8 32%,
+    #c9a362 48%,
+    #8a6a33 70%,
+    #d2ac6c 100%
+  );
+  --gilt-glow: 0 0 0 1px rgb(122 90 30 / 0.2), 0 8px 24px -12px rgb(122 90 30 / 0.25);
+  --gilt-wash: rgb(var(--gilt-rgb) / 0.12);
+  --gilt-line: rgb(var(--gilt-rgb) / 0.6);
+  --gilt-1: #b98f4e;
+  --gilt-shine-rgb: 255 244 214;
+  --gilt-2: #8f6a26;
+  --gilt-3: #7a5a1e;
+  --gilt-4: #5e4620;
+  --gilt-fill: linear-gradient(100deg, #f3e2b8 0%, #e8ce96 35%, #d9b871 70%, #e8ce96 100%);
+  --on-gilt: #1a1306;
+  --gilt-frame: linear-gradient(
+    135deg,
+    rgb(143 106 38 / 0.8),
+    rgb(185 143 78 / 0.35) 48%,
+    rgb(143 106 38 / 0.65)
+  );
+  --gilt-glow-strong: 0 0 0 1px rgb(122 90 30 / 0.3), 0 14px 32px -16px rgb(122 90 30 / 0.35);
+}

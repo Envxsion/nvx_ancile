@@ -1,0 +1,30 @@
+/* Settings: Keystone trigger words (K2a). Tokens only. */
+.keystone-triggers {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.keystone-triggers__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 32px;
+}
+.keystone-triggers__row kbd {
+  padding: 1px 6px;
+  border-radius: var(--r-3xs);
+  background: rgb(var(--void-rgb) / 0.25);
+  color: var(--fg);
+  font-size: var(--t-small);
+}
+.keystone-triggers__what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.keystone-triggers__none {
+  margin: 0;
+}

@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Icons (D13): the Pro duotone style, the animated variants, right to left
+
+   ui/Icon.tsx draws a glyph as a pen (.icon__d), an accent (.icon__a) and a
+   glint (.icon__g). In every build they are one ink (currentColor). On Pro
+   the accent is gold and the glint saffron, and nothing else changes:
+   violet keeps its meaning (focus, the primary action, live state), so an
+   icon on a violet fill stays one ink, and so does one in forced colours.
+
+   The animated variants take D11's intents from the variables on <html>
+   (--mi-<intent>-ms and -ease, written by the Cockpit in the world, motion
+   form and fidelity in force). Reduced motion and Still run the animation
+   to its last frame in no time (prefs.css), which is each variant's end
+   state. A loop runs only where the fidelity keeps loops: not in
+   Performance, and not once the frame governor has stepped down (data-fx).
+   ========================================================================== */
+
+/* ---- The Pro duotone style --------------------------------------------- */
+:root[data-edition='pro']:not([data-pro-style='off']) .icon__g {
+  stroke: var(--saffron);
+}
+:root[data-edition='pro']:not([data-pro-style='off'], [data-pro-style='subtle']) .icon__a {
+  stroke: var(--gold);
+}
+/* Where violet is the point, or the icon sits on a fill, it stays one ink. */
+:root[data-edition='pro']
+  :is(.ap-btn--primary, .send, [data-signal], [aria-pressed='true'], [data-active])
+  .icon:not([data-duo])
+  :is(.icon__a, .icon__g) {
+  stroke: currentColor;
+}
+@media (forced-colors: active) {
+  .icon__a,
+  .icon__g {
+    stroke: currentColor !important;
+  }
+}
+
+/* ---- Right to left: directional glyphs mirror --------------------------- */
+[dir='rtl'] .icon[data-flip] {
+  scale: -1 1;
+}
+
+/* ---- Draw on, and the seal settling (Acknowledge) ----------------------- */
+.icon[data-anim='draw'] path,
+.icon[data-anim='settle'] .icon__a {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: icon-draw var(--mi-acknowledge-ms, 300ms) var(--mi-acknowledge-ease, ease-out) both;
+}
+.icon[data-anim='settle'] .icon__a {
+  animation-delay: calc(var(--mi-acknowledge-ms, 300ms) * 0.6);
+}
+.icon[data-anim='settle'] {
+  transform-origin: 50% 50%;
+  animation: icon-settle var(--mi-acknowledge-ms, 300ms) var(--mi-acknowledge-ease, ease-out) both;
+}
+@keyframes icon-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes icon-settle {
+  0% {
+    scale: 1.18;
+    opacity: 0.4;
+  }
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+/* Performance keeps fades and moves, not traces: the pen is simply there. */
+:root[data-fid='performance'] .icon[data-anim='draw'] path,
+:root[data-fid='performance'] .icon[data-anim='settle'] .icon__a {
+  animation: none;
+}
+
+/* ---- Morph: one glyph becomes another (Transform) ----------------------- */
+.icon[data-anim='morph'] :is(.icon__from, .icon__to) {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transition:
+    opacity var(--mi-transform-fade-ms, 200ms) var(--mi-transform-fade-ease, ease),
+    transform var(--mi-transform-ms, 260ms) var(--mi-transform-ease, ease-out);
+}
+.icon[data-anim='morph'] .icon__to {
+  opacity: 0;
+  transform: scale(0.55) rotate(-60deg);
+}
+.icon[data-anim='morph'][data-on] .icon__from {
+  opacity: 0;
+  transform: scale(0.55) rotate(60deg);
+}
+.icon[data-anim='morph'][data-on] .icon__to {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- The tool cog, a tooth at a time while a tool runs (Think) ---------- */
+.icon[data-anim='turn'] {
+  transform-origin: 50% 50%;
+}
+.icon[data-anim='turn'][data-playing] {
+  animation: icon-turn calc(var(--mi-think-ms, 400ms) * 8) steps(8, end) infinite;
+}
+@keyframes icon-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* ---- The thinking crescent: a pearl at a time while work runs (Think) ---- */
+.icon[data-anim='wax'][data-playing] .icon__g {
+  animation: icon-wax calc(var(--mi-think-ms, 400ms) * 8) ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * var(--mi-think-ms, 400ms) * 2);
+}
+@keyframes icon-wax {
+  0%,
+  8% {
+    opacity: 0.35;
+  }
+  20%,
+  60% {
+    opacity: 1;
+  }
+  76%,
+  100% {
+    opacity: 0.35;
+  }
+}
+/* Reduced motion and Still hold the steps done; Performance and a stepped-down governor keep no loop. */
+:root[data-fid='performance'] .icon[data-anim='turn'][data-playing],
+:root[data-fx='lite'] .icon[data-anim='turn'][data-playing],
+:root[data-fid='performance'] .icon[data-anim='wax'][data-playing] .icon__g,
+:root[data-fx='lite'] .icon[data-anim='wax'][data-playing] .icon__g {
+  animation: none;
+  opacity: 1;
+}

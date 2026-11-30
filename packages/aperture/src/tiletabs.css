@@ -1,0 +1,194 @@
+/* ==========================================================================
+   Tile tabs (UO1e): the tab strip in a tile's head
+
+   DX1's tab: a hairline with a notch. The live tab hangs from a hairline
+   along its top and carries a swallowtail notch at its foot; both are ink
+   at rest and go signal violet only while the tile is in use (the Tile's
+   data-focused), which joins the tab's line to the tile's focus line.
+   Tokens only. Top-level rules only.
+
+   States: rest (ink-2), hover (a faint wash), active (ink, line, notch),
+           focus-visible (a ring inside the tab), dirty (a dot that gives
+           way to the close button), closing (dimmed, out of reach),
+           overflow (the strip scrolls and its menu appears).
+   Touch:  tabs and close buttons are var(--ctl) high, 40 at the least.
+   ========================================================================== */
+
+.ap-ttabs {
+  display: flex;
+  align-items: stretch;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 100%;
+}
+.ap-ttabs[data-rule] {
+  box-shadow: inset 0 1px 0 var(--hair);
+  padding: 0 8px;
+  height: max(30px, var(--ctl, 30px));
+}
+.ap-ttabs__list {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.ap-ttabs__list::-webkit-scrollbar {
+  display: none;
+}
+.ap-ttabs__more,
+.ap-ttabs__end {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.ap-ttab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.ap-ttab__btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: var(--ctl, 24px);
+  max-width: 200px;
+  height: max(26px, var(--ctl, 24px));
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--t-ui, 13px);
+  white-space: nowrap;
+  /* A tab is a control: the pointing hand, like every other. */
+  cursor: pointer;
+  touch-action: none;
+  transition:
+    color var(--d-micro) var(--ease-out),
+    background-color var(--d-micro) var(--ease-out);
+}
+.ap-ttab__btn:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.ap-ttab__btn:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+.ap-ttab__icon {
+  display: inline-flex;
+  flex: none;
+}
+.ap-ttab__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ap-ttabs[data-glyphs] .ap-ttab:not([data-active]) .ap-ttab__label {
+  display: none;
+}
+
+/* ---- The live tab: a hairline along its top, a swallowtail notch at its foot ---- */
+.ap-ttab[data-active] .ap-ttab__btn {
+  color: var(--ink);
+  font-weight: 560;
+}
+.ap-ttab[data-active]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--hair-2);
+  pointer-events: none;
+}
+.ap-ttab[data-active]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 14px;
+  height: 6px;
+  transform: translateX(-50%);
+  background: var(--hair-2);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%, 50% 55%);
+  pointer-events: none;
+}
+:where([data-focused]) .ap-ttab[data-active]::before,
+:where([data-focused]) .ap-ttab[data-active]::after {
+  background: var(--signal);
+}
+
+/* ---- Close, and the dirty dot that gives way to it ---- */
+.ap-ttab__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: max(24px, var(--ctl, 24px));
+  height: max(24px, var(--ctl, 24px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+  opacity: 0;
+}
+.ap-ttab:hover .ap-ttab__close,
+.ap-ttab:focus-within .ap-ttab__close,
+.ap-ttab[data-active] .ap-ttab__close {
+  opacity: 1;
+}
+.ap-ttab__close:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.ap-ttab__close:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+.ap-ttab__dirty {
+  position: absolute;
+  right: calc(max(24px, var(--ctl, 24px)) / 2 - 3px);
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--ink-2);
+  pointer-events: none;
+}
+.ap-ttab:hover .ap-ttab__dirty,
+.ap-ttab:focus-within .ap-ttab__dirty {
+  opacity: 0;
+}
+
+/* ---- Closing: dimmed and out of reach until the screen takes it away ---- */
+.ap-ttab[data-closing] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+:root[data-motion='reduced'] .ap-ttab__btn {
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .ap-ttab[data-active]::before,
+  .ap-ttab[data-active]::after {
+    background: Highlight;
+  }
+  .ap-ttab[data-active] .ap-ttab__btn {
+    border-bottom: 2px solid Highlight;
+  }
+}

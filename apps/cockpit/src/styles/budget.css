@@ -1,0 +1,114 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  Caps and free allowances (Settings › Models › Spend and limits)
+ *  Ref      |  BG1 · fabric/Budget.tsx · contracts/budget.ts
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  Rows separated by a hairline and a surface tint, a
+ *           |  meter and its words on one line that wraps, the
+ *           |  controls under it. No shadow (not a raised layer), no
+ *           |  violet, no gold. Controls are Aperture's own; nothing
+ *           |  here styles one.
+ * ------------------------------------------------------------------
+ */
+
+.budget-panel {
+  min-width: 0;
+}
+.budget__list,
+.budget__asks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.budget__row,
+.budget__ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  overflow-wrap: anywhere;
+}
+.budget__ask {
+  flex-direction: column;
+  align-items: stretch;
+}
+.budget__ask p {
+  margin: 0;
+}
+.budget__row[data-state='at'],
+.budget__row[data-state='used_up'],
+.budget__row[data-state='at_margin'] {
+  border-color: var(--fail);
+}
+.budget__row[data-state='near'] {
+  border-color: var(--warn);
+}
+.budget__name {
+  font-weight: 600;
+  min-width: 0;
+}
+.budget__meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.budget__meter .u-meter {
+  flex: 0 0 96px;
+}
+.budget__words {
+  min-width: 0;
+}
+.budget__margin,
+.budget__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.budget__margin input {
+  width: 8ch;
+  min-width: 0;
+}
+.budget__margin select {
+  max-width: 100%;
+  min-width: 0;
+}
+.budget__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.budget__form select,
+.budget__form input {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* A long unbroken word (a model id, a translated phrase) wraps instead of pushing the row past its tile. */
+.budget-panel .setting-block__rows,
+.budget-panel .setting,
+.budget-panel p,
+.budget-panel li,
+.budget-panel span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.budget__list,
+.budget__asks {
+  grid-template-columns: minmax(0, 1fr);
+}

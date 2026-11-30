@@ -1,0 +1,187 @@
+/* ==========================================================================
+   Sandstone (Day): low, warm, raking light. A crisp settle. The grain shows a touch more under the pointer.
+
+   One of the six themes TT1 adds. It defines every semantic token
+   (tokens/semantic.css) for its own ground and light, so every screen and
+   extension reads it unchanged. The file is a lazy chunk: the Cockpit loads
+   it when the theme is chosen or the schedule needs it, and caches the text
+   so the next start paints it before the first frame (aperture/looks.ts).
+
+   The selector is [data-theme][data-look], two attributes, so the theme
+   beats the world block it sits on and still loses to a person's own
+   choices (accent, ground tint, contrast, motion), which load later.
+   Top-level rules only: no @layer, no nesting (test/tokenCss.ts).
+   ========================================================================== */
+
+[data-theme='light'][data-look='sandstone'] {
+  color-scheme: light;
+  --ground: #e6d8c2;
+  --ground-rgb: 230 216 194;
+  --ground-a: #f7ead6;
+  --ground-b: #d5c2a5;
+  --surface: #efe4d2;
+  --surface-a: #f9f2e6;
+  --surface-2: #ede1cd;
+  --raise: #fbf6ed;
+  --well: #e1d2bb;
+  --side: #cdb796;
+  --ink: #2a2119;
+  --ink-rgb: 42 33 25;
+  --ink-2: #54463a;
+  --ink-3: #65554a;
+  --hair: rgb(92 62 34 / 0.17);
+  --hair-2: rgb(92 62 34 / 0.28);
+  --light-rgb: 255 226 186;
+  --shade-rgb: 92 62 34;
+  --glow-1-rgb: 255 140 64;
+  --glow-2-rgb: 64 104 210;
+  --lx: -0.9;
+  --ly: -0.44;
+  --sun-warmth: 0.5;
+  --signal: #5039b3;
+  --signal-rgb: 80 57 179;
+  --signal-fill: #6346db;
+  --gold: #83600f;
+  --gold-rgb: 131 96 15;
+  --glint: #c79a3e;
+  --glint-1: #a8790f;
+  --glint-2: #b8580c;
+  --saffron: #ad500a;
+  --ok: #1a5c3c;
+  --ok-rgb: 26 92 60;
+  --fail: #982014;
+  --fail-rgb: 152 32 20;
+  --warn: #7d3f00;
+  --warn-rgb: 125 63 0;
+  --info: #27559a;
+  --info-rgb: 39 85 154;
+  --code-ground: #ebe0cf;
+  --dot: #2a2119;
+  --s-coral: #c8462a;
+  --s-amber: #a86a00;
+  --s-jade: #12875a;
+  --s-cyan: #0f8499;
+  --s-azure: #2f62cc;
+  --s-violet: #6e4fd8;
+  --s-magenta: #b23d92;
+  --s-chalk: #6f7882;
+  --ramp-ink: 55%;
+  --c-kw: #8a3a5a;
+  --c-str: #43641c;
+  --c-num: #98400d;
+  --c-fn: #27559a;
+  --c-com: #695948;
+  --c-ty: #7c5217;
+  --hi: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --hi-2: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  --vault: inset 0 1px 2px rgb(92 62 34 / 0.1), inset 0 0 0 1px var(--hair-2);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.6), transparent 40%);
+  --glass: rgb(249 242 230 / 0.56);
+  --glass-thick: rgb(249 242 230 / 0.7);
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.55), transparent 45%);
+  --glass-scrim: rgb(230 216 194 / 0.4);
+  --scrim: rgb(230 216 194 / 0.72);
+  --glow: 0.9;
+  --grain-opacity: 0.045;
+  --gilt: #5f5010;
+  --gilt-rgb: 95 80 16;
+  --gilt-hi: #b98f4e;
+  --gilt-lo: #5e4620;
+  --gilt-hair: linear-gradient(135deg, rgb(95 80 16 / 0.45), rgb(185 143 78 / 0.2) 50%, rgb(95 80 16 / 0.35));
+  --gilt-sheen: linear-gradient(
+    100deg,
+    #b98f4e 0%,
+    #e8ce96 22%,
+    #f3e2b8 32%,
+    #c9a362 48%,
+    #8a6a33 70%,
+    #d2ac6c 100%
+  );
+  --gilt-glow: 0 0 0 1px rgb(95 80 16 / 0.2), 0 8px 24px -12px rgb(95 80 16 / 0.25);
+  --gilt-wash: rgb(var(--gilt-rgb) / 0.12);
+  --gilt-line: rgb(var(--gilt-rgb) / 0.6);
+  --gilt-1: #b98f4e;
+  --gilt-shine-rgb: 255 244 214;
+  --gilt-2: #8f6a26;
+  --gilt-3: #7a5a1e;
+  --gilt-4: #5e4620;
+  --gilt-fill: linear-gradient(100deg, #f3e2b8 0%, #e8ce96 35%, #d9b871 70%, #e8ce96 100%);
+  --on-gilt: #1a1306;
+  --gilt-frame: linear-gradient(
+    135deg,
+    rgb(143 106 38 / 0.8),
+    rgb(185 143 78 / 0.35) 48%,
+    rgb(143 106 38 / 0.65)
+  );
+  --gilt-glow-strong: 0 0 0 1px rgb(95 80 16 / 0.3), 0 14px 32px -16px rgb(95 80 16 / 0.35);
+
+  /* Depth */
+  --cast-alpha-2: 0.18;
+  --cast-alpha-3: 0.24;
+  --cast-alpha-4: 0.3;
+  --cast-blur-2: 12px;
+  --cast-blur-3: 20px;
+  --cast-blur-4: 34px;
+}
+
+/* Quirks of this theme, on the root so every screen reads them. Reduced motion (prefs.css) loads later and wins. */
+:root[data-look='sandstone'] {
+  --d-short: 170ms;
+  --d-medium: 240ms;
+  --ease-out: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Touch. Decorations on a face are dropped in Performance, where a texture is not drawn. */
+:root[data-look='sandstone']:not([data-fid='performance']) .slab__face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--tex-grain);
+  background-size: 120px;
+  mix-blend-mode: multiply;
+  opacity: 0.05;
+  transition: opacity var(--d-short) var(--ease-out);
+}
+:root[data-look='sandstone']:not([data-fid='performance']) .slab:hover .slab__face::before {
+  opacity: 0.12;
+}
+
+/* A person's accent or subtle gilt, darkened where this theme's ground needs it to hold 4.5:1 (the shared choices in prefs.css were tuned for a lighter ground). */
+:root[data-theme='light'][data-look='sandstone'][data-accent='iris'] {
+  --signal: #37499e;
+  --signal-rgb: 55 73 158;
+  --signal-ink: #3047a9;
+  --signal-mid: #3150c7;
+}
+:root[data-theme='light'][data-look='sandstone'][data-accent='orchid'] {
+  --signal: #733590;
+  --signal-rgb: 115 53 144;
+  --signal-ink: #76299e;
+  --signal-mid: #8a32bf;
+}
+:root[data-theme='light'][data-look='sandstone'][data-accent='rose'] {
+  --signal: #902a4b;
+  --signal-rgb: 144 42 75;
+  --signal-ink: #951e4b;
+  --signal-mid: #b0255a;
+}
+:root[data-theme='light'][data-look='sandstone'][data-accent='ember'] {
+  --signal: #8a3716;
+  --signal-rgb: 138 55 22;
+  --signal-ink: #8f310b;
+  --signal-mid: #b0401a;
+}
+:root[data-theme='light'][data-look='sandstone'][data-accent='jade'] {
+  --signal: #125c41;
+  --signal-rgb: 18 92 65;
+  --signal-ink: #165c3f;
+  --signal-mid: #0f7350;
+}
+:root[data-theme='light'][data-look='sandstone'][data-gilt='subtle'] {
+  --gilt: #604e31;
+  --gilt-rgb: 96 78 49;
+  --gilt-glow: 0 0 0 1px rgb(96 78 49 / 0.16);
+}

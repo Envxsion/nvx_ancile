@@ -1,0 +1,11 @@
+{
+ "entries": [
+  {"id":"ui.popover","state":"hint","variant":"base","rule":"onscreen","target":"div","row":"UO1"},
+  {"id":"ui.popover","state":"hint","variant":"max","rule":"tap","target":"button.hint-btn [large]","row":"UO1"},
+  {"id":"ui.popover","state":"hint","variant":"touch","rule":"tap","target":"button.hint-btn [coarse]","row":"UO1"},
+  {"id":"ui.popover","state":"partial","variant":"base","rule":"onscreen","target":"div","row":"UO1"},
+  {"id":"ui.popover","state":"partial","variant":"max","rule":"tap","target":"button.hint-btn [large]","row":"UO1"},
+  {"id":"ui.popover","state":"partial","variant":"touch","rule":"tap","target":"button.hint-btn [coarse]","row":"UO1"},
+  {"id":"ui.popover","state":"term","variant":"base","rule":"text-size","target":"span.term[role=button]","row":"UO1"}
+ ]
+}

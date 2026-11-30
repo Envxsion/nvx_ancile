@@ -1,0 +1,112 @@
+/* The recent-items switcher (KB1). Loaded with its chunk, on first use. Colours and spacing are tokens. */
+
+.switcher-scrim {
+  container-type: inline-size;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: start center;
+  padding: 12vh var(--sp-4) var(--sp-4);
+  background: var(--scrim);
+}
+/* A tap that is over before this arrives switches without showing the list. */
+.switcher-scrim[data-hidden] {
+  visibility: hidden;
+}
+.switcher {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 1.4fr);
+  gap: var(--sp-3);
+  width: min(720px, 100%);
+  max-height: min(70vh, 520px);
+  padding: var(--sp-2);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.switcher__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  overflow-y: auto;
+}
+.switcher__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-sm);
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.switcher__item[data-selected] {
+  background: var(--surface-2);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.switcher__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.switcher__preview {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.switcher__ptitle {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 600;
+  color: var(--fg);
+}
+.switcher__pq {
+  margin: 0;
+  color: var(--fg-2);
+  font-weight: 560;
+}
+.switcher__pbody {
+  margin: 0;
+  color: var(--fg-2);
+}
+.switcher__pmeta {
+  margin: 0;
+  color: var(--mute-2);
+}
+.switcher__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--sp-4);
+  color: var(--fg-2);
+}
+@media (pointer: coarse) {
+  .switcher__item {
+    min-height: 40px;
+  }
+}
+:root[data-targets='large'] .switcher__item {
+  min-height: 44px;
+}
+@container (max-width: 560px) {
+  .switcher {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 80vh;
+  }
+  .switcher__preview {
+    display: none;
+  }
+}

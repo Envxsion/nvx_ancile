@@ -1,0 +1,218 @@
+/*
+ * The lab composer's strip (lab/LabStrip.tsx, lab/labComposer.tsx): the Plan and Build switch, the question a `!`
+ * command asks, the output waiting to go with the next message, the command files `/` finds, and the two dialogs
+ * for a command file. Quiet: a row exists only while it has something to say, hairlines and a surface tint, no
+ * shadow, tokens only. Signal violet is not used here.
+ */
+
+.lab-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: 0 var(--sp-2) var(--sp-1);
+  container-type: inline-size;
+}
+
+.lab-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-inline-start: auto;
+  min-width: 0;
+}
+.lab-mode__note {
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+
+/* The question before a `!` command runs. */
+.lab-ask {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.lab-ask__line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 240px;
+  font-size: var(--t-small);
+}
+.lab-ask__cmd {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  font-size: var(--t-small);
+}
+.lab-ask__why {
+  flex: 1 1 100%;
+  min-width: 0;
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.lab-ask__actions {
+  display: inline-flex;
+  gap: var(--sp-2);
+  margin-inline-start: auto;
+}
+
+/* Output waiting for the next message. */
+.lab-outputs,
+.lab-commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.lab-output {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 3px 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  font-size: var(--t-small);
+}
+.lab-output[data-failed] {
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.lab-output__label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lab-output__label > code {
+  flex: 0 1 auto;
+  min-width: min(10ch, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The exit status gives way first, so the command stays readable. */
+.lab-output__label > .mute {
+  flex: 0 99 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lab-output__x {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mute);
+  cursor: pointer;
+}
+.lab-output__x:hover {
+  color: var(--fg);
+  background: var(--surface);
+}
+
+/* Command files while a `/` is being typed. */
+.lab-command {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg);
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+.lab-command:hover {
+  background: var(--surface);
+}
+.lab-command > .mute {
+  font-size: var(--t-meta);
+}
+.lab-command[data-source='repo']:not([data-trusted]) {
+  color: var(--fg-2);
+}
+:root[data-targets='large'] .lab-output {
+  height: auto;
+  min-height: 44px;
+}
+:root[data-targets='large'] .lab-output__x {
+  width: 44px;
+  height: 44px;
+}
+:root[data-targets='large'] .lab-command {
+  height: auto;
+  min-height: 44px;
+  align-items: center;
+}
+
+/* The expanded prompt, and the files being trusted. */
+.lab-preview__what {
+  margin: 0 0 var(--sp-2);
+}
+.lab-preview__prompt {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 46vh;
+  resize: vertical;
+  padding: var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--t-small);
+  line-height: 1.5;
+}
+.lab-preview__notes {
+  margin: var(--sp-2) 0 0;
+  padding-inline-start: 1.2em;
+  font-size: var(--t-small);
+}
+.lab-trust__files {
+  margin: var(--sp-2) 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  font-size: var(--t-small);
+}
+.lab-trust__files code {
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 420px) {
+  .lab-mode {
+    margin-inline-start: 0;
+    flex: 1 1 100%;
+  }
+}

@@ -1,0 +1,108 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  Follow a checkout (Settings › This computer › Desktop)
+ *  Ref      |  BA1 · desktop/FollowCheckout.tsx
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  A switch, a folder field, what runs now, and the end of a
+ *           |  failed build. Hairlines and tints only: no shadow (not a
+ *           |  raised layer), no violet (neither focus nor live state),
+ *           |  tokens only.
+ * ------------------------------------------------------------------
+ */
+
+.follow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 62ch;
+  min-width: 0;
+}
+.follow__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.follow__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.follow__field > label {
+  color: var(--fg-2);
+  font-size: var(--t-small, 13px);
+}
+.follow__path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.follow__path > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.follow__refused,
+.follow__unread,
+.follow__state p,
+.follow__problem p {
+  margin: 0;
+  font-size: var(--t-small, 13px);
+  overflow-wrap: anywhere;
+}
+.follow__refused {
+  color: var(--warn);
+}
+.follow__unread {
+  color: var(--fg-2);
+}
+.follow__state {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hair);
+}
+.follow__problem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--hair);
+}
+.follow__problem p {
+  color: var(--warn);
+}
+.follow__tail {
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 14em;
+  overflow: auto;
+  resize: vertical;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: var(--chalk-2);
+  color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: var(--t-small, 13px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.follow__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The status bar's note that this is a followed build and not a release. */
+.ap-bar-seg--follow {
+  max-inline-size: 36ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

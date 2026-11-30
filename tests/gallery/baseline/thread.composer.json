@@ -1,0 +1,11 @@
+{
+ "entries": [
+  {"id":"thread.composer","state":"draft","variant":"base","rule":"spill","target":".g-tile > div (block)","row":"UO1"},
+  {"id":"thread.composer","state":"mentionMenu","variant":"base","rule":"text-size","target":"span.mute.composer__kind","row":"UO1"},
+  {"id":"thread.composer","state":"mentionMenu","variant":"max","rule":"text-size","target":"span.mute.composer__kind","row":"UO1"},
+  {"id":"thread.composer","state":"noKey","variant":"base","rule":"spill","target":".g-tile > div (block)","row":"UO1"},
+  {"id":"thread.composer","state":"offline","variant":"base","rule":"spill","target":".g-tile > div (block)","row":"UO1"},
+  {"id":"thread.composer","state":"partial","variant":"base","rule":"spill","target":".g-tile > div (block)","row":"UO1"},
+  {"id":"thread.composer","state":"slashMenu","variant":"base","rule":"truncated","target":"span.mute.composer__opt-hint","row":"UO1"}
+ ]
+}

@@ -1,0 +1,122 @@
+/* ==========================================================================
+   Windows and addresses (ROADMAP W1). Material tokens only (the semantic
+   names: --ink, --ink-2, --ink-3, and --ink-rgb for a wash); no violet
+   (nothing here is focus, the primary action or live state).
+   - Shift over a thread or notebook row: the window mark takes the place of
+     the row's meta, so the row says what a click will do.
+   - A click that opened a window: the mark nudges up and to the right and the
+     row holds a shade for a moment. Under Reduced motion the nudge is gone and
+     the shade stays, which is the answer.
+   - A message the address pointed at: a ring that comes and goes once.
+   - The quiet line that another window shows this thread.
+   ========================================================================== */
+
+.rail__window {
+  position: absolute;
+  right: 36px;
+  top: 50%;
+  margin-top: -6px;
+  color: var(--ink-2);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-3px, 3px);
+  transition:
+    opacity var(--d-micro) var(--ease-out),
+    transform var(--d-micro) var(--ease-out);
+}
+.rail__item .rail__meta {
+  transition: opacity var(--d-micro) var(--ease-out);
+}
+html[data-shift] .rail__item:is(:hover, :focus-visible) {
+  cursor: alias;
+}
+html[data-shift] .rail__item:is(:hover, :focus-visible) .rail__window {
+  opacity: 1;
+  transform: none;
+}
+html[data-shift] .rail__item:is(:hover, :focus-visible) .rail__meta {
+  opacity: 0;
+}
+
+.rail__item[data-launched] {
+  background: rgb(var(--ink-rgb) / 0.1);
+}
+.rail__item[data-launched] .rail__window {
+  opacity: 1;
+  animation: rail-launch var(--d-medium) var(--ease-out);
+}
+@keyframes rail-launch {
+  45% {
+    transform: translate(3px, -3px) scale(1.15);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* A message the address pointed at (?m=): a ring, once. */
+.msg[data-flash] {
+  border-radius: var(--r-sm);
+  outline: 2px solid transparent;
+  outline-offset: 6px;
+  animation: msg-flash 1600ms var(--ease-out);
+}
+@keyframes msg-flash {
+  0%,
+  100% {
+    outline-color: transparent;
+  }
+  15%,
+  65% {
+    outline-color: rgb(var(--ink-rgb) / 0.4);
+  }
+}
+:root[data-motion='reduced'] .msg[data-flash] {
+  outline-color: rgb(var(--ink-rgb) / 0.4);
+  animation: none;
+}
+
+/* Another window shows this thread. Quiet: 12 px, muted, above the composer. */
+.thread__also {
+  margin: 0 0 var(--sp-1);
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+  line-height: 1.4;
+  animation: thread-also var(--d-short) var(--ease-out) both;
+}
+@keyframes thread-also {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* A link that leads nowhere you can open: deleted, or not yours to see. */
+.linkgone {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  max-width: 420px;
+  margin: 0 auto;
+  padding: var(--sp-7) var(--sp-4);
+  text-align: center;
+  animation: thread-also var(--d-short) var(--ease-out) both;
+}
+.linkgone__title {
+  font-size: var(--t-h3);
+  line-height: 1.3;
+}
+.linkgone__body {
+  max-width: 100%;
+  color: var(--ink-2);
+  font-size: var(--t-ui);
+  line-height: 1.5;
+  /* A title is the person's own words and may have no place to break. */
+  overflow-wrap: anywhere;
+}
+.linkgone__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+}

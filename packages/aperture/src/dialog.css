@@ -1,0 +1,211 @@
+/* ==========================================================================
+   Dialogs: the gate layer (UO1b)
+
+   DX1 §05: dialogs, approvals and permission prompts sit on layer 5, the
+   gate. Everything beneath dims; nothing covers them. The face is a solid
+   slab (studies base.css .slab, kit.css .menu): a cut corner at --cut-l, a
+   lit rim along the edge the light hits, a hairline, and the gate's shadow.
+   Tokens only. Top-level rules only.
+
+   The face is clipped to its cut, and a clip swallows a box-shadow, so the
+   shadow is a filter on .ap-dialog-frame, a frame round the face that covers
+   the window and takes no pointer. The frame's filter makes it the
+   containing block of the fixed face, so a screen's rule that places the
+   dialog (top, width, height) still measures the window.
+
+   Sizes: sm 400, md 560 (default), lg 760, sheet (full height, right edge).
+   A screen's own width wins: the sizes are written at the lowest weight.
+   Motion: arrive (a short rise and fade) and withdraw; still under Reduced
+   motion (:root[data-motion]).
+   ========================================================================== */
+
+.ap-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--scrim);
+  animation: ap-fade-in var(--d-short) var(--ease-out);
+}
+.ap-scrim[data-state='closed'] {
+  animation: ap-fade-out var(--d-micro) var(--ease-out) forwards;
+}
+.ap-scrim--light {
+  background: rgb(var(--void-rgb) / 0.3);
+}
+/* Under glass the scrim is lighter: glass needs a screen to blur, and at 62% there was next to nothing left
+   to see through it. */
+:root[data-material='glass']:not([data-fx='lite']) .ap-scrim:not(.ap-scrim--light) {
+  background: var(--glass-scrim);
+}
+
+.ap-dialog-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+  pointer-events: none;
+  filter: var(--drop-5);
+}
+
+.ap-dialog {
+  --cut: var(--cut-l);
+  --pad-x: 22px;
+  --pad-y: 20px;
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  /* The body is zoomed (--ui-zoom), and 100vw inside it is zoomed too: divide, so it fits the window at any zoom. */
+  --win-w: calc(100vw / var(--ui-zoom, 1));
+  --win-h: calc(100vh / var(--ui-zoom, 1));
+  width: min(560px, calc(var(--win-w) - 32px));
+  max-height: calc(var(--win-h) * 0.8);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--pad-y) var(--pad-x);
+  pointer-events: auto;
+  animation: ap-dialog-in var(--d-short) var(--ease-out);
+}
+.ap-dialog:where([data-size='sm']) {
+  width: min(400px, calc(var(--win-w) - 32px));
+}
+.ap-dialog:where([data-size='lg']) {
+  width: min(760px, calc(var(--win-w) - 32px));
+}
+.ap-dialog:where([data-size='sheet']) {
+  --cut: var(--cut-m);
+  /* 8 px of the window, whatever the interface zoom (the body is zoomed, so its pixels are not the window's). */
+  --gap: calc(8px / var(--ui-zoom, 1));
+  top: var(--gap);
+  right: var(--gap);
+  bottom: var(--gap);
+  left: auto;
+  translate: none;
+  width: min(440px, calc(var(--win-w) - 16px));
+  max-height: none;
+  animation-name: ap-sheet-in;
+}
+.ap-dialog:focus {
+  outline: none;
+}
+.ap-dialog:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-dialog[data-state='closed'] {
+  animation: ap-dialog-out var(--d-micro) var(--ease-out) forwards;
+}
+.ap-dialog[data-state='closed']:where([data-size='sheet']) {
+  animation-name: ap-sheet-out;
+}
+@keyframes ap-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+@keyframes ap-dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+}
+@keyframes ap-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+@keyframes ap-sheet-out {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+/* ---- Parts ------------------------------------------------------------------ */
+.ap-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.ap-dialog__title {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--t-h2);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink);
+  /* A title that names a file or a model can be one long word */
+  overflow-wrap: anywhere;
+}
+.ap-dialog__close {
+  flex: none;
+  margin-top: -4px;
+}
+.ap-dialog__lede {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.ap-dialog__body {
+  margin-top: 14px;
+  min-width: 0;
+}
+.ap-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+/* A long dialog scrolls, but its answers never leave the screen: the foot stays at the bottom, on the face. */
+.ap-dialog > .ap-dialog__actions {
+  position: sticky;
+  bottom: calc(var(--pad-y) * -1);
+  z-index: 1;
+  margin: 6px calc(var(--pad-x) * -1) calc(var(--pad-y) * -1);
+  padding: 14px var(--pad-x) 18px;
+  background: var(--surface-2);
+  box-shadow: 0 -1px 0 var(--hair);
+}
+
+/* ---- Confirm: what happens, what is lost, and the button that says it again --- */
+.ap-confirm__lost {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  color: var(--ink);
+  font-size: var(--t-small);
+  line-height: 1.45;
+  background: color-mix(in oklab, var(--fail) 7%, var(--surface-a));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fail) 35%, transparent);
+}
+.ap-confirm__lost > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--fail);
+}
+
+/* ---- Fidelity, motion, contrast ------------------------------------------- */
+/* Performance: the same face, the gate's contact shadow only (no long blur). */
+:root[data-fid='performance'] .ap-dialog-frame {
+  filter: var(--drop-contact-4);
+}
+:root[data-motion='reduced'] .ap-scrim,
+:root[data-motion='still'] .ap-scrim,
+:root[data-motion='reduced'] .ap-dialog,
+:root[data-motion='still'] .ap-dialog {
+  animation: none;
+}
+@media (forced-colors: active) {
+  .ap-dialog > .ap-dialog__actions {
+    background: Canvas;
+  }
+}

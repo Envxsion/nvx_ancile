@@ -1,0 +1,77 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "sf_0123456789abcdef",
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "id": "root",
+          "component": "Card",
+          "child": "c5"
+        },
+        {
+          "id": "c1",
+          "component": "Text",
+          "text": "Which motion for the drawer?"
+        },
+        {
+          "id": "c2",
+          "component": "ChoicePicker",
+          "variant": "mutuallyExclusive",
+          "displayStyle": "checkbox",
+          "options": [
+            {
+              "label": "Slide in",
+              "value": "slide"
+            },
+            {
+              "label": "Fade",
+              "value": "fade"
+            }
+          ],
+          "value": {
+            "@path": "/picked"
+          }
+        },
+        {
+          "id": "c3",
+          "component": "Text",
+          "text": "Send answer"
+        },
+        {
+          "id": "c4",
+          "component": "Button",
+          "child": "c3",
+          "variant": "primary",
+          "action": {
+            "event": {
+              "name": "answer",
+              "context": {
+                "picked": {
+                  "@path": "/picked"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "c5",
+          "component": "Column",
+          "children": ["c1", "c2", "c4"]
+        }
+      ],
+      "dataModel": {
+        "picked": ["slide"],
+        "other": ""
+      },
+      "metadata": {
+        "extensions": {
+          "sh_nvx_ancile_lowered": {
+            "kind": "choices"
+          }
+        }
+      }
+    }
+  }
+]

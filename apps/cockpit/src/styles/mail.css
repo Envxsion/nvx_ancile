@@ -1,0 +1,138 @@
+/* Agent mail (AM1): a quiet line where a message arrived or was sent. Tokens only; nothing violet, nothing raised. */
+
+.mail {
+  min-width: 0;
+  padding: var(--sp-1) 0;
+  font-size: var(--t-small);
+  color: var(--fg-3);
+  list-style: none;
+}
+
+.mail__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  min-width: 0;
+  margin: 0 -6px;
+  padding: 3px 6px;
+  border-radius: var(--r-sm);
+  list-style: none;
+}
+
+.mail__line::-webkit-details-marker {
+  display: none;
+}
+
+summary.mail__line {
+  cursor: pointer;
+  transition: background var(--d-micro) var(--ease);
+}
+
+summary.mail__line:hover,
+details[open] > summary.mail__line {
+  background: var(--wash-2);
+}
+
+.mail__icon {
+  flex: none;
+  margin: 0 2px;
+  color: var(--mute);
+}
+
+.mail__who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail__thread {
+  color: var(--fg-1);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--hair);
+  text-underline-offset: 2px;
+}
+
+.mail__meta {
+  color: var(--mute-2);
+  font-size: var(--t-meta);
+}
+
+.mail__when {
+  flex: none;
+  margin-left: auto;
+}
+
+.mail__chev {
+  flex: none;
+  color: var(--mute-2);
+  transition: transform var(--d-micro) var(--ease);
+}
+
+details[open] > summary .mail__chev {
+  transform: rotate(90deg);
+}
+
+.mail__body {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 4px 24px;
+  padding-left: 10px;
+  border-left: 1px solid var(--hair);
+}
+
+.mail__words {
+  margin: 0;
+  color: var(--fg-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mail__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mail__list {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 4px 24px;
+  padding: 0 0 0 10px;
+  border-left: 1px solid var(--hair);
+  list-style: none;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+/* Under a thread_message step, in the sending thread. */
+.mail-sent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 var(--sp-1) 6px;
+  font-size: var(--t-small);
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+
+.mail-sent[data-state='returned'] {
+  color: var(--fg-2);
+}
+
+/* The sidebar's count of messages waiting for a thread. */
+.rail__mail {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--mute-2);
+}
+
+/* Keyed on the resolved motion setting, never the OS directly (motion.css stands in for the OS before it is written). */
+[data-motion='reduced'] summary.mail__line,
+[data-motion='reduced'] .mail__chev {
+  transition: none;
+}

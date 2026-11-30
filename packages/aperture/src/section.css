@@ -1,0 +1,192 @@
+/* ==========================================================================
+   Section: a visibly separate block of related controls (clarity pass)
+
+   A section is a header (a title, at most one caption line, and an optional
+   action), a hairline, and a body. Blocks are told apart by a surface tint
+   and a hairline edge, never a shadow (only raised layers cast one, QU1).
+   Spacing is the closed scale and nothing else: --sp-1 to --sp-7 (4, 8, 12,
+   16, 24, 32, 48). A pixel literal for padding, margin or gap in this file is
+   a fault, and clarityControls.test.tsx fails on one.
+
+   Forms:  always open (a header over a body), and folding (the header is one
+           button: chevron, title, and what is inside while it is shut).
+   States: rest, hover (the folding header tints), focus (a line inside the
+           button, never clipped), open and shut, touch (the header is a full
+           target), forced colours (a real edge).
+   Tokens only. Top-level rules only.
+   ========================================================================== */
+
+.ap-sections {
+  display: grid;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+
+.ap-section {
+  min-width: 0;
+  background: var(--surface-a);
+  border: 1px solid var(--hair);
+  border-radius: var(--r-md);
+}
+
+.ap-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+  border-bottom: 1px solid var(--hair);
+}
+.ap-section__words {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.ap-section__title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--t-body);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ap-section__caption {
+  margin: var(--sp-1) 0 0;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ap-section__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--sp-6);
+}
+
+.ap-section__body {
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+.ap-section__body--flush {
+  padding: 0;
+}
+
+/* ---- Folding: the whole header is the button ----------------------------- */
+.ap-section--fold > .ap-section__head {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+}
+.ap-section--fold[data-open='false'] > .ap-section__head {
+  border-bottom-color: transparent;
+}
+.ap-section--fold > .ap-section__head > .ap-section__actions {
+  padding-inline: var(--sp-4);
+}
+.ap-section__fold {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+.ap-section__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex: 1;
+  min-width: 0;
+  min-height: max(var(--sp-7), var(--ctl, 24px));
+  margin: 0;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--d-micro) var(--ease-out);
+}
+.ap-section__toggle:hover {
+  background: color-mix(in oklab, var(--ink) 4%, transparent);
+}
+.ap-section__toggle:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-section__chev {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform var(--d-short) var(--ease-out);
+}
+.ap-section[data-open='true'] > .ap-section__head .ap-section__chev {
+  transform: rotate(90deg);
+}
+.ap-section__toggle > .ap-section__title {
+  flex: none;
+}
+.ap-section__summary {
+  min-width: 0;
+  margin-inline-start: auto;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: 400;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The body folds on grid rows, so it eases to its real height. A shut body stays mounted (find, aria-controls). */
+.ap-section__collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--d-short) var(--ease-out),
+    visibility 0s linear var(--d-short);
+}
+.ap-section__collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--d-short) var(--ease-out),
+    visibility 0s;
+}
+.ap-section__clip {
+  display: flow-root;
+  min-height: 0;
+  /* Room for a focus ring at the edge of the first or last row. */
+  overflow: clip;
+  overflow-clip-margin: var(--sp-2);
+}
+:root[data-motion='reduced'] .ap-section__collapse,
+:root[data-motion='still'] .ap-section__collapse,
+:root[data-motion='reduced'] .ap-section__chev,
+:root[data-motion='still'] .ap-section__chev {
+  transition: none;
+}
+
+:root[data-contrast='high'] .ap-section {
+  border-color: var(--hair-2);
+}
+@media (forced-colors: active) {
+  .ap-section,
+  .ap-section__head {
+    border-color: CanvasText;
+  }
+  .ap-section--fold[data-open='false'] > .ap-section__head {
+    border-bottom-color: transparent;
+  }
+  .ap-section__toggle:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* A section with no body under its header (the control sits beside the title) has no hairline to draw. */
+.ap-section > .ap-section__head:last-child {
+  border-bottom: 0;
+}

@@ -1,0 +1,189 @@
+/* PX1: the tile's back. Tokens only. */
+
+/* The corner: a dog-ear at a pane's top-right. Hidden until the pointer is over the pane or it has focus (QU1);
+   always faint on touch and pen, where there is no hover to find it. Its room in the head is kept by
+   .ws-head__corner, so nothing in the head sits under it. */
+.ws-corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: block;
+  width: var(--ws-corner);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-3);
+  cursor: pointer;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity var(--d-micro) var(--ease);
+}
+/* UO1c: any focus shows it, not only a keyboard one: a script moving focus to it (Escape out of the back) must too. */
+.ws-corner[data-near],
+.ws-corner[data-open],
+.ws-corner:focus,
+.ws-corner:hover {
+  opacity: 1;
+}
+:root[data-input='touch'] .ws-corner,
+:root[data-input='pen'] .ws-corner {
+  opacity: 0.55;
+}
+.ws-corner:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+  border-radius: 0 var(--r-lg) 0 0;
+}
+/* The fold: a small right triangle in the corner, its long side the crease. */
+.ws-corner__fold {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 0 var(--r-lg) 0 var(--r-3xs);
+  background: linear-gradient(225deg, transparent 50%, var(--hair) 50%);
+  transition: transform var(--d-micro) var(--ease-out);
+}
+.ws-corner:hover .ws-corner__fold,
+.ws-corner:focus-visible .ws-corner__fold {
+  transform: scale(1.25);
+  transform-origin: top right;
+}
+.ws-corner[data-open] .ws-corner__fold {
+  background: linear-gradient(225deg, transparent 50%, var(--fg-3) 50%);
+}
+:root[data-motion='reduced'] .ws-corner,
+:root[data-motion='reduced'] .ws-corner__fold,
+:root[data-fid='performance'] .ws-corner__fold {
+  transition: none;
+}
+:root[data-motion='reduced'] .ws-corner:hover .ws-corner__fold,
+:root[data-motion='reduced'] .ws-corner:focus-visible .ws-corner__fold,
+:root[data-fid='performance'] .ws-corner:hover .ws-corner__fold {
+  transform: none;
+}
+
+/* The back: a layer over its pane, shown through a circle growing from the corner. */
+.ws-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  outline: none;
+  pointer-events: none;
+}
+.ws-back[data-phase='open'] {
+  pointer-events: auto;
+}
+.ws-back__sheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  border-radius: var(--r-lg);
+  background: var(--lift-2, var(--lift));
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.ws-back:focus-visible .ws-back__sheet {
+  box-shadow: var(--focus-ring-inset);
+}
+/* Where the front folds away: a hairline ring on the circle's edge. */
+.ws-back__ring {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--hair);
+  transform-origin: center;
+  transform: scale(0);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.ws-back__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px 6px 14px;
+  border-bottom: 1px solid var(--hair);
+}
+.ws-back__head .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  min-height: var(--ctl, 24px);
+}
+.ws-back__name {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--t-ui);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-back__sub {
+  font-weight: 400;
+  color: var(--fg-3);
+}
+.ws-back__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 8px;
+}
+.ws-back__section {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ws-back__title {
+  margin: 0;
+  padding: 12px 14px 4px;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--fg-3);
+}
+.ws-back__line {
+  margin: 0;
+  padding: 0 14px 6px;
+  color: var(--fg-2);
+}
+.ws-back__rows {
+  display: grid;
+  min-width: 0;
+}
+.ws-back__rows .st-row {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+/* A back from a pane too small for it. */
+.ws-back-pop {
+  z-index: 60;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(340px, calc(100vw - 16px), var(--radix-popover-content-available-width, 100vw));
+  max-height: min(480px, calc(100vh - 16px), var(--radix-popover-content-available-height, 100vh));
+  overflow: hidden;
+  font-size: var(--t-small);
+}
+
+:root[data-motion='reduced'] .ws-back__ring,
+:root[data-fid='performance'] .ws-back__ring {
+  display: none;
+}
+@media (forced-colors: active) {
+  .ws-corner:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+  .ws-corner__fold {
+    background: linear-gradient(225deg, transparent 50%, CanvasText 50%);
+  }
+  .ws-back__sheet {
+    border: 1px solid CanvasText;
+  }
+}

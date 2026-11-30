@@ -1,0 +1,472 @@
+/* The branch tree and side-by-side conflicts (RP1bc, DESIGN.md §17).
+   Tokens only. Lanes take the identity ramp (--s-*), set inline as a lane's
+   hue; violet is for focus alone. The tile answers to its own width. */
+
+.rt {
+  container: rt / inline-size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+  font-size: var(--t-small);
+}
+/* Measured, never seen: how tall one control is now (large targets, touch, the interface zoom), so a row is never shorter. */
+.rt-probe {
+  position: absolute;
+  width: 0;
+  height: var(--ctl);
+  visibility: hidden;
+  pointer-events: none;
+}
+.rt-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--hair);
+}
+.rt-count {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--t-meta);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rt-zoom {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+.rt-scroll {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* Two fingers zoom the tree (the script reads them); the page itself must not zoom under them. */
+  touch-action: pan-x pan-y;
+}
+.rt-scroll:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+.rt-spacer {
+  position: relative;
+  min-width: 100%;
+}
+.rt-more {
+  margin: 0;
+  padding: 4px 10px;
+  border-top: 1px solid var(--hair);
+  font-size: var(--t-meta);
+}
+
+/* A row: the lanes, then the words. */
+.rt-row {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-inline-end: 10px;
+  cursor: pointer;
+}
+.rt-row:hover {
+  background: var(--wash);
+}
+.rt-row[data-selected] {
+  background: var(--wash-2);
+}
+.rt-scroll:focus-visible .rt-row[data-selected] {
+  box-shadow: inset 0 0 0 1px var(--focus-color);
+}
+.rt-lanes {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.rt-lanes line,
+.rt-lanes path {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.rt-dot {
+  stroke-width: 2;
+}
+.rt-dot[data-merge],
+.rt-dot--ghost {
+  fill: var(--surface);
+}
+.rt-dot--ghost {
+  stroke-dasharray: 2.5 2.5;
+}
+.rt-head {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5;
+}
+.rt-text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 1px;
+  min-width: 0;
+}
+.rt-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.rt-subject {
+  flex: 1 1 5em;
+  min-width: min(5em, 100%);
+  overflow: hidden;
+  color: var(--fg);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rt-subject--ghost {
+  color: var(--fg-2);
+  font-style: italic;
+}
+.rt-meta {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--t-meta);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rt-meta code {
+  font-family: var(--font-mono);
+}
+.rt-meta .repo__by {
+  margin-inline-start: 6px;
+}
+
+/* The names a commit carries. A branch, a remote branch and a tag read apart by form, not by colour alone. */
+.rt-ref {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 3px;
+  min-width: min(6em, 100%);
+  max-width: min(14em, 45%);
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-xs);
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--fg-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rt-ref[data-kind='remote'] {
+  border-style: dashed;
+}
+.rt-ref[data-kind='tag'] {
+  border-color: transparent;
+  background: var(--wash-2);
+}
+.rt-ref[data-current] {
+  border-color: var(--fg-2);
+  color: var(--fg);
+  font-weight: 600;
+}
+.rt-ref--more {
+  border-style: none;
+}
+
+/* Overview: dots and lines alone. */
+.rt[data-zoom='overview'] .rt-row {
+  gap: 4px;
+}
+/* A narrow tile keeps the subject and drops who and when. */
+@container rt (max-width: 300px) {
+  .rt-meta {
+    display: none;
+  }
+  .rt-ref:nth-of-type(n + 2) {
+    display: none;
+  }
+}
+@container rt (max-width: 560px) {
+  .rt-ref:nth-of-type(n + 3) {
+    display: none;
+  }
+}
+/* A ghost commit has no row of refs: its subject and its meta line share the one line of a short row. */
+.rt:not([data-zoom='detail']) .rt-text--ghost {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: center;
+  column-gap: 8px;
+}
+/* A tall row (one commit at a time) gives its words two lines; it all fits the 56px of the row. */
+.rt[data-zoom='detail'] .rt-line {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.rt[data-zoom='detail'] .rt-meta {
+  line-height: 1.4;
+}
+.rt[data-zoom='detail'] .rt-subject {
+  line-height: 1.35;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+/* Touch: the rows are tall already (rowHeightOf); give the words room beside the finger. */
+.rt[data-touch] .rt-row {
+  padding-inline-end: 14px;
+}
+
+.rt-sheet {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.rt-sheet__refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.rt-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rt-files {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 40vh;
+  overflow: auto;
+}
+.rt-files li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.rt-files code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+
+/* Resolving conflicts: the two sides of each part next to each other. The dialog's body answers to its own width. */
+.cf {
+  container: cf / inline-size;
+  display: grid;
+  /* One column that may shrink: a long path or an unbroken word wraps or scrolls inside it, and never widens the dialog. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  font-size: var(--t-small);
+}
+.cf-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cf-files > li {
+  min-width: 0;
+  max-width: 100%;
+}
+.cf-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  /* A full target for the input in hand (--hit: 24 px fine, 44 px on touch and with large targets). */
+  min-height: max(28px, var(--hit, 24px));
+  padding: 2px 10px;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.cf-file code {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-file[aria-current='true'] {
+  border-color: var(--fg-2);
+  color: var(--fg);
+  background: var(--wash-2);
+}
+.cf-file:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: 1px;
+}
+.cf-file-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.cf-path {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  color: var(--fg-2);
+}
+.cf-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+}
+.cf-part:first-child,
+.cf-suggest + .cf-part {
+  padding-top: 0;
+  border-top: 0;
+}
+.cf-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cf-suggest__by {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--t-small);
+}
+/* A suggestion is a line under the choices: its words, and one button that sets the choice. */
+.cf-advice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  color: var(--fg-2);
+}
+.cf-advice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cf-advice__take {
+  color: var(--fg);
+  font-weight: 600;
+}
+.cf-advice[data-used] .cf-advice__take {
+  font-weight: 400;
+}
+.cf-part__h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--fg-2);
+}
+.cf-part__done {
+  display: inline-flex;
+  color: var(--fg-3);
+}
+.cf-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@container cf (max-width: 520px) {
+  .cf-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.cf-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+}
+.cf-side__h {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--t-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-lines,
+.cf-ctx {
+  margin: 0;
+  min-width: 0;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  line-height: 1.5;
+  white-space: pre;
+}
+.cf-lines {
+  max-height: 14em;
+  padding: 6px 8px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-xs);
+  background: var(--well);
+  color: var(--fg);
+}
+/* What will be kept is told by form as well as by tone: a solid edge on the kept side, a dashed one on the other. */
+.cf-lines[data-kept] {
+  border-color: var(--fg-2);
+  background: var(--wash-2);
+}
+.cf-part[data-take='mine'] .cf-side[data-side='theirs'] .cf-lines,
+.cf-part[data-take='theirs'] .cf-side[data-side='mine'] .cf-lines {
+  border-style: dashed;
+  color: var(--fg-3);
+}
+.cf-lines:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: 1px;
+}
+.cf-ctx {
+  color: var(--fg-3);
+  padding-inline: 8px;
+}
+.cf-progress {
+  margin-inline-end: auto;
+  font-size: var(--t-small);
+}
+.cf-whole {
+  border-top: 0;
+}
+
+/* The branch tree fills its pane (it scrolls itself). */
+.ws-fill {
+  height: 100%;
+  min-height: 0;
+}
+/* In the narrow drawer the tab's pane is the tree's box, and the drawer's body does not scroll round it. */
+.drawer__pane:has(> .rt) {
+  height: 100%;
+}
+.drawer__body:has(.rt) {
+  overflow: hidden;
+}
+
+:root[data-motion='reduced'] .rt-row {
+  transition: none;
+}
+.rt-row {
+  transition: background var(--mi-respond-ms, 120ms) ease;
+}

@@ -1,0 +1,9 @@
+{
+ "entries": [
+  {"id":"tags.panel","state":"empty","variant":"base","rule":"truncated","target":".tagpanel__item > span","row":"UO1"},
+  {"id":"tags.panel","state":"partial","variant":"base","rule":"truncated","target":".tagpanel__item > span","row":"UO1"},
+  {"id":"tags.panel","state":"twentyTags","variant":"base","rule":"truncated","target":".tagpanel__item > span","row":"UO1"},
+  {"id":"tags.panel","state":"selection","variant":"base","rule":"truncated","target":".tagpanel__item > span","row":"UO1"},
+  {"id":"tags.panel","state":"chips","variant":"base","rule":"truncated","target":".tagchip > span.tagchip__text","row":"UO1"}
+ ]
+}

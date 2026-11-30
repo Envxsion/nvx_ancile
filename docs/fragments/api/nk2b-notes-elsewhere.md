@@ -1,0 +1,15 @@
+## Notes in the rest of NVX Ancile (NK2b)
+
+**Notes as a source.** A notebook's notes are passages a turn in that notebook can read, next to its sources. The passages carry `chunk_id: "note:<note id>:<paragraph>"` and `source_id: <note id>`; a `citation_ref` part for one has `note_id` and `paragraph`, and the Cockpit opens the note at that paragraph. Paragraphs are blocks between blank lines, headings not counted, code fences one block (`paragraphsOf` in `@nvx/contracts`). `GET /api/v1/messages/:id/citations` answers a note citation `current` while a paragraph of the note says the same words, `changed` when none does, `removed` when the note is gone. A passage is chosen by words only (no model, no network). Notes still in the Inbox are not read.
+
+`GET/PUT /api/v1/notebooks/:id/note-settings` now also carries `context`: `own` (the default: turns in this notebook), `linked` (also notebooks that link it through a context link) or `off`. The PUT takes `{ agent_edits? , context? }`, at least one, and is the paired browser's alone. A private notebook's notes go only to a model on this computer, whatever `context` says; a privacy lookup that fails counts as private.
+
+**Memory from a note.** `POST /api/v1/notes/:id/memory` with `{ paragraph } | { selection }` and `{ scope?: 'notebook' | 'user' | 'everywhere' }` (default `notebook`) answers 201 `{ result: 'proposed' | 'none', proposal_id, file, text }`. The words are read from the note (a selection must be in it as written), never taken from the request. The candidate is `source_content` and `proposeOnly`: memory never applies it on its own, in any autonomy tier; it waits in Memory for your yes. A private notebook's words go only to its own file. `none` means memory learning is off or it is already remembered. Paired browser only.
+
+**Add to a note.** `POST /api/v1/notes/:id/append` with `{ text }` adds your own words at the end, built on the note as it is now: one commit by you, never a suggestion.
+
+**Ask about this note.** `POST /api/v1/keystone/answer` accepts `note_id` and `read.note`. With both, the answer reads that note's paragraphs (the best eight, numbered, `kind: "note"` citations with `note_id` and `paragraph`) and nothing else: no workspace search, no notebook or thread read, even if those switches were on. The note's notebook counts for privacy: a private one is answered by a model on this computer or refused (`keystone.needs_local_model`).
+
+**Flow nodes.** `note_read` (calls `note_read`, after `note_search` when a title is given), `note_query` (calls `note_search`) and `note_suggest` (calls `note_propose`: a suggestion, never a write). Each goes through the permission gate on its real arguments. Params are in `packages/contracts/src/flows-notes.ts`.
+
+**Trigger.** The automation event `note_changed` (`AutomationEvent`) fires when a note in the notebook is made or changed by you, an agent or another program, after the trigger's quiet time (default 60 s; a burst is one run), with the usual daily cap. A change an automation made itself is dropped. The move of notes to files fires nothing.

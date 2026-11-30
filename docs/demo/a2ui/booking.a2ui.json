@@ -1,0 +1,167 @@
+[
+  {
+    "version": "1.0",
+    "createSurface": {
+      "surfaceId": "demo_booking",
+      "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      "components": [
+        {
+          "id": "root",
+          "component": "Card",
+          "child": "form"
+        },
+        {
+          "id": "form",
+          "component": "Column",
+          "children": ["title", "name", "date", "slot", "party", "window", "submit"]
+        },
+        {
+          "id": "title",
+          "component": "Text",
+          "text": "Book a table"
+        },
+        {
+          "id": "name",
+          "component": "TextField",
+          "label": "Name for the booking",
+          "value": {
+            "@path": "/booking/name"
+          },
+          "placeholder": "Sam Rivera",
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/booking/name"
+                  }
+                }
+              },
+              "message": "A name is needed."
+            }
+          ]
+        },
+        {
+          "id": "date",
+          "component": "DateTimeInput",
+          "label": "Day",
+          "enableDate": true,
+          "value": {
+            "@path": "/booking/date"
+          },
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/booking/date"
+                  }
+                }
+              },
+              "message": "Pick a day."
+            }
+          ]
+        },
+        {
+          "id": "slot",
+          "component": "ChoicePicker",
+          "label": "Time",
+          "variant": "mutuallyExclusive",
+          "displayStyle": "chips",
+          "value": {
+            "@path": "/booking/slot"
+          },
+          "options": [
+            {
+              "label": "6:00 pm",
+              "value": "18:00"
+            },
+            {
+              "label": "7:30 pm",
+              "value": "19:30"
+            },
+            {
+              "label": "9:00 pm",
+              "value": "21:00"
+            }
+          ]
+        },
+        {
+          "id": "party",
+          "component": "Slider",
+          "label": "People",
+          "min": 1,
+          "max": 12,
+          "steps": 11,
+          "value": {
+            "@path": "/booking/party"
+          }
+        },
+        {
+          "id": "window",
+          "component": "CheckBox",
+          "label": "A table by the window, if there is one",
+          "value": {
+            "@path": "/booking/window"
+          }
+        },
+        {
+          "id": "submit",
+          "component": "Button",
+          "variant": "primary",
+          "child": "submitText",
+          "action": {
+            "event": {
+              "name": "book_table",
+              "context": {
+                "booking": {
+                  "@path": "/booking"
+                }
+              }
+            }
+          },
+          "@checks": [
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/booking/name"
+                  }
+                }
+              },
+              "message": "A name is needed."
+            },
+            {
+              "condition": {
+                "@call": "required",
+                "args": {
+                  "value": {
+                    "@path": "/booking/date"
+                  }
+                }
+              },
+              "message": "Pick a day."
+            }
+          ]
+        },
+        {
+          "id": "submitText",
+          "component": "Text",
+          "text": "Request the booking"
+        }
+      ],
+      "dataModel": {
+        "booking": {
+          "name": "",
+          "date": "",
+          "slot": ["19:30"],
+          "party": 2,
+          "window": false
+        }
+      }
+    }
+  }
+]

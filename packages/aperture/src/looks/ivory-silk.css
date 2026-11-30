@@ -1,0 +1,197 @@
+/* ==========================================================================
+   Ivory silk (Day): soft, diffuse light with a slight sheen that follows the light. The drape: things settle a little longer and softer.
+
+   One of the six themes TT1 adds. It defines every semantic token
+   (tokens/semantic.css) for its own ground and light, so every screen and
+   extension reads it unchanged. The file is a lazy chunk: the Cockpit loads
+   it when the theme is chosen or the schedule needs it, and caches the text
+   so the next start paints it before the first frame (aperture/looks.ts).
+
+   The selector is [data-theme][data-look], two attributes, so the theme
+   beats the world block it sits on and still loses to a person's own
+   choices (accent, ground tint, contrast, motion), which load later.
+   Top-level rules only: no @layer, no nesting (test/tokenCss.ts).
+   ========================================================================== */
+
+[data-theme='light'][data-look='ivory-silk'] {
+  color-scheme: light;
+  --ground: #f2ebdd;
+  --ground-rgb: 242 235 221;
+  --ground-a: #fffaf0;
+  --ground-b: #e4d8c3;
+  --surface: #f6efe1;
+  --surface-a: #fefbf4;
+  --surface-2: #f3ebdc;
+  --raise: #fffcf6;
+  --well: #ebe2d1;
+  --side: #ddcfb5;
+  --ink: #221d19;
+  --ink-rgb: 34 29 25;
+  --ink-2: #4d443c;
+  --ink-3: #665b50;
+  --hair: rgb(80 56 30 / 0.15);
+  --hair-2: rgb(80 56 30 / 0.26);
+  --light-rgb: 255 240 214;
+  --shade-rgb: 80 56 30;
+  --glow-1-rgb: 255 176 110;
+  --glow-2-rgb: 150 112 236;
+  --lx: -0.67;
+  --ly: -0.74;
+  --sun-warmth: 0.3;
+  --signal: #583ed2;
+  --signal-rgb: 88 62 210;
+  --signal-fill: #6347e4;
+  --gold: #8a6414;
+  --gold-rgb: 138 100 20;
+  --glint: #caa04a;
+  --glint-1: #a8790f;
+  --glint-2: #b8580c;
+  --saffron: #b5560e;
+  --ok: #1a6647;
+  --ok-rgb: 26 102 71;
+  --fail: #ac2117;
+  --fail-rgb: 172 33 23;
+  --warn: #8a4a00;
+  --warn-rgb: 138 74 0;
+  --info: #2a599e;
+  --info-rgb: 42 89 158;
+  --code-ground: #efe7d8;
+  --dot: #221d19;
+  --s-coral: #c8462a;
+  --s-amber: #a86a00;
+  --s-jade: #12875a;
+  --s-cyan: #0f8499;
+  --s-azure: #2f62cc;
+  --s-violet: #6e4fd8;
+  --s-magenta: #b23d92;
+  --s-chalk: #6f7882;
+  --ramp-ink: 80%;
+  --c-kw: #7a3fb0;
+  --c-str: #2e7237;
+  --c-num: #a14a14;
+  --c-fn: #1f5fa8;
+  --c-com: #6c6359;
+  --c-ty: #91551f;
+  --hi: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --hi-2: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  --vault: inset 0 1px 2px rgb(80 56 30 / 0.1), inset 0 0 0 1px var(--hair-2);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.6), transparent 40%);
+  --glass: rgb(254 251 244 / 0.56);
+  --glass-thick: rgb(254 251 244 / 0.7);
+  --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.55), transparent 45%);
+  --glass-scrim: rgb(242 235 221 / 0.4);
+  --scrim: rgb(242 235 221 / 0.72);
+  --glow: 0.9;
+  --grain-opacity: 0.045;
+  --gilt: #6b5812;
+  --gilt-rgb: 107 88 18;
+  --gilt-hi: #b98f4e;
+  --gilt-lo: #5e4620;
+  --gilt-hair: linear-gradient(
+    135deg,
+    rgb(107 88 18 / 0.45),
+    rgb(185 143 78 / 0.2) 50%,
+    rgb(107 88 18 / 0.35)
+  );
+  --gilt-sheen: linear-gradient(
+    100deg,
+    #b98f4e 0%,
+    #e8ce96 22%,
+    #f3e2b8 32%,
+    #c9a362 48%,
+    #8a6a33 70%,
+    #d2ac6c 100%
+  );
+  --gilt-glow: 0 0 0 1px rgb(107 88 18 / 0.2), 0 8px 24px -12px rgb(107 88 18 / 0.25);
+  --gilt-wash: rgb(var(--gilt-rgb) / 0.12);
+  --gilt-line: rgb(var(--gilt-rgb) / 0.6);
+  --gilt-1: #b98f4e;
+  --gilt-shine-rgb: 255 244 214;
+  --gilt-2: #8f6a26;
+  --gilt-3: #7a5a1e;
+  --gilt-4: #5e4620;
+  --gilt-fill: linear-gradient(100deg, #f3e2b8 0%, #e8ce96 35%, #d9b871 70%, #e8ce96 100%);
+  --on-gilt: #1a1306;
+  --gilt-frame: linear-gradient(
+    135deg,
+    rgb(143 106 38 / 0.8),
+    rgb(185 143 78 / 0.35) 48%,
+    rgb(143 106 38 / 0.65)
+  );
+  --gilt-glow-strong: 0 0 0 1px rgb(107 88 18 / 0.3), 0 14px 32px -16px rgb(107 88 18 / 0.35);
+
+  /* Depth */
+  --cast-alpha-2: 0.11;
+  --cast-alpha-3: 0.16;
+  --cast-alpha-4: 0.21;
+  --cast-blur-2: 22px;
+  --cast-blur-3: 32px;
+  --cast-blur-4: 52px;
+}
+
+/* Quirks of this theme, on the root so every screen reads them. Reduced motion (prefs.css) loads later and wins. */
+:root[data-look='ivory-silk'] {
+  --d-micro: 170ms;
+  --d-short: 250ms;
+  --d-medium: 360ms;
+  --d-view: 480ms;
+  --ease-out: cubic-bezier(0.22, 0.7, 0.28, 1);
+  --press: 0.98;
+  --press-soft: 0.99;
+  --sheen: radial-gradient(
+    90% 120% at calc(50% + var(--lx) * 60%) 0%,
+    rgb(255 255 255 / 0.55),
+    transparent 70%
+  );
+}
+
+/* Touch. Decorations on a face are dropped in Performance, where a texture is not drawn. */
+:root[data-look='ivory-silk']:not([data-fid='performance']) .slab__face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 90% at calc(50% + var(--lx) * 55%) calc(14% + var(--ly) * 12%),
+    rgb(255 255 255 / 0.5),
+    transparent 64%
+  );
+}
+
+/* A person's accent or subtle gilt, darkened where this theme's ground needs it to hold 4.5:1 (the shared choices in prefs.css were tuned for a lighter ground). */
+:root[data-theme='light'][data-look='ivory-silk'][data-accent='iris'] {
+  --signal: #3851b9;
+  --signal-rgb: 56 81 185;
+  --signal-ink: #314ec1;
+  --signal-mid: #3150c7;
+}
+:root[data-theme='light'][data-look='ivory-silk'][data-accent='orchid'] {
+  --signal: #8038a8;
+  --signal-rgb: 128 56 168;
+  --signal-ink: #822bb4;
+  --signal-mid: #8a32bf;
+}
+:root[data-theme='light'][data-look='ivory-silk'][data-accent='rose'] {
+  --signal: #9f2b53;
+  --signal-rgb: 159 43 83;
+  --signal-ink: #a61d53;
+  --signal-mid: #b0255a;
+}
+:root[data-theme='light'][data-look='ivory-silk'][data-accent='ember'] {
+  --signal: #9b3b15;
+  --signal-rgb: 155 59 21;
+  --signal-ink: #9f3309;
+  --signal-mid: #b0401a;
+}
+:root[data-theme='light'][data-look='ivory-silk'][data-accent='jade'] {
+  --signal: #0d6548;
+  --signal-rgb: 13 101 72;
+  --signal-ink: #126646;
+  --signal-mid: #0f7350;
+}
+:root[data-theme='light'][data-look='ivory-silk'][data-gilt='subtle'] {
+  --gilt: #6c5837;
+  --gilt-rgb: 108 88 55;
+  --gilt-glow: 0 0 0 1px rgb(108 88 55 / 0.16);
+}

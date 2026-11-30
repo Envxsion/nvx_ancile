@@ -1,0 +1,303 @@
+/*
+ * Engine cards (Settings, Models, Engines). Tokens only. A hairline and a surface tint separate the
+ * cards; no shadow. Signal violet stays on the primary button and focus: the state words use the
+ * status colours, never violet.
+ */
+.eng-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.eng-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.eng-card__head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.eng-card__glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+}
+.eng-card__words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.eng-card__title {
+  font-size: var(--t-h3);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.eng-card__maker {
+  font-weight: 400;
+  font-size: var(--t-small);
+}
+.eng-card__line {
+  margin-top: 2px;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.eng-card__state {
+  flex: none;
+  max-width: 40%;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+  font-size: var(--t-small);
+  white-space: normal;
+  text-align: center;
+}
+.eng-card__state[data-state='ready'] {
+  color: var(--ok);
+}
+.eng-card__state[data-state='against_terms'],
+.eng-card__state[data-state='needs_confirmation'],
+.eng-card__state[data-state='wrong_version'],
+.eng-card__state[data-state='paused'] {
+  color: var(--warn);
+}
+.eng-card__action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--t-small);
+}
+.eng-card__action:empty {
+  display: none;
+}
+.eng-card__terminal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  justify-items: start;
+  width: 100%;
+  min-width: 0;
+}
+.eng-card__terminal code {
+  max-width: 100%;
+  padding: 2px 6px;
+  border-radius: var(--r-sm);
+  background: var(--wash-2);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.eng-card__terms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.eng-card__terms > p {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--warn);
+}
+.eng-card__terms > p svg {
+  flex: none;
+  margin-top: 3px;
+}
+.eng-card__quote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--hair-2);
+  color: var(--fg-2);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.eng-card__quote cite {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+}
+.eng-card__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.eng-card__details {
+  font-size: var(--t-small);
+  color: var(--fg-3);
+}
+.eng-card__details summary {
+  cursor: pointer;
+  width: max-content;
+}
+.eng-card__details dl {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+.eng-card__details dt {
+  color: var(--fg-3);
+}
+.eng-card__details dd {
+  margin: 0;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.eng-spin {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  animation: eng-spin 0.9s linear infinite;
+}
+@keyframes eng-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.eng-card__action .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)),
+.eng-card__confirm .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.eng-card__terms > p > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.eng-card__details summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 4px;
+}
+.eng-card__quote cite a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+:root[data-targets='large'] .eng-card__details summary,
+:root[data-targets='large'] .eng-card__quote cite a {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* EH1b: a verdict's condition, the usage line, a sign-in running in the terminal, the maker's words in Details. */
+.eng-card__cond {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--fg-2);
+  font-size: var(--t-small);
+}
+.eng-card__cond svg {
+  flex: none;
+  margin-top: 3px;
+}
+.eng-card__cond > span,
+.eng-card__use {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.eng-card__use {
+  color: var(--fg-3);
+  font-size: var(--t-meta);
+}
+.eng-card__signing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  color: var(--fg-2);
+}
+.eng-card__said {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+  min-width: 0;
+}
+.eng-card__said > p {
+  overflow-wrap: anywhere;
+}
+.eng-card__verdict {
+  color: var(--fg-2);
+}
+.eng-card__action > a.ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* GH1d: "Use my stored key for this tool", in Details and under a maker's key-or-nothing warning (Gemini CLI). */
+.eng-card__key {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+}
+.eng-card__key .ap-input--select {
+  max-width: 100%;
+  min-height: 28px;
+}
+.eng-card__key p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+:root[data-targets='large'] .eng-card__key .ap-input--select {
+  min-height: 44px;
+}
+/* GH1f: the ticks for an engine that uses several providers: one row a key, its variable as quiet meta beside it. */
+.eng-card__keys {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  max-width: 100%;
+}
+.eng-card__keys li {
+  min-width: 0;
+}
+.eng-card__keys .ap-check__label {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.eng-card__env {
+  color: var(--fg-3);
+  font-size: var(--t-meta);
+}

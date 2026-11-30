@@ -1,0 +1,5 @@
+{
+ "entries": [
+  {"id":"ui.menu","state":"partial","variant":"max","rule":"onscreen","target":"div","row":"UO1","engines":["webkit"]}
+ ]
+}

@@ -1,0 +1,582 @@
+/* ==========================================================================
+   Base: controls and small pieces
+
+   Controls are tight (r-sm), surfaces soft (r-lg), state is a pill. Signal
+   appears only on the primary action, focus, and what is live. Everything
+   else is graphite, hairline and chalk, lit from above: raised things carry
+   a specular top edge and sit on the elevation scale (DESIGN D25).
+
+   Every control answers the hand: hover in 140 ms, press to 97% in 80 ms,
+   release on a spring-like ease. Nothing a person uses many times a minute
+   travels; it only changes tone.
+   ========================================================================== */
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'ss01', 'cv11';
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+blockquote {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+}
+
+strong {
+  font-weight: 620;
+  color: var(--fg);
+}
+
+.mute {
+  color: var(--mute);
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: 8px;
+  z-index: 100;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--signal);
+  color: var(--on-signal);
+  font-weight: 600;
+}
+/* Hidden until it has focus, the way a screen reader still finds it: a link parked above the window is still "drawn" 40 px
+   past its top edge, so the layout check (and a person with a tall window) counted it. Clipped to nothing instead. */
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* Focus arrives: the ring settles in from a little further out. */
+:focus-visible {
+  animation: focus-in var(--d-micro) var(--ease-out);
+}
+@keyframes focus-in {
+  from {
+    outline-offset: 6px;
+    outline-color: transparent;
+  }
+}
+
+/* --- Wordmark ----------------------------------------------------------- */
+
+.wordmark {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 112;
+  font-weight: 650;
+  font-size: var(--t-body);
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.wordmark span {
+  font-weight: 400;
+  color: var(--mute-2);
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.field > legend,
+.field > span:first-child {
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--fg-3);
+  padding: 0;
+  margin-bottom: 8px;
+}
+.field--inline {
+  grid-template-columns: auto;
+  align-content: start;
+}
+.field__hint {
+  font-size: var(--t-small);
+  color: var(--mute);
+  line-height: 1.5;
+}
+.field__error {
+  font-size: var(--t-small);
+  color: var(--fail);
+  animation: rise var(--d-short) var(--ease-out);
+}
+
+/* --- Range: a groove with a lit thumb ------------------------------------ */
+
+.range {
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+  --fill: 50%;
+}
+.range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--signal) var(--fill), var(--chalk-2) var(--fill));
+  box-shadow: inset 0 1px 1px rgb(var(--c-black) / 0.3);
+}
+.range::-moz-range-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--signal) var(--fill), var(--chalk-2) var(--fill));
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--sheen-hi), var(--sheen-lo));
+  box-shadow:
+    0 1px 2px rgb(var(--c-black) / 0.35),
+    0 3px 8px -2px rgb(var(--c-black) / 0.35);
+  transition: transform var(--d-short) var(--ease-spring);
+}
+.range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--sheen-hi), var(--sheen-lo));
+  box-shadow: 0 1px 2px rgb(var(--c-black) / 0.35);
+}
+.range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.range:focus-visible {
+  outline: none;
+}
+.range:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    var(--focus-ring),
+    0 1px 2px rgb(var(--c-black) / 0.35);
+}
+
+/* --- Keys: small keycaps, lit and seated ------------------------------- */
+
+.kbd-group {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.kbd-chord {
+  display: inline-flex;
+  gap: 2px;
+}
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--edge);
+  border-bottom-width: 2px;
+  background: var(--lift-2);
+  box-shadow: var(--hi);
+  /* --fg-3, not --mute: at 9.5px the hint must hold 4.5:1 even on the
+     palette's selected row, where --mute measured 4.14:1. */
+  color: var(--fg-3);
+  font-size: var(--t-micro);
+  font-weight: 500;
+  line-height: 1;
+  transition:
+    background-color var(--d-micro) var(--ease-out),
+    transform var(--d-instant) var(--ease-out);
+}
+/* The key you just pressed lights for a moment: the shortcut teaches itself */
+kbd[data-flash] {
+  background: var(--chalk-3);
+  color: var(--fg);
+  transform: translateY(1px);
+  border-bottom-width: 1px;
+}
+
+/* --- Tooltips are the tooltips family (packages/aperture/src/tooltip.css, UO1b). The keyframe stays: other
+   small raised things still arrive with it. */
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: scale(var(--pop-from));
+  }
+}
+
+/* --- Dots, chips, tags -------------------------------------------------- */
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--unknown);
+}
+.dot[data-status='ok'] {
+  background: var(--ok);
+  box-shadow: 0 0 6px rgb(var(--ok-rgb) / 0.45);
+}
+/* A status is a shape as well as a colour (AC1): ok a filled circle, degraded a triangle, down a diamond, restarting
+   a thick ring that pulses, idle a thin ring. A clip-path cuts the glow, so the two cut shapes have none. */
+.dot[data-status='degraded'] {
+  width: 9px;
+  height: 9px;
+  background: var(--warn);
+  clip-path: var(--shape-triangle);
+  border-radius: 0;
+}
+.dot[data-status='down'] {
+  width: 9px;
+  height: 9px;
+  background: var(--fail);
+  clip-path: var(--shape-diamond);
+  border-radius: 0;
+}
+.dot[data-status='restarting'] {
+  background: radial-gradient(circle, transparent 0 24%, var(--warn) 26%);
+  animation: pulse 1.2s var(--ease) infinite;
+}
+.dot[data-status='idle'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--mute-3);
+}
+
+.live-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 10px rgb(var(--signal-rgb) / calc(0.8 * var(--glow)));
+  animation: pulse 2.4s var(--ease) infinite;
+}
+
+.hue-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.hue-chip__swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-3xs);
+  background: var(--hue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hue) 18%, transparent);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-3);
+  font-size: var(--t-meta);
+  white-space: nowrap;
+}
+
+.tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--warn);
+  background: rgb(var(--warn-rgb) / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.35);
+}
+.tier[data-tier='critical'] {
+  color: var(--fail);
+  background: rgb(var(--fail-rgb) / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(var(--fail-rgb) / 0.4);
+}
+.tier[data-tier='auto'] {
+  color: var(--ok);
+  background: rgb(var(--ok-rgb) / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(var(--ok-rgb) / 0.35);
+}
+
+/* Gilt seal: kept, verified, owned. Never a status. */
+.seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px 0 6px;
+  border-radius: var(--r-pill);
+  color: var(--gilt);
+  font-size: var(--t-meta);
+  font-weight: 600;
+  background: var(--gilt-wash);
+}
+
+/* --- Empty, skeleton, error -------------------------------------------- */
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 48px auto;
+  /* Breathing room in narrow panels (notifications, drawer tabs). */
+  padding: 0 20px;
+  text-align: center;
+  animation: rise var(--d-view) var(--ease-out);
+}
+.empty__glyph {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  border-radius: var(--r-lg);
+  color: var(--fg-2);
+  background: var(--sheen), var(--lift-2);
+  box-shadow: var(--card-edge-hover);
+}
+.empty__title {
+  font-size: var(--t-h3);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+.empty__body {
+  color: var(--mute);
+  font-size: var(--t-body);
+  line-height: 1.55;
+  margin-bottom: 8px;
+  text-wrap: pretty;
+}
+
+.skeleton {
+  display: grid;
+  gap: 10px;
+  padding: 8px 0 20px;
+}
+.skeleton__line {
+  position: relative;
+  display: block;
+  height: 12px;
+  overflow: hidden;
+  border-radius: var(--r-xs);
+  background: var(--chalk);
+}
+.skeleton__line::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--chalk-2), transparent);
+  animation: wipe 1.6s var(--ease) infinite;
+}
+
+.error-state {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  max-width: 560px;
+  margin: 40px auto;
+  padding: 16px 18px;
+  border-radius: var(--r-lg);
+  background: rgb(var(--fail-rgb) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--fail-rgb) / 0.28);
+  animation: rise var(--d-short) var(--ease-out);
+}
+.error-state[data-compact] {
+  margin: 0;
+}
+.error-state__icon {
+  color: var(--fail);
+  padding-top: 2px;
+}
+.error-state__text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.error-state__title {
+  font-weight: 620;
+  font-size: var(--t-body);
+}
+.error-state__detail {
+  color: var(--fg-3);
+}
+.error-state__hint {
+  color: var(--fg-2);
+}
+.error-state__attempts {
+  display: grid;
+  gap: 2px;
+  padding-left: 0;
+  font-size: var(--t-small);
+}
+.error-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.error-state__trace {
+  margin-left: auto;
+  color: var(--mute-2);
+  font-size: var(--t-meta);
+}
+
+/* A refresh failed; the last answer stays on screen under this line. */
+.load-stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 10px;
+  padding: 6px 8px 6px 10px;
+  border-radius: var(--r-md);
+  color: var(--fg-2);
+  font-size: var(--t-small);
+  line-height: 1.45;
+  background: rgb(var(--warn-rgb) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.24);
+}
+.load-stale > .icon {
+  color: var(--warn);
+}
+.load-stale > span {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.artifact-panel > .load-stale {
+  margin: 0 12px 8px 14px;
+}
+
+.icon {
+  flex: none;
+}
+
+/* --- Help hint: a small "?" that explains, pulsing only the first time -- */
+
+.hint-btn {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--mute);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  /* A mark, read as a badge (data-text="badge"): the floor for badges. */
+  font-size: var(--t-badge);
+  font-weight: 700;
+  vertical-align: middle;
+  transition:
+    color var(--d-micro) var(--ease-out),
+    box-shadow var(--d-micro) var(--ease-out);
+}
+.hint-btn::after {
+  /* The place to press reaches the target size of the input in use (--hit: 24, 44 on touch and large targets). */
+  content: '';
+  position: absolute;
+  inset: min(-4px, calc((16px - var(--hit, 24px)) / 2));
+  border-radius: 50%;
+}
+@media (pointer: coarse) {
+  /* Above the rows beside it, which paint later, so the whole place to press answers a finger. */
+  .hint-btn::after {
+    z-index: 1;
+  }
+}
+.hint-btn:hover {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--edge-2);
+}
+.hint-btn[data-new] {
+  animation: hint-pulse 1.6s var(--ease-out) 3;
+}
+@keyframes hint-pulse {
+  0% {
+    box-shadow:
+      inset 0 0 0 1px var(--hair-2),
+      0 0 0 0 rgb(var(--signal-rgb) / 0.45);
+  }
+  100% {
+    box-shadow:
+      inset 0 0 0 1px var(--hair-2),
+      0 0 0 8px rgb(var(--signal-rgb) / 0);
+  }
+}

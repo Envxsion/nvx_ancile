@@ -1,0 +1,228 @@
+/* ==========================================================================
+   Menus: the raised layer (UO1b)
+
+   Studies kit.css (.menu, .mi, .msep): a raised face cut at --cut-s, a lit
+   rim and a hairline, on layer 4. Rows 32 high (the touch size on touch),
+   an icon column, the words, a muted detail, the keys at the end. Tokens
+   only. Top-level rules only.
+
+   States: rest; highlighted under the pointer (an ink wash) or the keyboard
+   (the wash and a violet line along the leading edge: focus); press sinks
+   into a well; disabled in ink-3 and skipped by the arrows; checked is an
+   ink tick or dot, never violet; danger in the fail colour.
+   The shadow: a clip swallows a box-shadow, so the filter is on the frame
+   Radix places round the face ([data-radix-popper-content-wrapper]).
+   Motion: arrive from the trigger (scale and fade, under 150 ms) and
+   withdraw; still under Reduced motion.
+   ========================================================================== */
+
+.ap-menu {
+  --cut: var(--cut-s);
+  z-index: 90;
+  box-sizing: border-box;
+  min-width: min(200px, var(--ap-room-w, 100vw));
+  max-width: min(320px, var(--ap-room-w, calc(100vw - 16px)));
+  max-height: var(--ap-room-h, 70vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  color: var(--ink-2);
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(--radix-context-menu-content-transform-origin, top left)
+  );
+  animation: ap-rise var(--d-micro) var(--ease-out);
+}
+.ap-menu:focus {
+  outline: none;
+}
+.ap-menu[data-state='closed'] {
+  animation: ap-fade-out 100ms var(--ease-out) forwards;
+}
+[data-radix-popper-content-wrapper]:has(> .ap-menu) {
+  filter: var(--drop-4);
+}
+/* The room Radix measures for it, in the window's pixels: the body is zoomed, the measure is not. */
+.ap-menu {
+  --ap-room-w: calc(
+    var(
+      --radix-dropdown-menu-content-available-width,
+      var(--radix-context-menu-content-available-width, 100vw)
+    ) /
+    var(--ui-zoom, 1)
+  );
+  --ap-room-h: calc(
+    var(
+      --radix-dropdown-menu-content-available-height,
+      var(--radix-context-menu-content-available-height, 70vh)
+    ) /
+    var(--ui-zoom, 1)
+  );
+}
+
+/* ---- Items ------------------------------------------------------------------ */
+.ap-menu__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: max(32px, var(--ctl, 24px));
+  padding: 4px 8px;
+  font-size: var(--t-ui);
+  line-height: 1.3;
+  color: var(--ink-2);
+  outline: none;
+  cursor: default;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--d-instant) var(--ease-out),
+    color var(--d-instant) var(--ease-out);
+}
+:root[data-targets='large'] .ap-menu__item {
+  min-height: 44px;
+}
+.ap-menu__item svg,
+.ap-menu__item .icon {
+  flex: none;
+  color: var(--ink-3);
+}
+.ap-menu__item[data-highlighted] {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+.ap-menu__item[data-highlighted] svg,
+.ap-menu__item[data-highlighted] .icon {
+  color: var(--ink-2);
+}
+.ap-menu__item:focus-visible {
+  background: color-mix(in oklab, var(--signal) 10%, transparent);
+  box-shadow: var(--focus-ring-inset);
+}
+.ap-menu__item:active:not([data-disabled]) {
+  background: color-mix(in oklab, var(--ink) 11%, transparent);
+  box-shadow: inset 0 1px 2px rgb(var(--shade-rgb) / 0.22);
+}
+.ap-menu__item[data-state='open'] {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+.ap-menu__item[data-disabled] {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+.ap-menu__item[data-disabled] svg,
+.ap-menu__item[data-disabled] .icon {
+  opacity: 0.6;
+}
+.ap-menu__item[data-danger],
+.ap-menu__item[data-danger] svg,
+.ap-menu__item[data-danger] .icon {
+  color: var(--fail);
+}
+.ap-menu__item[data-danger][data-highlighted] {
+  background: color-mix(in oklab, var(--fail) 12%, transparent);
+}
+
+/* The parts of an item */
+.ap-menu__noicon {
+  flex: none;
+  width: 14px;
+}
+.ap-menu__text {
+  flex: 1;
+  min-width: 0;
+  /* A long label wraps onto a second line rather than being cut off. */
+  overflow-wrap: anywhere;
+}
+.ap-menu__detail {
+  flex: 0 1 auto;
+  max-width: 9rem;
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.ap-menu__keys {
+  flex: none;
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--ink-3);
+}
+.ap-menu__keys kbd {
+  font-size: 11px;
+}
+.ap-menu__chev {
+  flex: none;
+  margin-left: auto;
+}
+.ap-menu__sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--hair);
+}
+.ap-menu__label {
+  padding: 6px 8px 4px;
+  font-size: var(--t-small);
+  font-weight: 650;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* Check and radio items: a box or a ring in the icon column; checked is ink */
+.ap-menu__mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 40%, transparent);
+}
+.ap-menu__mark[data-shape='ring'] {
+  border-radius: 50%;
+}
+.ap-menu__item[data-state='checked'] > .ap-menu__mark[data-shape='box'] {
+  color: var(--surface-a);
+  background: var(--ink);
+  box-shadow: none;
+}
+.ap-menu__item[data-state='checked'] > .ap-menu__mark[data-shape='ring'] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.ap-menu__item[data-state='checked'] > .ap-menu__mark svg {
+  color: var(--surface-a);
+}
+.ap-menu__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+/* ---- Fidelity, motion, contrast ------------------------------------------- */
+:root[data-fid='performance'] [data-radix-popper-content-wrapper]:has(> .ap-menu) {
+  filter: var(--drop-contact-3);
+}
+:root[data-motion='reduced'] .ap-menu,
+:root[data-motion='still'] .ap-menu {
+  animation: none;
+}
+:root[data-motion='reduced'] .ap-menu__item,
+:root[data-motion='still'] .ap-menu__item {
+  transition: none;
+}
+:root[data-contrast='high'] .ap-menu__item[data-highlighted] {
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+@media (forced-colors: active) {
+  .ap-menu__item[data-highlighted] {
+    color: HighlightText;
+    background: Highlight;
+  }
+  .ap-menu__item[data-disabled] {
+    color: GrayText;
+  }
+}

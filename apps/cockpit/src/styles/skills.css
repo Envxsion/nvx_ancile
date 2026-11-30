@@ -1,0 +1,180 @@
+/* M13a: Memory › Skills.
+   A skill card is a memory card (the same raised tile), so nothing new is drawn for the shell. Quiet by default:
+   the groups are told apart by a heading, not a colour; a suggested change is information blue like a note's
+   suggestion (never violet, gold or saffron: violet is for focus, the primary action and live state). Tokens only.
+   Everything wraps and the tile never grows past its column. */
+
+.sk {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  padding: 2px 0 24px;
+}
+.sk section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.sk-h {
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 620;
+  color: var(--fg-3);
+}
+.sk-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.sk-skeleton {
+  height: 160px;
+  border-radius: var(--r-lg);
+}
+
+.sk-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sk-card[data-state='rejected'] {
+  opacity: 0.78;
+}
+.sk-name {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 620;
+  color: var(--fg);
+}
+.sk-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.3em;
+  font-size: var(--t-body);
+  line-height: var(--lh-read, 1.55);
+  color: var(--fg);
+}
+.sk-tools,
+.sk-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+}
+.sk-tools code {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-small);
+  color: var(--fg-2);
+  background: rgb(var(--fg-rgb) / 0.05);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.sk-checks {
+  display: grid;
+  gap: 3px;
+  color: var(--fg-2);
+}
+.sk-checks li::before {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-right: 0.6em;
+  border-radius: 50%;
+  background: var(--hair-2);
+}
+.sk-from {
+  margin: 0;
+  /* It can say that no agent may use the skill yet, so it is read as text. */
+  font-size: var(--t-small);
+}
+.sk-badge {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-meta);
+  font-weight: 500;
+  color: var(--fg-2);
+  background: rgb(var(--fg-rgb) / 0.05);
+}
+.sk-said {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--warn);
+}
+.sk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* A change an agent suggests: its own panel under the skill. */
+.sk-patch {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgb(var(--info-rgb) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--info-rgb) / 0.26);
+  min-width: 0;
+}
+.sk-patch__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 560;
+  color: var(--info);
+}
+.sk-patch__note {
+  margin: 0;
+  font-size: var(--t-meta);
+}
+
+.sk-form {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.sk-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+
+.sk-folded {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.sk-folded > summary {
+  cursor: pointer;
+  /* A full target for the input in hand (--hit: 24 px fine, 44 px on touch and with large targets); the
+     disclosure triangle stays, so the box is made tall with padding round the line. */
+  padding-block: max(0px, calc((var(--hit, 24px) - 1.5em) / 2));
+  line-height: 1.5;
+  font-size: var(--t-small);
+  font-weight: 620;
+  color: var(--fg-3);
+}
+.sk-folded[open] > summary {
+  margin-bottom: 10px;
+}
+
+/* A narrow column: the buttons wrap under the words rather than squeezing them. */
+@container (max-width: 360px) {
+  .sk-actions {
+    justify-content: flex-start;
+  }
+}

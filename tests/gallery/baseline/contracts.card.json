@@ -1,0 +1,8 @@
+{
+ "entries": [
+  {"id":"contracts.card","state":"factcheckVerdict","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"contracts.card","state":"approvalCard","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"contracts.card","state":"composer","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"contracts.card","state":"terminal","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"}
+ ]
+}

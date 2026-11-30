@@ -1,0 +1,5 @@
+{
+ "entries": [
+  {"id":"ui.file-picker","state":"partial","variant":"base","rule":"truncated","target":"span.filepick__upname","row":"UO1"}
+ ]
+}

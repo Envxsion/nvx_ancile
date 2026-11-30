@@ -1,0 +1,6 @@
+{
+  "windows": [
+    { "window": "5h", "used": 300, "total": 1500, "resets_at": "2026-11-07T06:00:00Z" },
+    { "window": "weekly", "used_percent": 81, "resets_at": "2026-11-12T00:00:00Z" }
+  ]
+}

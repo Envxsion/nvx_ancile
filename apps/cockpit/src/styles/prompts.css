@@ -1,0 +1,148 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  Prompts, personas and transformations
+ *  Ref      |  W3 · prompts/*.tsx
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  Three raised dialogs (they may cast a shadow: they are
+ *           |  layers): the form for a saved prompt's blanks, the
+ *           |  persona picker and the library. Inside them rows sit on
+ *           |  a hairline and a surface tint, nothing is violet but
+ *           |  the one primary button of each, and a problem is the
+ *           |  warning tone in words, never a colour alone. Tokens only.
+ * ------------------------------------------------------------------
+ */
+
+.ap-dialog.pmt-form,
+.ap-dialog.pmt-personas {
+  width: min(560px, calc(var(--win-w, 100vw) - 32px));
+}
+.ap-dialog.pmt-lib {
+  width: min(680px, calc(var(--win-w, 100vw) - 32px));
+}
+
+.pmt-form__fields {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0 12px;
+  min-width: 0;
+}
+.pmt-form__input,
+.pmt-lib__body {
+  height: auto;
+  min-height: 0;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.pmt-form__preview {
+  margin: 0 0 4px;
+  font-size: var(--t-small);
+  color: var(--mute);
+}
+.pmt-form__preview > summary {
+  width: fit-content;
+  /* A full target for the input in hand (--hit: 24 px fine, 44 px on touch and with large targets); the
+     disclosure triangle stays, so the box is made tall with padding round the line, not with display: flex. */
+  min-width: var(--hit, 24px);
+  padding-block: max(0px, calc((var(--hit, 24px) - 1.5em) / 2));
+  line-height: 1.5;
+  cursor: pointer;
+}
+.pmt-form__preview pre {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: var(--t-small);
+  line-height: 1.5;
+}
+
+.pmt-personas__problem {
+  overflow-wrap: anywhere;
+}
+.pmt-personas__problem[data-tone='warn'] {
+  color: var(--warn);
+}
+
+.pmt-lib .ap-tabs {
+  margin-top: 8px;
+}
+.pmt-lib__form {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+  min-width: 0;
+}
+.pmt-lib__switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.pmt-lib__switch > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pmt-lib__run {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pmt-lib__run select {
+  max-width: 220px;
+}
+.pmt-lib .ap-list {
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  /* A flick at the end of the list does not move the dialog behind it. */
+  overscroll-behavior: contain;
+}
+
+.pmt-sum {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  min-width: 0;
+}
+.pmt-sum__item {
+  min-width: 0;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--chalk);
+  padding: 6px 10px;
+  font-size: var(--t-small);
+}
+.pmt-sum__item > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pmt-sum__text {
+  margin: 8px 0 2px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.pmt-sum__run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pmt-sum__run select {
+  max-width: 100%;
+  flex: 1 1 200px;
+}

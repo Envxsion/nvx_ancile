@@ -1,0 +1,913 @@
+/* ------------------------------------------------------------------
+   The workspace (WS1, WS4): panes, their heads, gutters, the drag layer,
+   the note, the bar's cards and the Panes sheet.
+   Tokens only: no literal colours. Signal violet marks focus only (the
+   focused pane's active tab, a focus ring). Panes separate by a hairline
+   and a surface tint; only the drag layer's outline sits above them.
+   ------------------------------------------------------------------ */
+
+/* --- The frame ------------------------------------------------------------- */
+
+.ws {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* WS5a: windows are stacked inside the workspace, never against the shell's menus and sheets. */
+  isolation: isolate;
+}
+
+/* With heads, each pane is its own sheet: the middle of the shell lets the chrome show between them. */
+.shell__main[data-tiled] {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.ws-pane,
+.ws-surface,
+.ws-gutter,
+.ws-drag__pane,
+.ws-drag__hot {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Panes move from where they were to where they are after a change of layout (Transform). */
+.ws[data-moving] .ws-pane,
+.ws[data-moving] .ws-surface,
+.ws[data-moving] .ws-gutter {
+  transition:
+    transform var(--d-medium) var(--ease-out),
+    width var(--d-medium) var(--ease-out),
+    height var(--d-medium) var(--ease-out);
+}
+:root[data-motion='reduced'] .ws[data-moving] :is(.ws-pane, .ws-surface, .ws-gutter),
+:root[data-fid='performance'] .ws[data-moving] :is(.ws-pane, .ws-surface, .ws-gutter) {
+  transition: none;
+}
+/* WS5a: a window settles on the spring (D11) where it lands; no travel under reduced motion or Performance. */
+.ws[data-moving] :is(.ws-window, .ws-window__edge, .ws-surface[data-window]) {
+  transition:
+    transform var(--d-medium) var(--ease-spring),
+    width var(--d-medium) var(--ease-spring),
+    height var(--d-medium) var(--ease-spring);
+}
+:root[data-motion='reduced'] .ws[data-moving] :is(.ws-window, .ws-window__edge, .ws-surface[data-window]),
+:root[data-fid='performance'] .ws[data-moving] :is(.ws-window, .ws-window__edge, .ws-surface[data-window]) {
+  transition: none;
+}
+
+/* UO1c: the pane is an Aperture Tile (tile.css draws the slab, its head and the focus line). */
+.ws-pane {
+  container: wshead / inline-size;
+}
+
+.ws-surface {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+}
+.ws-surface[hidden] {
+  display: none;
+}
+/* The body of a framed pane takes the tile's cut at its foot (ap-tile-foot, tile.css), so it never covers the cut. */
+/* A block box the size of its pane, placed like the middle of the shell was, so a screen lays out as it always did. */
+.ws-surface__pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+/* One pane alone draws as the shell always did: no containment, so nothing inside is placed against it. */
+.ws:not([data-heads]) .ws-surface__pane {
+  container-type: normal;
+}
+.ws-surface[data-framed]:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+/* --- A pane's head --------------------------------------------------------- */
+
+/* PX1: room kept at a head's right end for the tile's corner (px-back.css draws it), so it arrives moving nothing.
+   As wide as the drawn control: 32 px with a fine pointer, 44 on touch, 48 with large targets. */
+.ws {
+  --ws-corner: max(var(--ctl, 24px), 32px);
+}
+.ws-head__corner {
+  flex: none;
+  width: var(--ws-corner);
+  height: 100%;
+}
+
+.ws-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 4px 0 4px;
+}
+.ws-head__grip {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 12px;
+  cursor: grab;
+  touch-action: none;
+}
+/* PL1: the head's own handle, at its start. A pane whose tabs fill the head still has somewhere to be held. */
+.ws-head__grip--start {
+  flex: none;
+  flex-grow: 0;
+  width: 20px;
+  min-width: 20px;
+  border-radius: var(--r-sm);
+  background:
+    radial-gradient(circle at center, var(--ink-3) 1.1px, transparent 1.6px) center / 5px 5px repeat-y,
+    none;
+  background-size: 5px 5px;
+  background-repeat: repeat-y;
+  background-position: center;
+  opacity: 0.55;
+}
+.ws-head__grip--start:hover,
+.ws-pane[data-focused] .ws-head__grip--start {
+  opacity: 0.9;
+}
+:root[data-targets='large'] .ws-head__grip--start {
+  width: 44px;
+  min-width: 44px;
+}
+@media (pointer: coarse) {
+  .ws-head__grip--start {
+    width: 44px;
+    min-width: 44px;
+  }
+}
+/* Tabs that do not fit scroll sideways and fade under the edges; at rest the first and last sit clear of the fade. */
+.ws-head .ap-ttabs[data-overflow] .ap-ttabs__list {
+  padding-inline: 12px;
+  scroll-padding-inline: 12px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    rgb(var(--c-black)) 12px,
+    rgb(var(--c-black)) calc(100% - 12px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    rgb(var(--c-black)) 12px,
+    rgb(var(--c-black)) calc(100% - 12px),
+    transparent 100%
+  );
+}
+.ws-head__more,
+.ws-sheet__head .ap-btn--icon,
+.ws-note .ap-btn--icon {
+  flex: none;
+  min-width: var(--ctl, 24px);
+  min-height: var(--ctl, 24px);
+}
+.ws-head .ap-btn--icon:focus-visible,
+.ws-sheet .ap-btn--icon:focus-visible,
+.ws-note .ap-btn--icon:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+  box-shadow: none;
+}
+.ws-head__text {
+  flex: none;
+  height: var(--ctl, 24px);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--t-ui, 13px);
+}
+.ws-head__text:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.ws-head__text:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+/* What gives way first in a narrow pane: tab labels become their icons (the label stays in the title). */
+@container wshead (max-width: 559px) {
+  .ws-head .ap-ttab:not([data-active]) .ap-ttab__label {
+    display: none;
+  }
+}
+@container wshead (max-width: 239px) {
+  .ws-head .ap-ttab__label {
+    display: none;
+  }
+}
+
+/* --- Gutters ----------------------------------------------------------------- */
+
+.ws-gutter {
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.ws-gutter[data-dir='column'] {
+  cursor: row-resize;
+}
+/* The handle: a soft round bar in ink, shown on hover, while held, and when focused. */
+.ws-gutter::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 40px;
+  translate: -50% -50%;
+  border-radius: var(--r-pill);
+  background: var(--hair-2);
+  opacity: 0;
+}
+.ws-gutter[data-dir='column']::before {
+  width: 40px;
+  height: 4px;
+}
+.ws-gutter:hover::before,
+.ws-gutter:active::before,
+.ws-gutter:focus-visible::before,
+html[data-resizing] .ws-gutter:active::before {
+  opacity: 1;
+}
+.ws-gutter:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+/* A pinned split shows its pin: a small dot at the handle's ends. */
+.ws-gutter[data-pinned]::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.ws-gutter[data-pinned][data-dir='column']::after {
+  top: 50%;
+  left: 12px;
+  translate: 0 -50%;
+}
+html[data-resizing] .ws-surface {
+  pointer-events: none;
+}
+/* PX1: while a gutter is held, the content of the panes beside it keeps the size it had (reveal.ts) and is fixed
+   to the edge that does not move, so the moving edge covers and uncovers it instead of the text re-wrapping on
+   every pixel. It grows with the pane when the pane grows past that size. */
+html[data-resizing] .ws-surface[data-reveal] > .ws-surface__pane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max(100%, var(--ws-fw, 0px));
+  height: max(100%, var(--ws-fh, 0px));
+}
+html[data-resizing] .ws-surface[data-reveal='x-end'] > .ws-surface__pane {
+  left: auto;
+  right: 0;
+}
+html[data-resizing] .ws-surface[data-reveal='y-end'] > .ws-surface__pane {
+  top: auto;
+  bottom: 0;
+}
+
+.ws-readout {
+  position: absolute;
+  z-index: 5;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--lift-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--ink-2);
+  font-size: var(--t-meta, 12px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* --- The note: one quiet line in the bar (inside the workspace when the bar is hidden) --- */
+
+.ws-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  height: var(--seg-h, 24px);
+  padding: 0 2px 0 8px;
+  border-radius: var(--r-sm);
+  background: var(--wash);
+  color: var(--ink-2);
+  font-size: var(--t-ui, 13px);
+}
+.ws-note[data-inside] {
+  position: absolute;
+  z-index: 5;
+  bottom: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  /* PL1: a raised layer over the content, so it is opaque. It was a wash: the words under it showed through the note. */
+  background: var(--lift-3);
+  box-shadow:
+    inset 0 0 0 1px var(--hair),
+    var(--elev-3);
+}
+.ws-note__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-note__btn {
+  flex: none;
+  height: var(--ctl, 24px);
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ws-note__btn:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+
+/* --- Where it can land (drag layer) ------------------------------------------- */
+
+.ws-drag {
+  position: absolute;
+  /* Above the windows (WS5a), so the place a held window will land is drawn over everything. */
+  z-index: 80;
+  inset: 0;
+  pointer-events: none;
+}
+.ws-drag__pane,
+.ws-drag__hot {
+  box-sizing: border-box;
+}
+.ws-drag__pane {
+  border: 1px dashed var(--hair-2);
+  border-radius: var(--r-lg);
+}
+.ws-drag__hot {
+  border: 2px solid var(--ink-3);
+  border-radius: var(--r-lg);
+  background: var(--wash);
+  animation: ws-arrive var(--d-short) var(--ease-out);
+}
+.ws-drag__hot[data-kind='fold'] {
+  border-width: 0;
+  border-radius: var(--r-pill);
+  background: var(--ink-3);
+}
+/* The joins: two small round towers on the edge it would share. */
+.ws-drag__hot[data-join]::before,
+.ws-drag__hot[data-join]::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.ws-drag__hot[data-join='left']::before,
+.ws-drag__hot[data-join='left']::after {
+  right: -5px;
+}
+.ws-drag__hot[data-join='right']::before,
+.ws-drag__hot[data-join='right']::after {
+  left: -5px;
+}
+.ws-drag__hot[data-join='left']::before,
+.ws-drag__hot[data-join='right']::before {
+  top: 25%;
+}
+.ws-drag__hot[data-join='left']::after,
+.ws-drag__hot[data-join='right']::after {
+  bottom: 25%;
+}
+.ws-drag__hot[data-join='up']::before,
+.ws-drag__hot[data-join='up']::after {
+  bottom: -5px;
+}
+.ws-drag__hot[data-join='down']::before,
+.ws-drag__hot[data-join='down']::after {
+  top: -5px;
+}
+.ws-drag__hot[data-join='up']::before,
+.ws-drag__hot[data-join='down']::before {
+  left: 25%;
+}
+.ws-drag__hot[data-join='up']::after,
+.ws-drag__hot[data-join='down']::after {
+  right: 25%;
+}
+.ws-drag__label[data-label]::before {
+  content: attr(data-label);
+}
+/* The words sit in the middle of the outline, on a tint of their own, clear of the heads. */
+.ws-drag__label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--lift-2);
+  color: var(--ink);
+  font-size: var(--t-ui, 13px);
+  letter-spacing: normal;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+.ws-drag__label[data-label] {
+  padding: 2px 8px;
+}
+.ws-drag::after {
+  content: attr(data-hint);
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50% 0;
+  color: var(--ink-3);
+  font-size: var(--t-meta, 12px);
+  white-space: nowrap;
+}
+@keyframes ws-arrive {
+  from {
+    opacity: 0;
+  }
+}
+:root[data-motion='reduced'] .ws-drag__hot {
+  animation: none;
+}
+:root[data-tiling] {
+  cursor: grabbing;
+}
+
+/* --- Inside a pane ------------------------------------------------------------- */
+
+.ws-scroll {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* A scrolling pane can take focus (the keyboard scrolls it): its ring is drawn inside it. */
+.ws-scroll:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+/* The terminal fills its pane: the dock's own edge and margin are the pane's now. */
+.ws-surface .term-dock {
+  grid-area: auto;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.ws-surface .term-dock__resize {
+  display: none;
+}
+
+.ws-gone {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 8px;
+  height: 100%;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+.ws-gone__title {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--t-body, 14px);
+}
+.ws-gone__body {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-ui, 13px);
+}
+.ws-gone__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ws-pick {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+}
+.ws-pick__title {
+  margin: 8px 0 0;
+  color: var(--ink-3);
+  font-size: var(--t-meta, 12px);
+}
+.ws-pick__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ws-pick__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: max(32px, var(--ctl, 24px));
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-ui, 13px);
+  text-align: start;
+}
+.ws-pick__item:hover {
+  background: var(--wash);
+}
+.ws-pick__item:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+.ws-pick__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- The bar's cards ------------------------------------------------------------ */
+
+.ws-cards {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.ws-cards::-webkit-scrollbar {
+  display: none;
+}
+.ws-card {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 200px;
+  height: var(--seg-h, 24px);
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-left: 3px solid var(--hair-2);
+  border-radius: var(--r-sm);
+  background: var(--wash);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--t-ui, 13px);
+}
+.ws-card:hover {
+  background: var(--wash-2);
+  color: var(--ink);
+}
+.ws-card:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+.ws-card__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Small screens: the Panes sheet ------------------------------------------------- */
+
+.ws-sheet {
+  position: fixed;
+  z-index: 40;
+  top: 52px;
+  right: 10px;
+  bottom: calc(var(--status-h, 30px) + 10px);
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100% - 20px));
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--lift-2);
+  box-shadow:
+    var(--shadow-modal),
+    inset 0 0 0 1px var(--hair-2);
+}
+.ws-sheet__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 6px 6px 12px;
+  border-bottom: 1px solid var(--hair);
+}
+.ws-sheet__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--t-ui, 13px);
+}
+.ws-sheet__tabs {
+  padding: 4px 6px 0;
+}
+.ws-sheet__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  container: tile / inline-size;
+}
+.ws-panes-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: max(28px, var(--ctl, 24px));
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--t-ui, 13px);
+}
+.ws-panes-btn:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.ws-panes-btn:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+
+.ws-dialog__error {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: var(--t-ui, 13px);
+}
+
+@media (forced-colors: active) {
+  .ws-drag__hot,
+  .ws-drag__pane {
+    border-color: CanvasText;
+    background: transparent;
+  }
+}
+
+/* --- The side space beside the thread (UX1a) ---------------------------------------------------
+   Panes that follow the answer in view. Spacing scales with density (--dens); text never does. */
+
+.side-pane {
+  display: grid;
+  gap: calc(8px * var(--dens, 1));
+  padding: calc(12px * var(--dens, 1)) calc(14px * var(--dens, 1));
+  min-width: 0;
+}
+.side-pane__title {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-ui, 13px);
+}
+.side-pane__quiet,
+.side-pane__plain p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-ui, 13px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.side-pane__plain {
+  display: grid;
+  gap: calc(6px * var(--dens, 1));
+}
+.side-pane__list {
+  display: grid;
+  gap: calc(2px * var(--dens, 1));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.side-pane__item,
+.side-pane__step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: max(32px, var(--hit, 24px));
+  padding: calc(6px * var(--dens, 1)) 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-ui, 13px);
+  text-align: start;
+}
+.side-pane__item:not(:disabled):hover {
+  background: var(--wash);
+}
+.side-pane__item:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+.side-pane__mark {
+  flex: none;
+  min-width: 1.5em;
+  color: var(--ink-3);
+  font-size: var(--t-meta, 12px);
+}
+.side-pane__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.side-pane__name {
+  overflow-wrap: anywhere;
+}
+.side-pane__quote {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: var(--t-meta, 12px);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.side-pane__step[data-state='failed'] .side-pane__quote {
+  color: var(--ink-2);
+}
+
+/* FR1b: the data terms of a free offer, in the Why pane's model line. A badge, never violet. */
+.side-pane__terms {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-pill);
+  color: var(--ink-3);
+  font-size: var(--t-meta, 12px);
+  line-height: 1.5;
+}
+.side-pane__terms[data-terms='human_review'],
+.side-pane__terms[data-terms='may_train'] {
+  border-color: var(--warn);
+  color: var(--ink-2);
+}
+.side-pane__terms[data-terms='unknown'] {
+  border-style: dashed;
+}
+
+/* --- Windows (WS5a) ------------------------------------------------------------------ */
+
+/* A window is a raised layer: it floats over the tiles and casts a shadow (DX1 §13.18). The tiles do not.
+   Stacking, bottom to top: frame, then its surface (workspace.tsx), then its edges. --wz is its place in the list. */
+.ws-window,
+.ws-window__edge,
+.ws-guides,
+.ws-guide {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.ws-window {
+  z-index: calc(10 + var(--wz, 0) * 3);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--lift);
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    var(--elev-3);
+}
+/* The window in use takes the focus line along its top edge, as a focused tile does. */
+.ws-window[data-focused] {
+  box-shadow:
+    inset 0 2px 0 0 var(--focus-color),
+    inset 0 0 0 1px var(--hair-2),
+    var(--elev-3);
+}
+.ws-window[data-state='maximised'] {
+  border-radius: 0;
+}
+.ws-window__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px 0 10px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-3);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ws-window[data-held] .ws-window__head {
+  cursor: grabbing;
+}
+.ws-window[data-state='maximised'] .ws-window__head {
+  cursor: default;
+}
+.ws-window__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--t-ui, 13px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-window[data-focused] .ws-window__title {
+  color: var(--ink);
+}
+.ws-window__tools {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.ws-window__tools .ap-btn--icon {
+  min-width: var(--ctl, 24px);
+  min-height: var(--ctl, 24px);
+}
+.ws-window__tools .ap-btn--icon:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+  box-shadow: none;
+}
+/* The surface sits over the frame's body; its foot takes the frame's rounded corners. */
+.ws-surface[data-window] {
+  z-index: calc(11 + var(--wz, 0) * 3);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: var(--lift);
+}
+.ws-window[data-state='maximised'] ~ .ws-surface[data-window] {
+  border-radius: 0;
+}
+.ws-window__edge {
+  z-index: calc(12 + var(--wz, 0) * 3);
+  touch-action: none;
+}
+.ws-window__edge[data-edge='n'],
+.ws-window__edge[data-edge='s'] {
+  cursor: ns-resize;
+}
+.ws-window__edge[data-edge='e'],
+.ws-window__edge[data-edge='w'] {
+  cursor: ew-resize;
+}
+.ws-window__edge[data-edge='nw'],
+.ws-window__edge[data-edge='se'] {
+  cursor: nwse-resize;
+}
+.ws-window__edge[data-edge='ne'],
+.ws-window__edge[data-edge='sw'] {
+  cursor: nesw-resize;
+}
+/* Where a held window's edge meets another's: a hairline across the workspace, over everything but the outline. */
+.ws-guides {
+  inset: 0;
+  z-index: 79;
+  pointer-events: none;
+}
+.ws-guide {
+  background: var(--ink-3);
+}
+.ws-guide[data-axis='x'] {
+  width: 1px;
+}
+.ws-guide[data-axis='y'] {
+  height: 1px;
+}

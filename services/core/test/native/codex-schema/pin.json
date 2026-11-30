@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/openai/codex",
+  "tag": "rust-v0.167.0",
+  "path": "codex-rs/app-server-protocol/schema/json",
+  "licence": "Apache-2.0",
+  "read_on": "2026-11-12",
+  "sha256": {
+    "codex_app_server_protocol.v2.schemas.json": "f2576ca5d46be4cfb159906264fbc173efcfcc917ea8fdc38323770e7b657b5a",
+    "ServerRequest.json": "58df585160941977d6e7a0ce458750b0c0d37987ce326fc4c880bf1dfbd3802f",
+    "CommandExecutionRequestApprovalResponse.json": "6d0767113e22f311381809b6b236b0dde2b99b01992879c26bf7b1ea0e003cb7",
+    "FileChangeRequestApprovalResponse.json": "b95b03ee6be674e25cee2e863cc135a28620e1070addd2f34685aadee27cde08",
+    "McpServerElicitationRequestResponse.json": "792a012fdfe53ac211575a6c37ffbd492be848d15cb313d1bb4b534ade1f54ac",
+    "PermissionsRequestApprovalResponse.json": "23f3f24e9dbf35db3e0b85703f0d934da5a1cff3cbb611fba8bcd41f3b4a04b0"
+  }
+}

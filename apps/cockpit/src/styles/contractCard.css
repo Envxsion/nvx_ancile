@@ -1,0 +1,90 @@
+/*
+ * The contract card (contracts/ContractCard.tsx): a chamfered slab, a hairline,
+ * one tint step, no shadow of its own. Two columns of label and value; one
+ * column when the card is narrow. Tokens only.
+ */
+
+.contract-card {
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 100%;
+}
+.contract-card__head {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--edge-2);
+}
+.contract-card__title {
+  margin: 0;
+  font-size: var(--t-read);
+  font-weight: 500;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.contract-card__help {
+  margin: 4px 0 0;
+  font-size: var(--t-body);
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+.contract-card__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  background: var(--edge-2);
+}
+.contract-card__field {
+  min-width: 0;
+  padding: 10px 16px 12px;
+  background: var(--chalk-2);
+}
+.contract-card__field dt {
+  font-size: var(--t-meta);
+  color: var(--mute);
+}
+.contract-card__field dd {
+  margin: 2px 0 0;
+  font-size: var(--t-body);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.contract-card__field i {
+  font-style: italic;
+}
+@container (max-width: 560px) {
+  .contract-card__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The test, drawn as a failure and as a pass (contracts/GapCell.tsx). */
+.gap-cell {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--fail);
+  border-radius: var(--r-3xs);
+}
+.gap-cell[data-drawn] {
+  border-color: var(--edge-2);
+}
+.gap-cell__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--t-body);
+  color: var(--fail);
+}
+.gap-cell[data-drawn] .gap-cell__head {
+  color: var(--ok);
+}
+.gap-cell__body {
+  margin: 4px 0 0;
+  font-size: var(--t-body);
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+.contract-card__field:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}

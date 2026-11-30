@@ -1,0 +1,645 @@
+/*
+ * Works with Claude Code: the Settings card, the sessions view, the thread
+ * marker and the compaction divider. Tokens only. Signal violet marks the
+ * one live state here (a session open in a terminal right now).
+ */
+
+/* ---- Settings card ------------------------------------------------------- */
+.cc-card {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: var(--r-lg);
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.cc-card__head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.cc-card__glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+}
+.cc-card__title {
+  font-size: var(--t-h3);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.cc-card__line {
+  margin-top: 2px;
+  color: var(--fg-2);
+}
+.cc-card__path {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.cc-card__action {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  font-size: var(--t-small);
+}
+.cc-card__fail {
+  color: var(--fail);
+}
+.cc-card__update {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.cc-card__update code {
+  font-family: var(--font-mono);
+  padding: 1px 5px;
+  border-radius: var(--r-sm);
+  background: var(--wash-2);
+}
+.cc-card__done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cc-card__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ok);
+  font-weight: 600;
+}
+.cc-card__sdk {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--warn);
+  font-size: var(--t-small);
+}
+.cc-card__privacy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-small);
+}
+
+.cc-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--fg-3);
+  font-size: var(--t-small);
+}
+
+.cc-spin {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  /* A turning square reaches 2.5px past its box at the corners: room for them, so the spinner never spills. */
+  margin: 3px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  animation: cc-spin 0.9s linear infinite;
+}
+@keyframes cc-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+/* Reduced motion is the resolved setting (prefs.css), not the OS alone */
+:root[data-motion='reduced'] .cc-spin {
+  animation: none;
+}
+
+/* ---- Sessions view -------------------------------------------------------- */
+.ap-dialog.cc-sessions {
+  top: max(24px, 5vh);
+  width: min(720px, calc(100vw - 24px));
+  height: calc(100dvh - max(24px, 5vh) - 24px);
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.cc-browser {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.cc-browser__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 0 10px;
+  height: 34px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg-3);
+}
+.cc-browser__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  outline: none;
+}
+.cc-browser__search:focus-within {
+  box-shadow: inset 0 0 0 1px rgb(var(--signal-rgb) / 0.6);
+}
+.cc-browser__list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 12px -22px 0;
+  padding: 0 22px 12px;
+}
+.cc-browser__more {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+}
+.cc-browser__foot {
+  align-items: center;
+  margin-top: 0;
+}
+.cc-browser__dest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font-size: var(--t-small);
+}
+.cc-browser__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font-size: var(--t-small);
+}
+
+.cc-group + .cc-group {
+  margin-top: 18px;
+}
+.cc-excluded__list {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cc-excluded__list > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 28px;
+  color: var(--fg-3);
+}
+.cc-excluded__path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+.cc-group__exclude {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--t-small);
+  white-space: nowrap;
+}
+.cc-group__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  background: var(--lift-2);
+  color: var(--fg-3);
+}
+.cc-group__words {
+  flex: 1;
+  min-width: 0;
+}
+.cc-group__name {
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--fg);
+}
+.cc-group__path {
+  font-family: var(--font-mono);
+  font-size: var(--t-meta);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cc-group__items {
+  display: grid;
+  gap: 2px;
+}
+
+.cc-session {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  transition: background var(--d-micro) var(--ease);
+}
+.cc-session:hover {
+  background: var(--wash-2);
+}
+.cc-session[data-picked] {
+  background: rgb(var(--signal-rgb) / 0.08);
+}
+.cc-session__main {
+  flex: 1;
+  min-width: 0;
+}
+.cc-session__title {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button.cc-session__title {
+  cursor: pointer;
+}
+.cc-session__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+  font-size: var(--t-meta);
+}
+.cc-session__branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+}
+.cc-session__note {
+  margin-top: 4px;
+  font-size: var(--t-small);
+}
+.cc-session__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  max-width: 50%;
+}
+.cc-tag--link {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--t-meta);
+}
+.cc-tag--link:hover {
+  color: var(--fg);
+}
+.cc-tag[data-tone='new'] {
+  color: var(--gilt);
+  background: var(--gilt-wash);
+}
+.cc-tag[data-tone='live'] {
+  color: var(--signal-ink);
+  background: rgb(var(--signal-rgb) / 0.1);
+}
+.cc-tag[data-tone='warn'] {
+  color: var(--warn);
+  background: rgb(var(--warn-rgb) / 0.1);
+}
+
+.cc-report {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.cc-report__title {
+  font-size: var(--t-h3);
+  font-weight: 600;
+}
+.cc-report__sub {
+  margin-top: 6px;
+  font-size: var(--t-small);
+  font-weight: 600;
+  color: var(--fail);
+}
+.cc-report__list,
+.cc-report__fails {
+  display: grid;
+  gap: 6px;
+}
+.cc-report__fail {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--fail);
+}
+.cc-report__fail-title {
+  color: var(--fg);
+}
+.cc-report__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cc-error {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+/* ---- Thread ------------------------------------------------------------- */
+.thread__origin {
+  margin: -6px 0 14px;
+}
+.cc-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--fg-3);
+  font: inherit;
+  font-size: var(--t-small);
+  cursor: pointer;
+  transition:
+    background var(--d-micro) var(--ease),
+    color var(--d-micro) var(--ease);
+}
+.cc-marker:hover,
+.cc-marker[data-state='open'] {
+  background: var(--wash-2);
+  color: var(--fg-2);
+}
+.cc-marker__folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-2);
+}
+
+/* Where Claude Code compacted: a pause in the conversation. Its own
+   padding, never a sibling's margin. */
+.cc-compact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 32px 0 12px;
+  color: var(--mute);
+  font-size: var(--t-small);
+}
+.cc-compact::before,
+.cc-compact::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--hair);
+}
+
+/* What came before a compaction: hangs from the divider, centred, folded. */
+.cc-before {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  padding: 0 0 8px;
+  font-size: var(--t-small);
+}
+.cc-compact + .cc-before {
+  margin-top: -8px;
+}
+.cc-before > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  list-style: none;
+  cursor: pointer;
+  color: var(--mute);
+  transition:
+    background var(--d-micro) var(--ease),
+    color var(--d-micro) var(--ease);
+}
+.cc-before > summary::-webkit-details-marker {
+  display: none;
+}
+.cc-before > summary:hover {
+  background: var(--wash-2);
+  color: var(--fg-2);
+}
+.cc-before__body {
+  justify-self: stretch;
+  max-height: 480px;
+  overflow: auto;
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+/* Commands and notices: slim rows on the answer's left edge, the icon in
+   the same 16px column as a tool step's. Quieter than anything you read. */
+.cc-row {
+  min-width: 0;
+  padding: var(--sp-1) 0;
+  font-size: var(--t-small);
+  color: var(--fg-3);
+}
+.cc-row__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  margin: 0 -6px;
+  padding: 3px 6px;
+  border-radius: var(--r-sm);
+  list-style: none;
+  white-space: nowrap;
+}
+.cc-row__line::-webkit-details-marker {
+  display: none;
+}
+summary.cc-row__line {
+  cursor: pointer;
+  transition: background var(--d-micro) var(--ease);
+}
+summary.cc-row__line:hover,
+details[open] > summary.cc-row__line {
+  background: var(--wash-2);
+}
+.cc-row__icon {
+  flex: none;
+  margin: 0 2px;
+  color: var(--mute);
+}
+.cc-row__end {
+  margin-left: auto;
+}
+/* A command you ran starts something new: a little more room above. */
+li[data-cc='command'] > .cc-row {
+  padding-top: var(--turn-gap, 24px);
+}
+.cc-cmd__name {
+  flex: none;
+  padding: 0.1em 0.4em;
+  border-radius: var(--r-xs);
+  background: var(--chalk);
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+  font-stretch: 87.5%;
+  color: var(--fg-2);
+}
+.cc-cmd__args {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mute);
+}
+.cc-cmd__out {
+  max-height: 320px;
+  overflow: auto;
+  margin: 4px 0 2px 24px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--void-deep);
+  box-shadow: var(--vault);
+  font-family: var(--font-mono);
+  font-size: calc(var(--code-size) - 1px);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--fg-3);
+}
+.cc-note__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg-3);
+  font-weight: 500;
+}
+.cc-note__meta {
+  flex: none;
+  color: var(--mute-2);
+}
+.cc-note__meta::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--mute-2);
+}
+.cc-note__body {
+  margin: 4px 0 4px 24px;
+}
+/* Where you stopped it: a mark under the answer, on the same edge. */
+.cc-stopped {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 8px;
+  font-size: var(--t-small);
+  color: var(--mute-2);
+}
+.cc-stopped > .icon {
+  margin: 0 3px;
+}
+/* What this version cannot show yet: quieter still, never alarming. */
+.cc-unknown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 8px;
+  font-size: var(--t-small);
+  color: var(--mute-2);
+  font-style: italic;
+}
+.cc-unknown > .icon,
+.cc-unknown > summary > .icon {
+  margin: 0 3px;
+}
+details.cc-unknown {
+  display: block;
+}
+.cc-unknown > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.cc-unknown > summary::-webkit-details-marker {
+  display: none;
+}
+.cc-unknown > p {
+  margin: 4px 0 0;
+  font-style: normal;
+}
+
+/* One repository in two folders: the one line on a notebook. */
+.same-repo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 4px 0 16px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg-2);
+  font-size: var(--t-small);
+}
+.same-repo__icon {
+  flex: none;
+  color: var(--fg-3);
+}
+.same-repo__text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.same-repo__acts {
+  display: flex;
+  gap: 4px;
+}
+/* In the sidebar: a notebook shown together with the one above it (same repository). */
+.rail__item--joined {
+  padding-left: 22px;
+}

@@ -1,0 +1,1279 @@
+{
+  "source": "The settings inventory, read 2026-10-25 (head 47e341a9). A checked-in copy: every inventory item below is a thing a person could change in today's Cockpit. `rows` are the registry rows that are its one home; several items may point at the same row when the inventory listed one setting from two sides (ST1 section 3).",
+  "items": [
+    {
+      "ref": "1.1",
+      "name": "Theme (system, dark, light)",
+      "rows": [
+        "look.world",
+        "look.schedule"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Accent colour (7)",
+      "rows": [
+        "look.accent"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Ground (graphite, ink, obsidian)",
+      "rows": [
+        "look.ground"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Contrast (system, standard, high)",
+      "rows": [
+        "accessibility.contrast"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Surfaces (glass, solid)",
+      "rows": [
+        "look.surfaces"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Status bar on/off",
+      "rows": [
+        "look.bottomBar"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Film grain",
+      "rows": [
+        "look.grain"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Gilt details",
+      "rows": [
+        "look.gilt"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Corners",
+      "rows": [
+        "look.corners"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "The mark (alive, status only, still)",
+      "rows": [
+        "accessibility.mark"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Interface font",
+      "rows": [
+        "look.font"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Heading width 88-112",
+      "rows": [
+        "look.headingWidth"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Data font",
+      "rows": [
+        "look.dataFont"
+      ]
+    },
+    {
+      "ref": "1.1",
+      "name": "Zoom 0.8-1.4",
+      "rows": [
+        "look.size"
+      ]
+    },
+    {
+      "ref": "1.2",
+      "name": "Density",
+      "rows": [
+        "look.density"
+      ]
+    },
+    {
+      "ref": "1.2",
+      "name": "Sidebar width 200-360",
+      "rows": [
+        "look.sidebarWidth"
+      ]
+    },
+    {
+      "ref": "1.2",
+      "name": "Side panel width 280-560",
+      "rows": [
+        "look.panelWidth"
+      ]
+    },
+    {
+      "ref": "1.2",
+      "name": "Side panel opens on",
+      "rows": [
+        "look.panelTab"
+      ]
+    },
+    {
+      "ref": "1.2",
+      "name": "Presentation mode",
+      "rows": [
+        "privacy.presentation"
+      ]
+    },
+    {
+      "ref": "1.2",
+      "name": "Status bar items (usage, node, approvals, health, clock; the model and the context meter moved to the composer)",
+      "rows": [
+        "look.lamp.usage",
+        "look.lamp.node",
+        "look.lamp.approvals",
+        "look.lamp.health",
+        "look.lamp.clock"
+      ]
+    },
+    {
+      "ref": "1.2",
+      "name": "Sidebar shown or hidden",
+      "rows": [
+        "look.sidebarShown"
+      ]
+    },
+    {
+      "ref": "1.2",
+      "name": "Side panel shown or hidden",
+      "rows": [
+        "look.panelShown"
+      ]
+    },
+    {
+      "ref": "1.2",
+      "name": "Focus mode",
+      "rows": [
+        "look.focusMode"
+      ]
+    },
+    {
+      "ref": "1.3",
+      "name": "Text size 13-20",
+      "rows": [
+        "reading.textSize"
+      ]
+    },
+    {
+      "ref": "1.3",
+      "name": "Line spacing",
+      "rows": [
+        "reading.lineSpacing"
+      ]
+    },
+    {
+      "ref": "1.3",
+      "name": "Reading width",
+      "rows": [
+        "reading.width"
+      ]
+    },
+    {
+      "ref": "1.3",
+      "name": "Code size 11-17",
+      "rows": [
+        "reading.codeSize"
+      ]
+    },
+    {
+      "ref": "1.3",
+      "name": "Show answers (as written, when finished)",
+      "rows": [
+        "reading.showAnswers"
+      ]
+    },
+    {
+      "ref": "1.3",
+      "name": "Citations style",
+      "rows": [
+        "reading.citations"
+      ]
+    },
+    {
+      "ref": "1.3",
+      "name": "Times (relative, absolute, hidden)",
+      "rows": [
+        "reading.times"
+      ]
+    },
+    {
+      "ref": "1.3",
+      "name": "Tokens and cost under answers",
+      "rows": [
+        "reading.costLine"
+      ]
+    },
+    {
+      "ref": "1.3",
+      "name": "Fold tool steps",
+      "rows": [
+        "reading.foldSteps"
+      ]
+    },
+    {
+      "ref": "1.4",
+      "name": "Send with (Enter, Ctrl Enter)",
+      "rows": [
+        "reading.sendWith"
+      ]
+    },
+    {
+      "ref": "1.4",
+      "name": "Spellcheck",
+      "rows": [
+        "reading.spellcheck"
+      ]
+    },
+    {
+      "ref": "1.4",
+      "name": "Paste as plain text",
+      "rows": [
+        "reading.pastePlain"
+      ]
+    },
+    {
+      "ref": "1.4",
+      "name": "Slash and @ menus",
+      "rows": [
+        "reading.menus"
+      ]
+    },
+    {
+      "ref": "1.4",
+      "name": "Snippets",
+      "rows": [
+        "reading.snippets"
+      ]
+    },
+    {
+      "ref": "1.5",
+      "name": "Single-key shortcuts",
+      "rows": [
+        "accessibility.singleKeys"
+      ]
+    },
+    {
+      "ref": "1.5",
+      "name": "Light up the hint (and the hidden shortcut nudges that follow it)",
+      "rows": [
+        "notifications.shortcutTips"
+      ]
+    },
+    {
+      "ref": "1.5",
+      "name": "Time for the second key",
+      "rows": [
+        "accessibility.sequenceTime"
+      ]
+    },
+    {
+      "ref": "1.5",
+      "name": "Browser-safe keys",
+      "rows": [
+        "accessibility.browserSafe"
+      ]
+    },
+    {
+      "ref": "1.5",
+      "name": "Every shortcut (about 70 bindings)",
+      "rows": [
+        "accessibility.shortcuts"
+      ]
+    },
+    {
+      "ref": "1.6",
+      "name": "Where toasts appear",
+      "rows": [
+        "notifications.position"
+      ]
+    },
+    {
+      "ref": "1.6",
+      "name": "How long they stay",
+      "rows": [
+        "notifications.duration"
+      ]
+    },
+    {
+      "ref": "1.6",
+      "name": "At most on screen 1-6",
+      "rows": [
+        "notifications.maxStacked"
+      ]
+    },
+    {
+      "ref": "1.6",
+      "name": "Soft sound for decisions",
+      "rows": [
+        "notifications.sound"
+      ]
+    },
+    {
+      "ref": "1.6",
+      "name": "Per kind: decisions waiting, answers finished, sources, health, memory",
+      "rows": [
+        "notifications.kind.approvals",
+        "notifications.kind.runs",
+        "notifications.kind.sources",
+        "notifications.kind.health",
+        "notifications.kind.memory"
+      ]
+    },
+    {
+      "ref": "1.7",
+      "name": "Motion (system, reduced, full)",
+      "rows": [
+        "accessibility.motion"
+      ]
+    },
+    {
+      "ref": "1.7",
+      "name": "Transparency (system, reduced)",
+      "rows": [
+        "accessibility.transparency"
+      ]
+    },
+    {
+      "ref": "1.7",
+      "name": "Focus ring",
+      "rows": [
+        "accessibility.focusRing"
+      ]
+    },
+    {
+      "ref": "1.7",
+      "name": "Underline links",
+      "rows": [
+        "accessibility.underlineLinks"
+      ]
+    },
+    {
+      "ref": "1.7",
+      "name": "Larger buttons",
+      "rows": [
+        "accessibility.largeButtons"
+      ]
+    },
+    {
+      "ref": "1.7",
+      "name": "Read answers aloud",
+      "rows": [
+        "accessibility.readAloud"
+      ]
+    },
+    {
+      "ref": "1.8",
+      "name": "Effects (auto, performance, balanced, beautiful)",
+      "rows": [
+        "look.effects"
+      ]
+    },
+    {
+      "ref": "1.8",
+      "name": "Help hints",
+      "rows": [
+        "notifications.hints"
+      ]
+    },
+    {
+      "ref": "1.8",
+      "name": "Developer details",
+      "rows": [
+        "reading.developer"
+      ]
+    },
+    {
+      "ref": "1.8",
+      "name": "Custom CSS",
+      "rows": [
+        "look.customCss"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "API keys (10 slots)",
+      "rows": [
+        "models.apiKeys",
+        "knowledge.backupKey"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Claude Code: install when missing, bring sessions in by themselves, send usage data to Anthropic",
+      "rows": [
+        "models.claudeInstall",
+        "models.claudeAutoImport",
+        "privacy.claudeTelemetry"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Claude Code: fact-check judges at once 1-4",
+      "rows": [
+        "models.claudeJudges"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Claude Code: excluded folders",
+      "rows": [
+        "models.claudeExcluded"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Auto mode reviewers",
+      "rows": [
+        "privacy.reviewerCheck"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Decisions: use free allowances first",
+      "rows": [
+        "models.helperFree"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Decisions: each of 10 routes on/off and order",
+      "rows": [
+        "models.helperRoutes"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Decisions: local URL",
+      "rows": [
+        "models.helperLocal"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Decisions: daily spend cap per paid provider",
+      "rows": [
+        "models.helperCap"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Coding lab: format files after a run edits them",
+      "rows": [
+        "extensions.codingLab"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Sources: read scanned PDFs with OCR",
+      "rows": [
+        "knowledge.ocr"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Sources: OCR language",
+      "rows": [
+        "knowledge.ocrLanguage"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Usage: Claude Code plan limits, spend by day, week, month",
+      "rows": [
+        "models.planLimits"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Desktop: when I close the window",
+      "rows": [
+        "computer.closeAction"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Desktop: update channel",
+      "rows": [
+        "computer.updateChannel"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Desktop: go back one version",
+      "rows": [
+        "computer.goBack"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Private notebooks: decisions off machine, passive memory, verdict cache global, fact-check web",
+      "rows": [
+        "privacy.privateHelper",
+        "privacy.privatePassive",
+        "privacy.privateVerdicts",
+        "privacy.privateWeb"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Private notebooks: share what NVX Ancile learns (IL1a)",
+      "rows": [
+        "privacy.privateSignals"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Privacy: share anonymous usage stats",
+      "rows": [
+        "privacy.usageStats"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Storage: GB for Recently deleted, GB for earlier source versions",
+      "rows": [
+        "computer.storageLimit",
+        "computer.versionLimit"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Recently deleted (restore, delete now)",
+      "rows": [
+        "computer.trash"
+      ]
+    },
+    {
+      "ref": "1.9",
+      "name": "Sync (Pro)",
+      "rows": [
+        "computer.sync"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Health: restart a service",
+      "rows": [
+        "health.restart"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Compute: nodes",
+      "rows": [
+        "models.nodes"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Compute: monthly cap",
+      "rows": [
+        "models.nodeCap"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Compute: rules",
+      "rows": [
+        "models.nodeRules"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Diagnostics: run",
+      "rows": [
+        "health.diagnostics"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Permissions: preset",
+      "rows": [
+        "privacy.preset"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Permissions: saved grants",
+      "rows": [
+        "privacy.grants"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Permissions log (named Decisions in the Admin nav)",
+      "rows": [
+        "health.approvalsLog"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Memory: how memory learns",
+      "rows": [
+        "knowledge.memoryLearns"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Memory: learn from things said in passing",
+      "rows": [
+        "knowledge.passive"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Memory: backup remote, backup now",
+      "rows": [
+        "knowledge.backup"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Models: on/off, name, context, base URL, key, colour per model",
+      "rows": [
+        "models.modelsList"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Models: tier per model",
+      "rows": [
+        "models.tier"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Models: show more of a provider's models",
+      "rows": [
+        "models.shown"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Models: follow latest per model line; go back",
+      "rows": [
+        "models.lines"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Models: check prices against OpenRouter's public list",
+      "rows": [
+        "models.priceWatch"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Routing: fallback chain per task class",
+      "rows": [
+        "models.routing"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Routing: spend expiring credit first",
+      "rows": [
+        "models.creditFirst"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Plugins (MCP): servers on/off, tool allow, client tokens",
+      "rows": [
+        "extensions.mcpServers",
+        "extensions.clientTokens"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Plugins: Claude Code MCP import",
+      "rows": [
+        "extensions.claudeMcp"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Automations: built-in jobs, and your own jobs",
+      "rows": [
+        "extensions.automations",
+        "extensions.yourJobs"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Extensions on or off (plugins list)",
+      "rows": [
+        "extensions.plugins"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Licence: activate, refresh, deactivate",
+      "rows": [
+        "computer.licence"
+      ]
+    },
+    {
+      "ref": "1.10",
+      "name": "Pro Admin sections: GPU fleet, Team, Insights, Flow lab, Engine insights, Context packs",
+      "rows": [
+        "models.gpuFleet",
+        "computer.team",
+        "models.insights",
+        "extensions.flowLab",
+        "models.engineInsights",
+        "knowledge.contextPacks"
+      ]
+    },
+    {
+      "ref": "1.11",
+      "name": "Setup 3 Safety: about you (free text for memory)",
+      "rows": [
+        "knowledge.about"
+      ]
+    },
+    {
+      "ref": "1.11",
+      "name": "Setup Start: move from backup, chat import",
+      "rows": [
+        "computer.backup"
+      ]
+    },
+    {
+      "ref": "1.11",
+      "name": "Last good copy of settings (ST1c)",
+      "rows": [
+        "computer.lastGood"
+      ]
+    },
+    {
+      "ref": "1.11",
+      "name": "Safe mode and its bisect (ST1c)",
+      "rows": [
+        "computer.safeMode"
+      ]
+    },
+    {
+      "ref": "1.11",
+      "name": "Run setup again (setup.complete)",
+      "rows": [
+        "computer.runSetup"
+      ]
+    },
+    {
+      "ref": "1.11",
+      "name": "Help checklist and tours",
+      "rows": [
+        "notifications.helpReset"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Scope (engines, models, data leaves machine, sources, memory, tools, MCP, folders, network)",
+      "rows": [
+        "privacy.scope"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Private notebook flag",
+      "rows": [
+        "privacy.privateNotebook"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Instructions and persona",
+      "rows": [
+        "knowledge.instructions"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Project folder",
+      "rows": [
+        "knowledge.projectFolder"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Context links, context packs",
+      "rows": [
+        "knowledge.contextLinks"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Thinking effort default for the notebook, and Auto",
+      "rows": [
+        "models.effortDefault"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Effort for the thread",
+      "rows": [
+        "models.effortDefault"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Extended thinking on/off",
+      "rows": [
+        "models.effortDefault"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Model for the thread / one message",
+      "rows": [
+        "models.threadModel",
+        "models.defaultModel"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Flow for the thread, per-node model override",
+      "rows": [
+        "models.threadFlow"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Claude Code lean mode",
+      "rows": [
+        "models.claudeLean"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Teamwork panel display",
+      "rows": [
+        "reading.teamwork"
+      ]
+    },
+    {
+      "ref": "1.12",
+      "name": "Copy format",
+      "rows": [
+        "reading.copyFormat"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "ref": "1.8",
+      "name": "How memory learns (pointer in Advanced)",
+      "reason": "a link to the real setting, 1.10 Memory: how memory learns"
+    },
+    {
+      "ref": "1.9",
+      "name": "Usage: OpenRouter provider and range selects",
+      "reason": "view filters on a page, nothing stored"
+    },
+    {
+      "ref": "1.10",
+      "name": "Logs and Traces filters",
+      "reason": "view state of a page, nothing stored"
+    },
+    {
+      "ref": "1.11",
+      "name": "Setup 1 Models (provider keys)",
+      "reason": "writes the API keys row"
+    },
+    {
+      "ref": "1.11",
+      "name": "Setup 2 Look (theme, accent, density)",
+      "reason": "writes the Look rows"
+    },
+    {
+      "ref": "1.11",
+      "name": "Setup 3 Safety (preset, memory mode)",
+      "reason": "writes the permission preset and How memory learns"
+    },
+    {
+      "ref": "1.12",
+      "name": "Notebook colour, pinned, title",
+      "reason": "properties of one notebook, changed in its own menu"
+    },
+    {
+      "ref": "1.12",
+      "name": "Thread pinned, archived, title",
+      "reason": "properties of one thread, changed in its own menu"
+    }
+  ],
+  "added": [
+    {
+      "row": "computer.followCheckout",
+      "reason": "BA1: the desktop app can run a local nvx_ancile checkout's build instead of its bundled code (off by default, an advanced row); read by the desktop shell when it starts"
+    },
+    {
+      "row": "privacy.webSearch",
+      "reason": "NW1: who searches the web for a thread (the model's own provider, NVX Ancile's search, or none), for everywhere and, in a thread's quick settings, for one notebook or thread; read at each turn, at the gate and in the search bar"
+    },
+    {
+      "row": "reading.surfaceCards",
+      "reason": "CMP1: which cards a model may draw (pre-made, custom or both); read when the tool's description is built"
+    },
+    {
+      "row": "reading.liveCanvas",
+      "reason": "CMP1b: whether a model may draw a live card (a page that moves or turns, in the artifact sandbox); read where surface_emit is described"
+    },
+    {
+      "row": "accessibility.readableFont",
+      "reason": "AC1: a readable-font option (Atkinson Hyperlegible, OFL), loaded only when it is on"
+    },
+    {
+      "row": "accessibility.letterSpacing",
+      "reason": "AC1: wider letter spacing for text that feels crowded"
+    },
+    {
+      "row": "accessibility.colourVision",
+      "reason": "AC1: remaps the status colours and the Usage charts for colour vision"
+    },
+    {
+      "row": "models.engines",
+      "reason": "EH1a: the engine cards (DeepSeek Harness first): installed, version, signed in, the maker's terms and Use anyway"
+    },
+    {
+      "row": "models.plans",
+      "reason": "PV2a: plan cards are new in 0.2.0: each plan's terms line, confirmation, allowance and state"
+    },
+    {
+      "row": "models.learned",
+      "reason": "IL1a: the signal layer's records per model and decision model, where each number came from, and Reset per model"
+    },
+    {
+      "row": "models.paymentSources",
+      "reason": "FB1, PS1: the payment order per model family, a limit on each source with its meter, and what to do when all are at their limits"
+    },
+    {
+      "row": "extensions.toolsOnDemand",
+      "reason": "MC4, TD1: the cap, byte budget and per-thread ceiling for tools found on demand, in the Tools panel"
+    },
+    {
+      "row": "privacy.safetyLimits",
+      "reason": "SC3a: the caps behind the fixed harm floors, raised by the paired browser only and logged"
+    },
+    {
+      "row": "models.toolResultSize",
+      "reason": "RL6: the size above which a tool result is stored aside and the model gets a summary"
+    },
+    {
+      "row": "models.saver",
+      "reason": "TX1: Off, Balanced or Max folding of noisy tool output; a notebook or a thread can choose its own"
+    },
+    {
+      "row": "notifications.dnd",
+      "reason": "Do not disturb: an essential of Notifications in ST1 section 2, new in ST1a"
+    },
+    {
+      "row": "look.themeStudio",
+      "reason": "Pro block of Look (ST1 section 6), shown locked until ST1d"
+    },
+    {
+      "row": "look.notebookLook",
+      "reason": "Pro per-notebook look (ST1 section 6), shown locked until ST1d"
+    },
+    {
+      "row": "accessibility.keyProfiles",
+      "reason": "Pro keyboard profiles (ST1 section 6), shown locked until ST1d"
+    },
+    {
+      "row": "knowledge.embedding",
+      "reason": "the meaning search model is a row of Settings > Sources today (the embedder row) and was missing from the inventory"
+    },
+    {
+      "row": "models.claudeAccount",
+      "reason": "the Claude Code card (install, sign in, sessions) is a screen of its own in Settings > Claude Code, and the four Claude Code settings in it need a row to live in"
+    },
+    {
+      "row": "models.thinkingDefault",
+      "reason": "extended thinking is a separate switch from effort in today's thread chips; the one home for effort and thinking (ST1 section 3) holds both"
+    },
+    {
+      "row": "knowledge.memory",
+      "reason": "the Memory screen (files, inbox, history, import and export) was Admin > Memory; it is the home of the memory rows that are not a setting"
+    },
+    {
+      "row": "knowledge.sources",
+      "reason": "Settings > Sources (OCR, meaning search, duplicates) is a screen of its own that holds the OCR and embedding rows"
+    },
+    {
+      "row": "privacy.leaves",
+      "reason": "What leaves this computer is a live summary (ST1 section 5.7) and is new in ST1b"
+    },
+    {
+      "row": "privacy.privatePolicy",
+      "reason": "Settings > Private notebooks is a screen of its own that holds the four private-notebook switches and the list of what stays off"
+    },
+    {
+      "row": "computer.storage",
+      "reason": "Settings > Storage is a screen of its own (what uses space and the two limits) that holds the limit rows"
+    },
+    {
+      "row": "health.services",
+      "reason": "Admin > Health is a screen of its own (each service, lit or dark, with its reason) that holds the restart row"
+    },
+    {
+      "row": "health.activity",
+      "reason": "Activity (ST1 section 2) is one panel with three views: Approvals, Runs and traces, and Logs, which were Admin > Decisions, Traces and Logs"
+    },
+    {
+      "row": "health.traces",
+      "reason": "Admin > Traces was a screen of its own and is one view of Activity"
+    },
+    {
+      "row": "health.logs",
+      "reason": "Admin > Logs was a screen of its own and is one view of Activity"
+    },
+    {
+      "row": "look.themes",
+      "reason": "the Day theme and the Night theme: ST1 section 13 makes the look inside each world a choice, with six more to come in TT1"
+    },
+    {
+      "row": "look.transition",
+      "reason": "how long the light takes to move between Day and Night, an advanced row of the day and night schedule (ST1 section 13)"
+    },
+    {
+      "row": "look.location",
+      "reason": "an optional place for follow the sun, kept on this device only (ST1 section 13), so no lookup or geolocation prompt is ever needed"
+    },
+    {
+      "row": "notifications.offer.start",
+      "reason": "H4: turns off the first-run tour; each kind of unprompted offer can be switched off and stays off"
+    },
+    {
+      "row": "notifications.offer.sources",
+      "reason": "H4: turns off the shared-sources offer; each kind of unprompted offer can be switched off and stays off"
+    },
+    {
+      "row": "notifications.offer.private",
+      "reason": "H4: turns off the private-notebook tour offer; each kind of unprompted offer can be switched off and stays off"
+    },
+    {
+      "row": "look.proStyle",
+      "reason": "PR2: On, Subtle or Off for the Pro gilt, listed in a Pro build only"
+    },
+    {
+      "row": "accessibility.keystoneTriggers",
+      "reason": "K2a: Keystone trigger words, a word of your own that opens one result, synced and exported"
+    },
+    {
+      "row": "privacy.onlineLookups",
+      "reason": "K5: Keystone answers the weather from Open-Meteo with no model, only the place name sent; a switch, and always off in a private notebook"
+    },
+    {
+      "row": "accessibility.keystoneFriction",
+      "reason": "K4a: commands you mark so Keystone asks for a hold or a typed name first, on top of the gate"
+    },
+    {
+      "row": "privacy.search",
+      "reason": "WB2a: the search layer is new in 0.2.0; before it, only SEARXNG_URL in the environment chose where fact-check lookups went"
+    },
+    {
+      "row": "privacy.searchEngines",
+      "reason": "WB2a: the search layer is new in 0.2.0; before it, only SEARXNG_URL in the environment chose where fact-check lookups went"
+    },
+    {
+      "row": "privacy.searchKeys",
+      "reason": "WB2a: the search layer is new in 0.2.0; before it, only SEARXNG_URL in the environment chose where fact-check lookups went"
+    },
+    {
+      "row": "privacy.searchFree",
+      "reason": "WB3: free web search with no key (DuckDuckGo and others) is new in 0.2.0; before it, a general question needed your SearXNG or a key"
+    },
+    {
+      "row": "privacy.searchRotation",
+      "reason": "WB3: the search rotation, which source answered last and how to add Tavily or your SearXNG are new in 0.2.0; before it the sources ran as one list"
+    },
+    {
+      "row": "privacy.searchSearxng",
+      "reason": "WB2a: the search layer is new in 0.2.0; before it, only SEARXNG_URL in the environment chose where fact-check lookups went"
+    },
+    {
+      "row": "privacy.searchProxy",
+      "reason": "WB2a: the search layer is new in 0.2.0; before it, only SEARXNG_URL in the environment chose where fact-check lookups went"
+    },
+    {
+      "row": "privacy.searchContact",
+      "reason": "WB2a: the search layer is new in 0.2.0; before it, only SEARXNG_URL in the environment chose where fact-check lookups went"
+    },
+    {
+      "row": "privacy.searchShow",
+      "reason": "WB2a: the search layer is new in 0.2.0; before it, only SEARXNG_URL in the environment chose where fact-check lookups went"
+    },
+    {
+      "row": "models.job.factcheck",
+      "reason": "SK1: the model behind this background job was hidden or fixed (routing.yaml and the code); now one row says which model or tier it uses"
+    },
+    {
+      "row": "models.job.titles",
+      "reason": "SK1: the model behind this background job was hidden or fixed (routing.yaml and the code); now one row says which model or tier it uses"
+    },
+    {
+      "row": "models.job.memory",
+      "reason": "SK1: the model behind this background job was hidden or fixed (routing.yaml and the code); now one row says which model or tier it uses"
+    },
+    {
+      "row": "models.job.triage",
+      "reason": "SK1: the model behind this background job was hidden or fixed (routing.yaml and the code); now one row says which model or tier it uses"
+    },
+    {
+      "row": "models.job.search",
+      "reason": "SK1: the search bar (Ctrl+K) answered with a fixed cheap model and there was no way to pick a smarter one; now one row says which model or tier it uses"
+    },
+    {
+      "row": "models.job.web",
+      "reason": "SK1: the model behind this background job was hidden or fixed (routing.yaml and the code); now one row says which model or tier it uses"
+    },
+    {
+      "row": "privacy.privateTier",
+      "reason": "R1: the tier for every private notebook is new in 0.2.0; before it, private notebooks followed the one permission preset"
+    },
+    {
+      "row": "privacy.notebookTier",
+      "reason": "R1: a notebook could not have its own tier before 0.2.0; the one permission preset applied everywhere"
+    },
+    {
+      "row": "privacy.threadTier",
+      "reason": "R1: a thread could not have its own tier before 0.2.0; the one permission preset applied everywhere"
+    },
+    {
+      "row": "privacy.autoReview",
+      "reason": "R1: Auto mode reviewers were fixed in code before 0.2.0; now the chain, thresholds, the cap and your rules are set here"
+    },
+    {
+      "row": "models.stuckCheck",
+      "reason": "RF1a: the stuck check is new in 0.2.0: one redirect when an answer keeps hitting the same failure, switchable"
+    },
+    {
+      "row": "models.leanContext",
+      "reason": "RF1a: leaving a notebook's unused tools out of its new threads is new in 0.2.0, switchable"
+    },
+    {
+      "row": "models.presets",
+      "reason": "RF1b: Plan, Build, Review and Budget presets are new in 0.2.0"
+    },
+    {
+      "row": "models.budget",
+      "reason": "BG1: spend caps with switch, ask or stop, and the point to move on at before a free allowance runs out, are new in 0.2.0"
+    },
+    {
+      "row": "models.plannedCompaction",
+      "reason": "RF1b: summarising a long thread at a moment worked out from the model's prices is new in 0.2.0, switchable"
+    },
+    {
+      "row": "models.projectFacts",
+      "reason": "RF1b: proposing project commands as memory lessons once three threads confirm them is new in 0.2.0, switchable"
+    },
+    {
+      "row": "models.retro",
+      "reason": "RF1c: the weekly What I'd change card is new in 0.2.0"
+    },
+    {
+      "row": "models.retroOn",
+      "reason": "RF1c: the weekly pass is new in 0.2.0, switchable"
+    },
+    {
+      "row": "models.offPeak",
+      "reason": "RF1c: waiting for a provider's published off-peak hours is new in 0.2.0, switchable"
+    },
+    {
+      "row": "models.historyRecall",
+      "reason": "RF1c: looking up earlier turns by snapshot is new in 0.2.0, switchable"
+    },
+    {
+      "row": "computer.settingsLevel",
+      "reason": "SK1 (ST2): Essentials or Everything, chosen at the end of setup and changeable here"
+    },
+    {
+      "row": "computer.hostGuard",
+      "reason": "C2: protecting this computer when memory or disk runs short is new in 0.2.0, switchable"
+    },
+    {
+      "row": "computer.memoryLow",
+      "reason": "C2: the free-memory line below which new background work and engine sessions wait"
+    },
+    {
+      "row": "computer.memoryCritical",
+      "reason": "C2: the free-memory line below which nothing new starts without asking"
+    },
+    {
+      "row": "computer.diskWarn",
+      "reason": "C2: the free-disk line that warns once"
+    },
+    {
+      "row": "computer.diskPause",
+      "reason": "C2: the free-disk line below which writes that can wait are held back"
+    },
+    {
+      "row": "models.valueMap",
+      "reason": "RF1a: the value map is new in 0.2.0: time and billed cost per task for each model and effort, with how often answers were kept"
+    },
+    {
+      "row": "knowledge.batch",
+      "reason": "M7: reads memory once when a thread goes quiet instead of after every reply; new in 0.2.0."
+    },
+    {
+      "row": "models.free",
+      "reason": "FR1: the free catalogue, every free model and plan with its limits, its end and what its provider does with your data, is new in 0.2.0"
+    },
+    {
+      "row": "extensions.codeServers",
+      "reason": "CD1a: language servers for every agent, each fetched only when turned on; new in 0.2.0."
+    },
+    {
+      "row": "look.resetLayout",
+      "reason": "Nothing can be lost (docs/ux.md): the one button that puts the sidebar, side panel, status bar, terminal, panes and artifact windows back where a new install has them."
+    },
+    {
+      "row": "look.railGroup",
+      "reason": "CC1 (calm chrome): how the sidebar groups threads, by status for Claude Code and lab threads, or by notebook and date. The sidebar's Display menu writes the same value."
+    },
+    {
+      "row": "look.railMeta.project",
+      "reason": "CC1: whether a Claude Code or lab thread's row names its project folder on its one quiet line."
+    },
+    {
+      "row": "look.railMeta.branch",
+      "reason": "CC1: whether a row names the branch a finished run waits on."
+    },
+    {
+      "row": "look.railMeta.changes",
+      "reason": "CC1: whether a row ends with the lines a run added and removed."
+    },
+    {
+      "row": "look.railMeta.notebook",
+      "reason": "CC1: whether a thread listed outside its notebook names the notebook on its quiet line."
+    },
+    {
+      "row": "look.railMeta.time",
+      "reason": "CC1: whether a row ends with how long ago the thread was worked in."
+    },
+    {
+      "row": "notifications.startCard",
+      "reason": "CC1: the one start card on Home replaces the sidebar's Getting started row and Home's Learn tiles; this row brings it back after it was dismissed."
+    }
+  ]
+}

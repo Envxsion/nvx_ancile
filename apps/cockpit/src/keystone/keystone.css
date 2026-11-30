@@ -1,0 +1,662 @@
+/* ------------------------------------------------------------------
+   Keystone (K2a): what is particular to the everything bar's rows (chips,
+   answers, quotes, marks). Its surface (the panel, input, rows, groups and
+   foot) is Aperture's command.css (UO1e). Tokens only. Loaded with the
+   bar's chunk, after command.css.
+   ------------------------------------------------------------------ */
+
+/* Every control is a full target for the input in hand (--hit: 24 px fine, 44 px touch, more with large targets). */
+.keystone__chip {
+  min-height: var(--hit, 24px);
+  min-width: var(--hit, 24px);
+}
+
+/* The prefixes, as chips under an empty box: a beginner sees them, nobody has to learn them. */
+.keystone__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px 10px;
+  border-bottom: 1px solid var(--hair);
+}
+.keystone__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+.keystone__chip:hover {
+  border-color: var(--hair-2);
+  color: var(--fg-2);
+}
+.keystone__chip kbd {
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: var(--r-3xs);
+  background: rgb(var(--void-rgb) / 0.25);
+  color: var(--fg-2);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--t-small);
+  text-align: center;
+}
+
+/* Answers: taller rows that wrap rather than cut a sum or a quote short. */
+.ap-cmd [cmdk-item].keystone__answer,
+.ap-cmd [cmdk-item].keystone__cite {
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+  align-items: flex-start;
+}
+.ap-cmd [cmdk-item].keystone__answer > .icon,
+.ap-cmd [cmdk-item].keystone__cite > .keystone__ref-n {
+  margin-top: 2px;
+}
+.keystone__answer-title {
+  color: var(--fg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.keystone__answer-detail {
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.ap-cmd [cmdk-item].keystone__answer[data-problem] .keystone__answer-title {
+  font-weight: 500;
+  color: var(--fg-2);
+}
+.ap-cmd [cmdk-item].keystone__answer .ap-cmd__meta {
+  flex-shrink: 0;
+  align-self: center;
+}
+
+/* A colour that was typed, drawn as given: content, not the app's own colour. */
+.keystone__swatch {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 22px;
+  align-self: center;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+
+/* A destructive row waiting for its second Enter: the word, and the shape of a notch on the left. */
+.keystone__confirm {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--fail);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.ap-cmd [cmdk-item][data-danger]::before {
+  background: var(--fail);
+}
+
+/* The guide's answer: quotes, each with its number, then the citations. */
+.keystone__quotes {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.keystone__quote {
+  color: var(--fg);
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.keystone__ref {
+  margin-left: 2px;
+  color: var(--signal-ink);
+  font-size: var(--t-meta);
+  font-weight: 600;
+}
+.keystone__ref-n {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+  font-size: var(--t-meta);
+  font-weight: 600;
+}
+.keystone__cite .ap-cmd__label {
+  white-space: normal;
+}
+
+/* Now: a row that wants you has a small mark while the arbiter grants its claim (a badge, never bold). */
+.keystone__mark {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.keystone__mark[data-class='other'] {
+  /* A failed command: a notch, not a dot, so it never reads as live. */
+  width: 3px;
+  height: 10px;
+  border-radius: var(--r-3xs);
+  background: var(--fail);
+}
+
+/* The foot's quiet lines. */
+.keystone__slow,
+.keystone__private {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mute);
+}
+
+/* Naming a trigger word. */
+.keystone__naming {
+  display: grid;
+}
+.keystone__naming-label {
+  padding: 12px 16px 0;
+  color: var(--fg-2);
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.keystone__naming-help,
+.keystone__naming-error {
+  margin: 0;
+  padding: 10px 16px 14px;
+  font-size: var(--t-meta);
+}
+.keystone__naming-error {
+  color: var(--fail);
+}
+
+/* What gives way first in a narrow window: the second set of key hints, then the chips' words. */
+@media (max-width: 520px) {
+  .keystone__foot-more {
+    display: none;
+  }
+}
+
+/* K4a: an answer in place. It takes the list's room; every control is a full target for the input in hand. */
+.keystone__ask {
+  display: grid;
+  gap: 10px;
+  padding: 10px 14px 14px;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.keystone__ask:focus {
+  outline: none;
+}
+
+/* An answer is a scroll region inside the bar (a tall answer was once cut at 560 px with
+   no sign it scrolled). The bar grows to about 85 vh, then the answer scrolls between its head and its actions, which
+   stay put. A hairline marks each cut edge, and the edge that has more beyond it fades (data-more, set by
+   AnswerView's useScrollCue). The face behind it is the bar's own, solid to the last pixel. */
+.keystone__ask--scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  max-height: calc(85vh / var(--ui-zoom, 1));
+  overflow: hidden;
+}
+.keystone__ask--scroll > .keystone__ask-head {
+  flex: none;
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--hair);
+}
+.keystone__ask--scroll > .keystone__ask-actions {
+  flex: none;
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--hair);
+}
+.keystone__ask-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair-2) transparent;
+  scroll-padding: var(--sp-3);
+}
+/* Focus lands here when the answer opens, so the arrow keys and Page Down scroll it; it is not a stop of its own (Tab
+   goes on to the sources and the buttons), and a ring round the whole answer would only shout. */
+.keystone__ask-body:focus {
+  outline: none;
+}
+.keystone__ask-flow {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+}
+.keystone__ask-body[data-more='below'] {
+  mask-image: linear-gradient(to bottom, rgb(var(--c-black)) calc(100% - var(--sp-6)), transparent);
+}
+.keystone__ask-body[data-more='above'] {
+  mask-image: linear-gradient(to bottom, transparent, rgb(var(--c-black)) var(--sp-6));
+}
+.keystone__ask-body[data-more='both'] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(var(--c-black)) var(--sp-6),
+    rgb(var(--c-black)) calc(100% - var(--sp-6)),
+    transparent
+  );
+}
+@media (forced-colors: active) {
+  .keystone__ask-body {
+    mask-image: none;
+  }
+}
+.keystone__ask-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.keystone__back {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--hit, 24px);
+  min-height: var(--hit, 24px);
+  border: 1px solid var(--hair);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+.keystone__back:hover {
+  border-color: var(--hair-2);
+  color: var(--fg-2);
+}
+.keystone__ask-q {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-2);
+  font-weight: 600;
+}
+.keystone__ask-note,
+.keystone__ask-who {
+  margin: 0;
+  font-size: var(--t-small);
+}
+/* SK1: a quiet link after the model's name; it reads as part of the line until hovered or focused. */
+.keystone__ask-change {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--hair-2);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.keystone__ask-change:hover {
+  color: var(--fg);
+  text-decoration-color: currentColor;
+}
+/* Adaptive bar: what the model looked up, one quiet line each. A running line breathes; it never moves the layout. */
+.keystone__ask-steps {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.keystone__ask-steps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.keystone__ask-step-mark {
+  flex: none;
+  align-self: center;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--hair-2);
+}
+.keystone__ask-steps li[data-state='running'] .keystone__ask-step-mark {
+  /* Live state: the step being worked on now. (--accent is not a token; it drew nothing.) */
+  background: var(--signal);
+  animation: keystone-step-breathe 1.4s ease-in-out infinite;
+}
+.keystone__ask-steps li[data-state='failed'] > .mute {
+  text-decoration: line-through;
+  text-decoration-color: var(--hair-2);
+}
+.keystone__ask-step-sources {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+  color: var(--fg-2);
+}
+.keystone__ask-step-sources a,
+.keystone__ask-step-sources button,
+.keystone__ask-step-sources span {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--hair-2);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.keystone__ask-step-sources span {
+  text-decoration: none;
+  cursor: default;
+}
+.keystone__ask-step-sources a:hover,
+.keystone__ask-step-sources button:hover {
+  color: var(--fg);
+  text-decoration-color: currentColor;
+}
+@keyframes keystone-step-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .keystone__ask-steps li[data-state='running'] .keystone__ask-step-mark {
+    animation: none;
+  }
+}
+.keystone__ask-text {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  color: var(--fg);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.keystone__ask-text :is(p, ul, ol, pre) {
+  margin: 0;
+}
+.keystone__ask-text :is(ul, ol) {
+  padding-inline-start: var(--sp-5);
+}
+/* The same chip the thread gives inline code (thread.css .md code). */
+.keystone__ask-text code {
+  padding: 0.1em 0.35em;
+  border-radius: var(--r-xs);
+  background: var(--chalk);
+  font-family: var(--font-mono);
+}
+/* A fenced block keeps its lines and scrolls sideways in place; it never widens the bar. */
+.keystone__ask-text pre {
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-xs);
+  background: var(--chalk);
+  font-family: var(--font-mono);
+  white-space: pre;
+  overflow-x: auto;
+}
+.keystone__ask-text pre code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.keystone__ask-text .keystone__ask-h {
+  font-weight: 600;
+}
+.keystone__ask-ref {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-inline: 2px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+  font: inherit;
+  font-size: var(--t-meta);
+  font-weight: 600;
+  vertical-align: 1px;
+  cursor: pointer;
+}
+.keystone__ask-ref:hover {
+  color: var(--fg);
+}
+.keystone__ask-error {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-sm);
+}
+.keystone__ask-error p {
+  margin: 0;
+}
+.keystone__ask-error-title {
+  color: var(--fg);
+  font-weight: 600;
+}
+.keystone__ask-sources {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.keystone__ask-source {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--hit, 24px);
+  padding: 6px 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.keystone__ask-source:hover {
+  background: rgb(var(--void-rgb) / 0.2);
+}
+.keystone__ask-source .ap-cmd__label {
+  white-space: normal;
+}
+.keystone__ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* K4a: a chain, step by step. Each step has its shape as well as its colour. */
+.keystone__run-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.keystone__run-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: var(--hit, 24px);
+}
+.keystone__run-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--mute);
+  font-size: var(--t-small);
+}
+/* A step that is running is the one live thing here. */
+.keystone__run-step[data-state='running'] .keystone__run-mark {
+  color: var(--signal-ink);
+}
+.keystone__run-step[data-state='done'] .keystone__run-mark {
+  color: var(--fg-2);
+}
+.keystone__run-step[data-state='stopped'] .keystone__run-mark {
+  color: var(--fail);
+}
+.keystone__run-ask {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-sm);
+}
+.keystone__run-q,
+.keystone__run-why {
+  margin: 0;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.keystone__run-why {
+  color: var(--fail);
+  font-size: var(--t-small);
+}
+.keystone__run-type {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.keystone__run-type input {
+  flex: 1;
+  min-width: 140px;
+  min-height: var(--hit, 24px);
+  padding: 0 10px;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+}
+/* A hold: the fill grows while the key is down, and starts again if it is let go. */
+.keystone__hold {
+  position: relative;
+  overflow: hidden;
+  min-height: var(--hit, 24px);
+  padding: 8px 14px;
+  border: 1px solid var(--hair-2);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.keystone__hold-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--signal);
+  opacity: 0.25;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.keystone__hold[data-holding] .keystone__hold-fill {
+  animation: keystone-hold var(--hold-ms, 900ms) linear forwards;
+}
+:root[data-motion='reduced'] .keystone__hold[data-holding] .keystone__hold-fill {
+  animation: none;
+  transform: scaleX(1);
+}
+.keystone__hold-text {
+  position: relative;
+}
+@keyframes keystone-hold {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Forced colours: the marks keep their shapes in system colours. */
+@media (forced-colors: active) {
+  .keystone__mark {
+    background: Highlight;
+  }
+  .keystone__mark[data-class='other'] {
+    background: CanvasText;
+  }
+}
+
+/* DI3c: a surface in the answer. The box for its kind is reserved the moment the kind is known, so the bar grows
+   once and nothing moves when data arrives. No shadow (a surface is not a raised layer); tokens only. */
+.keystone__surface {
+  min-width: 0;
+  container-type: inline-size;
+}
+.keystone__surface[data-box='compact'] {
+  min-height: 120px;
+}
+.keystone__surface[data-box='regular'] {
+  min-height: 200px;
+}
+.keystone__surface[data-box='tall'] {
+  min-height: 280px;
+}
+.keystone__surface .sf {
+  margin: 0;
+}
+.keystone__card-rows {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.keystone__card-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 10px;
+}
+.keystone__card-facts {
+  display: grid;
+  min-width: 0;
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+  overflow-wrap: anywhere;
+}
+.keystone__card-row[data-armed] .keystone__card-facts {
+  color: var(--ink-2);
+}
+@container (max-width: 360px) {
+  .keystone__card-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

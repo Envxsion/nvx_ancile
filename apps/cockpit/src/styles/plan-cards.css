@@ -1,0 +1,203 @@
+/*
+ * Plan cards (Settings, Models, Accounts and plans, Plans). Tokens only. A hairline and a surface tint
+ * separate the cards; no shadow. Signal violet stays on the primary button and focus: the state words
+ * use the status colours, never violet. A figure waiting for the maker's next report goes grey.
+ */
+.plan-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.plan-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.plan-card__head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.plan-card__glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+}
+.plan-card__words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.plan-card__title {
+  font-size: var(--t-h3);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.plan-card__maker {
+  font-weight: 400;
+  font-size: var(--t-small);
+}
+.plan-card__line {
+  margin-top: 2px;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.plan-card__line[data-grey] {
+  color: var(--fg-3);
+}
+.plan-card__state {
+  flex: none;
+  max-width: 40%;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+  font-size: var(--t-small);
+  white-space: normal;
+  text-align: center;
+}
+.plan-card__state[data-state='connected'] {
+  color: var(--ok);
+}
+.plan-card__state[data-state='approaching'],
+.plan-card__state[data-state='unclear'],
+.plan-card__state[data-state='signed_out'] {
+  color: var(--warn);
+}
+.plan-card__state[data-state='exhausted'],
+.plan-card__state[data-state='not_allowed'] {
+  color: var(--fail);
+}
+.plan-card__terms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.plan-card__ask {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+  color: var(--fg-2);
+}
+.plan-card__terms[data-verdict='unclear_off'] .plan-card__ask,
+.plan-card__terms[data-verdict='unclear'] .plan-card__ask {
+  color: var(--warn);
+}
+.plan-card__ask svg {
+  flex: none;
+  margin-top: 3px;
+}
+.plan-card__ask > span,
+.plan-card__cond {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plan-card__cond {
+  color: var(--fg-2);
+  font-size: var(--t-small);
+}
+.plan-card__quote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--hair-2);
+  color: var(--fg-2);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.plan-card__quote cite {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+}
+.plan-card__quote cite a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.plan-card__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plan-card__meta {
+  min-width: 0;
+  color: var(--fg-3);
+  font-size: var(--t-meta);
+  overflow-wrap: anywhere;
+}
+.plan-card__action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--t-small);
+}
+.plan-card__action:empty {
+  display: none;
+}
+.plan-card__action .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)),
+.plan-card__confirm .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.plan-card__details {
+  font-size: var(--t-small);
+  color: var(--fg-3);
+}
+.plan-card__details summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 4px;
+  cursor: pointer;
+  width: max-content;
+}
+.plan-card__said {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+  min-width: 0;
+}
+.plan-card__said > p,
+.plan-card__said li {
+  overflow-wrap: anywhere;
+}
+.plan-card__verdict {
+  color: var(--fg-2);
+}
+.plan-card__limits {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+:root[data-targets='large'] .plan-card__details summary,
+:root[data-targets='large'] .plan-card__quote cite a {
+  min-height: 44px;
+  min-width: 44px;
+}

@@ -1,0 +1,107 @@
+/* ==========================================================================
+   Popovers and hover cards: the raised layer (UO1b)
+
+   The menus' face (studies kit.css .menu) on layer 4: a raised face cut at
+   --cut-s, a lit rim and a hairline, the shadow on the frame Radix places
+   round it. A hover card is the same face; it opens on rest, not on press.
+   Tokens only. Top-level rules only.
+
+   The clip keeps the two cut corners and leaves a band of --reach outside
+   each straight edge, so the arrow (drawn outside the box) is never cut
+   off; the arrow keeps clear of the corners (arrowPadding in popover.tsx).
+   A screen sets its own width and padding: the family's are the defaults.
+   Motion: arrive from the trigger's side, withdraw; still under Reduced
+   motion.
+   ========================================================================== */
+
+.ap-pop {
+  --cut: var(--cut-s);
+  --reach: 8px;
+  z-index: 80;
+  box-sizing: border-box;
+  max-width: min(360px, calc(100vw - 16px));
+  /* No overflow of its own: the arrow is drawn outside the box and a scroller would cut it. A long body scrolls
+     in a part of the screen's own. */
+  overflow-wrap: anywhere;
+  padding: 12px 14px;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  clip-path: polygon(
+    0 var(--cut),
+    var(--cut) 0,
+    var(--cut) calc(var(--reach) * -1),
+    calc(100% + var(--reach)) calc(var(--reach) * -1),
+    calc(100% + var(--reach)) calc(100% - var(--cut)),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    calc(100% - var(--cut)) calc(100% + var(--reach)),
+    calc(var(--reach) * -1) calc(100% + var(--reach)),
+    calc(var(--reach) * -1) var(--cut)
+  );
+  transform-origin: var(
+    --radix-popover-content-transform-origin,
+    var(--radix-hover-card-content-transform-origin, center)
+  );
+  animation: ap-rise var(--d-micro) var(--ease-out);
+}
+.ap-pop:focus {
+  outline: none;
+}
+.ap-pop:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-pop[data-state='closed'] {
+  animation: ap-fade-out 100ms var(--ease-out) forwards;
+}
+[data-radix-popper-content-wrapper]:has(> .ap-pop) {
+  filter: var(--drop-4);
+}
+/* Every raised layer Radix places (menus, popovers, hover cards, tooltips): Radix measures and places its frame in
+   the window's pixels, but the body is zoomed (prefs.css, --ui-zoom), so a frame inside it landed at zoom times
+   where it should (off the window at the largest text, short of the edge gap at the smallest). The frame cancels
+   the zoom and the layer inside takes it back, so the layer is drawn at the interface's zoom where Radix put it. */
+[data-radix-popper-content-wrapper] {
+  zoom: calc(1 / var(--ui-zoom, 1));
+}
+[data-radix-popper-content-wrapper] > * {
+  zoom: var(--ui-zoom, 1);
+}
+/* A popover with no arrow scrolls inside the room Radix measures for it (an arrow is drawn outside the box, so
+   a popover that points keeps no scroller and holds a few words). The measure is in the window's pixels and the
+   body is zoomed, hence the division. */
+.ap-pop:not(:has(.ap-pop__arrow)) {
+  max-height: calc(
+    var(--radix-popover-content-available-height, var(--radix-hover-card-content-available-height, 80vh)) /
+    var(--ui-zoom, 1)
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Radix places the arrow in the window's pixels too: undo the layer's zoom for its frame. */
+.ap-pop > span:has(> .ap-pop__arrow) {
+  zoom: calc(1 / var(--ui-zoom, 1));
+}
+/* The arrow: the face's colour at the edge it leaves from */
+.ap-pop__arrow {
+  display: block;
+  fill: var(--surface-2);
+}
+.ap-pop[data-side='bottom'] .ap-pop__arrow {
+  fill: var(--raise);
+}
+
+/* ---- Fidelity, motion, contrast ------------------------------------------- */
+:root[data-fid='performance'] [data-radix-popper-content-wrapper]:has(> .ap-pop) {
+  filter: var(--drop-contact-3);
+}
+:root[data-motion='reduced'] .ap-pop,
+:root[data-motion='still'] .ap-pop {
+  animation: none;
+}
+@media (forced-colors: active) {
+  .ap-pop__arrow {
+    fill: CanvasText;
+  }
+}

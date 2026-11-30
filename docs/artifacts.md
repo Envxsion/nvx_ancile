@@ -1,0 +1,57 @@
+# Artifacts
+
+An artifact is something an answer made for you to view or reuse on its own: a web page, an SVG image, a React component, a Mermaid diagram, a Markdown document, or a program. In the thread it reads as one card; it opens in a window (docked beside the conversation unless you put it elsewhere) with its preview, its code, every version the thread made of it, copy and download.
+
+## Windows
+
+An artifact opens in a real window in the main area (`artifacts/ArtifactWindows.tsx`, rendered inside `<main>` so a window never reaches over the title bar, the sidebar or the status bar). Several can be open at once.
+
+- **Modes.** Docked at the left, right or bottom (the conversation gives up that room; one window to an edge, a newer one floats the older), floating anywhere, a tab in the main area (a strip with Conversation first; the conversation stays mounted underneath), maximised, or put away as a chip in a tray at the bottom left. A window opens docked at the right, 46% of the width (380 to 780 px), as the old panel did.
+- **By hand.** Drag by the head (a docked window pulls out and floats); size from any edge or corner of a floating window or the inner edge of a dock; hold a window at the left, right or bottom edge and an outline offers a dock, at the top it offers the whole room. Double-click the head to maximise. A press anywhere in a window brings it to the front.
+- **By key.** Tab to the tile at the head's left (it is the grip): the arrow keys move a floating window 16 px (Shift: 64), Alt with the arrows sizes it from the bottom right. A dock's inner edge is a separator you can focus: the arrow keys along its axis size it. Esc gives the focus back to what opened the window and leaves the window where it is (the close button closes it). A live region says what a key did.
+- **Place menu** (the head's layout button): Dock left, Dock right, Dock at the bottom, Float over the conversation, Open as a tab in the main area, Pop out to a new window, Copy the code, Download. Below 440 px of window width copy and download leave the head for this menu.
+- **Pop out.** The artifact is left in localStorage under a one-off name and `/artifact/popout?h=<name>` opens in a browser window of its own (desktop: an operating system window), drawn bare: the preview, code, versions, network switch and offers. Handoffs older than a day are swept; a name that is gone says "This artifact is not here any more" and how to get another. The sandbox is the same frame with the same flags.
+- **Placement is remembered per kind** (web page, image, component, diagram, document, code) as a mode and fractions of the room, under `nvx.ancile.artifact-windows`. What is read back is validated: an unknown mode, a dock outside 15 to 90%, a rectangle off the room or too small to be a window is dropped and that kind opens docked right.
+- **Edge cases.** A floating window is clamped into the room each time it is drawn (never under 320 by 240, never larger than the room) and its saved rectangle is never rewritten by drawing, so it comes back with the room. A room under 640 px wide cannot dock a window and leave the conversation 360 px; under 480 by 360 it cannot float one: the window fills the room. A held window puts a clear layer over every preview (`html[data-art-hold]`) so a frame cannot take the pointer, and pointer capture keeps the hold going over one. Moves and sizes are measured in the room's own pixels, so the interface zoom does not skew them. Touch holds the head with a 9 px slop; edges are 14 px wide with a finger. Under reduced motion a window arrives without the fade. **Bring back artifact windows** in Ctrl+K (and Reset layout) takes every window out of the tray and the maximise and gives each its default size.
+
+## How an answer makes one
+
+Two forms are recognised, in Claude Code and gateway answers alike (`parseArtifacts` in `packages/contracts/src/artifacts.ts`, shared by Core and the Cockpit):
+
+````
+```html artifact id="pricing" title="Pricing table"
+<table>…</table>
+```
+````
+
+```
+<antArtifact identifier="pricing" type="text/html" title="Pricing table">…</antArtifact>
+```
+
+Languages map to types: `html` → web page, `svg` → image, `jsx`/`tsx` → React, `mermaid` → diagram, `md` → document, anything else → code. `type="…"` overrides. The key is the id, else the title's slug: the same key in a later or regenerated answer is the next version. Gateway models are told the fenced form in `prompts/system/base.md`. Two near misses are taken too: `artifact id=… title=…` on its own line right after a ```html (or any language) fence, and a finished bare ```html block that is a whole HTML document (its first line `<!doctype html>` or `<html>`, ending `</html>`), titled from its `<title>`. A fragment, an unfinished document or a document inside another fence stays an ordinary code block.
+
+## A live canvas card
+
+A model may also draw an html page as a card in the answer instead of a fenced block: `surface_emit` with kind `canvas {title, html, height?, note?}` (the third tier of card: a pre-made kind, then compose, then a canvas for a picture that should move, turn or be explored). It runs in this same sandbox, in the usual surface frame, and nothing about the sandbox is different: opaque origin, scripts only, the network off, and no switch for the network on a canvas. Core checks the page before the card is kept and refuses what would leave it blank (a script, style sheet, image or font loaded by address, `fetch`, a WebSocket or a worker, a password field) with one sentence that says what to write instead. The card has an icon, Open larger, that opens the same page in the panel (its code, copy, download, full size), and its frame starts when the card comes near the screen. Settings > Answers > Live canvas in answers turns it off; it is not offered under Pre-made only. A fenced html block still works and still reads as an artifact card.
+
+**The house style.** A page of html (a canvas card, an artifact) that did not style itself looks like NVX Ancile: a stylesheet of weightless `:where()` rules (`apps/cockpit/src/artifacts/houseStyle.ts`) for headings, text, buttons, inputs, range sliders, tables, canvas and svg sizing, focus rings and scrollbars, over a palette of `--a-*` custom properties read from the Aperture tokens of the world it is shown in (ground, surface, raise, well, ink, ink-2, ink-3, hair, hair-2, signal, signal-fill, on-signal, gold, ok, fail, warn, info, s1 to s4, radius, font, mono). A page's own selector always wins; it may read the same names for its own colours, and a canvas reads one with `getComputedStyle(document.documentElement).getPropertyValue("--a-ink")`. A flip of Day and Night, a look change or high contrast posts the new palette to the open frame, so a running page follows without reloading and keeps its state (the one message the Cockpit sends in; see Security).
+
+## Security
+
+These conditions are fixed; none may be relaxed without a security review.
+
+- **Opaque origin.** HTML, SVG, React and Mermaid run in `<iframe sandbox="allow-scripts">` on the frame host (`/frame.html`, an empty page). Never `allow-same-origin`, `allow-top-navigation`, `allow-popups` or `allow-forms`. The content is never served from Core: the Cockpit posts it to the frame host once, when that frame (origin `null`) says it is ready, and the host writes it into itself. It is not `srcdoc` because a `srcdoc` frame inherits the Cockpit's own policy, whose `script-src` allows no inline script (docs/desktop.md, Content Security Policy). The host does nothing unless it is a sandboxed frame, and Core sends it with `Content-Security-Policy: sandbox allow-scripts`, so even opened on its own its origin is opaque. `referrerpolicy="no-referrer"`, and an `allow` list that denies camera, microphone, clipboard and other powerful features.
+- **Network off.** The document's first `<head>` element is a CSP: `default-src 'none'`, `connect-src 'none'`, `img-src data: blob:`, `frame-src 'none'`, `worker-src 'none'`, `form-action 'none'`, `base-uri 'none'`, inline scripts only. Libraries are inlined (React 18's UMD build, Mermaid's single-file build), never fetched. CSPs only add up, so nothing the artifact writes can loosen it.
+- **Allow network, explicitly.** A switch in the panel, behind a one-line risk statement ("It could send what it shows to any https site. Your files and NVX Ancile stay out of reach."). It is recorded per artifact (`core.artifact_settings`, thread and key, with the time) and only adds `https:`: plain `http:`, so `http://127.0.0.1` and Core, stays unreachable.
+- **No navigation.** The Cockpit's page allows frames to load the frame host's exact URL and nothing else (`frame-src http://<host>/frame.html`, the header Core and the dev server add; the page's own `<meta>` says `frame-src 'self'`), so no frame can be navigated anywhere else, including an artifact navigating itself (a way out that CSP inside the frame cannot stop). An artifact that navigates itself back to the frame host gets an empty page: the Cockpit fills each frame once. The bootstrap also cancels link clicks and form submits.
+- **The frame host's policy is the ceiling.** `/frame.html` carries `FRAME_HOST_CSP`, the widest any document written into it may need (eval for React, WebAssembly and a Blob worker for Python, `https:` for an artifact allowed online). Each document's own policy comes first in its `<head>` and is narrower; policies only add up.
+- **A narrow channel back.** The frame may post only `size`, `copy`, `download` and `error` (`ArtifactFrameMessage`), accepted only from that frame's window, with origin `null`, with its nonce, and only when the schema matches. Copy and download are never done for the artifact: they become offers the person accepts with a click.
+- **One message in.** The Cockpit may post one kind of message to a frame: the palette (`kind: 'theme'`, the frame's nonce, a colour scheme and `--a-*` values). The frame's bootstrap takes it only from its parent window, only with its own nonce, only for names that match `--a-[a-z0-9-]` and values with no `<`, `>`, `{`, `}` or `;`, and sets custom properties on its root: it adds no script, no markup and no address, and cannot loosen the policy.
+- **JSX is compiled outside, run inside.** Sucrase rewrites JSX/TSX to JavaScript in the Cockpit (it never runs the code); the result runs only in the sandbox.
+- **Residual risk: WebRTC.** Chromium does not apply CSP to WebRTC. The bootstrap removes `RTCPeerConnection` and its relatives before the artifact's code runs; a determined artifact could look for them elsewhere. It still cannot reach Core (WebRTC carries no HTTP) or read anything of the Cockpit.
+
+`tests/e2e/artifacts.spec.ts` proves it: a probe artifact tries fetch (http and https), XHR, a WebSocket, images, CSS images, prefetch, beacons, EventSource, scripts, nested frames, workers, forms, popups, top and self navigation, `localStorage`, cookies and the parent's DOM, against a local server standing in for Core. No request reaches it, with the network off or on, and nothing of the parent is readable; a control request from the page itself does reach it.
+
+## Bundle
+
+Lazy chunks, loaded only when such an artifact opens: Sucrase (about 200 KB), React 18 UMD (about 140 KB, inlined as text), Mermaid 11 single-file build (about 3 MB). Mermaid 12 was not used: its build bundles elkjs 0.9 (EPL-2.0), which the licence script does not allow.

@@ -1,0 +1,128 @@
+/* ==========================================================================
+   Toasts: the raised layer (UO1b)
+
+   Studies kit.css (.toast): a raised strip cut at --cut-s with a lit rim and
+   a hairline, the level's mark, a title and a line of detail, its actions
+   and a close button. An error carries a fail edge on its leading side, so
+   the level is never colour alone. Layer 4. Tokens only. Top-level rules.
+
+   The stack (.ap-toaster) sits in the corner Settings › Notifications
+   names; it takes no pointer, the toasts do. The shadow is a filter on the
+   stack, so it follows each toast's cut. A toast wraps its actions under
+   its words when the corner is narrow. Dragged sideways it follows the
+   pointer and fades; let go past 80 px and it leaves.
+   ========================================================================== */
+
+.ap-toaster {
+  position: fixed;
+  right: 16px;
+  bottom: 42px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  box-sizing: border-box;
+  /* The body is zoomed (--ui-zoom), and 100vw inside it is zoomed too: divide, so the stack fits at any zoom. */
+  width: min(380px, calc((100vw - 32px) / var(--ui-zoom, 1)));
+  max-height: calc((100dvh - 96px) / var(--ui-zoom, 1));
+  /* A tall stack scrolls inside itself; a toast swiped aside slides within the stack, never over the page. */
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: none;
+  filter: var(--drop-4);
+}
+.ap-toaster[data-position='top-right'] {
+  top: 52px;
+  bottom: auto;
+  flex-direction: column-reverse;
+}
+.ap-toaster[data-position='bottom-centre'] {
+  right: 50%;
+  translate: 50% 0;
+  align-items: center;
+}
+
+.ap-toast {
+  --cut: var(--cut-s);
+  position: relative;
+  pointer-events: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 10px 11px 12px;
+  touch-action: pan-y;
+}
+.ap-toast[data-swiping] {
+  cursor: grabbing;
+  user-select: none;
+}
+.ap-toast:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-toast[data-level='error'] {
+  box-shadow:
+    var(--rim),
+    inset 0 0 0 1px color-mix(in oklab, var(--fail) 45%, transparent),
+    inset 3px 0 0 var(--fail);
+}
+
+.ap-toast__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-3);
+}
+.ap-toast[data-level='success'] .ap-toast__icon {
+  color: var(--ok);
+}
+.ap-toast[data-level='warn'] .ap-toast__icon {
+  color: var(--warn);
+}
+.ap-toast[data-level='error'] .ap-toast__icon {
+  color: var(--fail);
+}
+.ap-toast__text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ap-toast__title {
+  margin: 0;
+  padding-top: 1px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ap-toast__body {
+  margin: 2px 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: 1.45;
+}
+.ap-toast__actions .ap-btn--link {
+  /* The cut corner would clip a hit area drawn outside the box, so on touch and with large targets a text action
+     is itself the target size. */
+  min-height: var(--hit, 24px);
+}
+.ap-toast__actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+:root[data-fid='performance'] .ap-toaster {
+  filter: var(--drop-contact-3);
+}

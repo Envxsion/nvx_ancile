@@ -1,0 +1,162 @@
+/* ==========================================================================
+   Maroon silk (Night): deep maroon-black with a warm sheen like low lamplight. The same drape as Ivory silk.
+
+   One of the six themes TT1 adds. It defines every semantic token
+   (tokens/semantic.css) for its own ground and light, so every screen and
+   extension reads it unchanged. The file is a lazy chunk: the Cockpit loads
+   it when the theme is chosen or the schedule needs it, and caches the text
+   so the next start paints it before the first frame (aperture/looks.ts).
+
+   The selector is [data-theme][data-look], two attributes, so the theme
+   beats the world block it sits on and still loses to a person's own
+   choices (accent, ground tint, contrast, motion), which load later.
+   Top-level rules only: no @layer, no nesting (test/tokenCss.ts).
+   ========================================================================== */
+
+[data-theme='dark'][data-look='maroon-silk'] {
+  color-scheme: dark;
+  --ground: #12070a;
+  --ground-rgb: 18 7 10;
+  --ground-a: #2c0f17;
+  --ground-b: #0a0305;
+  --surface: #170a0e;
+  --surface-a: #210e15;
+  --surface-2: #26111b;
+  --raise: #2a131d;
+  --well: #0d0507;
+  --side: #070203;
+  --ink: #f6ece8;
+  --ink-rgb: 246 236 232;
+  --ink-2: #d8c5c0;
+  --ink-3: #b09794;
+  --hair: rgb(255 225 215 / 0.09);
+  --hair-2: rgb(255 225 215 / 0.18);
+  --light-rgb: 242 160 80;
+  --shade-rgb: 0 0 0;
+  --glow-1-rgb: 242 168 70;
+  --glow-2-rgb: 230 70 140;
+  --lx: -0.35;
+  --ly: -0.94;
+  --sun-warmth: 0.35;
+  --signal: #b29bff;
+  --signal-rgb: 178 155 255;
+  --signal-fill: #8a6cf5;
+  --gold: #e6c06a;
+  --gold-rgb: 230 192 106;
+  --glint: #f8e0a0;
+  --glint-1: #f3d37a;
+  --glint-2: #f08a2c;
+  --saffron: #ff9c4a;
+  --ok: #5fd6a6;
+  --ok-rgb: 95 214 166;
+  --fail: #ff7468;
+  --fail-rgb: 255 116 104;
+  --warn: #f5a63a;
+  --warn-rgb: 245 166 58;
+  --info: #86aef0;
+  --info-rgb: 134 174 240;
+  --code-ground: #140709;
+  --dot: #f8eeea;
+  --s-coral: #ef6f52;
+  --s-amber: #eca93a;
+  --s-jade: #3fcf8e;
+  --s-cyan: #4fd6ea;
+  --s-azure: #5a8cf0;
+  --s-violet: #9a7bf5;
+  --s-magenta: #e56ec4;
+  --s-chalk: #dfe4ec;
+  --ramp-ink: 100%;
+  --c-kw: #ff9cc2;
+  --c-str: #a8e0b0;
+  --c-num: #f8d07a;
+  --c-fn: #9fc0ff;
+  --c-com: #a08589;
+  --c-ty: #f2b46a;
+  --hi: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --hi-2: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  --vault: inset 0 1px 2px rgb(0 0 0 / 0.5), inset 0 0 0 1px var(--hair);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%);
+  --glass: rgb(38 17 27 / 0.56);
+  --glass-thick: rgb(38 17 27 / 0.7);
+  --glass-sheen: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.07),
+    rgb(255 255 255 / 0.015) 28%,
+    transparent 60%
+  );
+  --glass-scrim: rgb(7 2 3 / 0.36);
+  --scrim: rgb(7 2 3 / 0.62);
+  --glow: 1;
+  --grain-opacity: 0.05;
+  --gilt: #e8c98a;
+  --gilt-rgb: 232 201 138;
+  --gilt-hi: #f3e2b8;
+  --gilt-lo: #8a6a33;
+  --gilt-hair: linear-gradient(
+    135deg,
+    rgb(243 226 184 / 0.55),
+    rgb(185 143 78 / 0.25) 40%,
+    rgb(243 226 184 / 0.08) 60%,
+    rgb(201 163 98 / 0.4)
+  );
+  --gilt-sheen: linear-gradient(
+    100deg,
+    #b98f4e 0%,
+    #e8ce96 22%,
+    #f3e2b8 32%,
+    #c9a362 48%,
+    #8a6a33 70%,
+    #d2ac6c 100%
+  );
+  --gilt-glow: 0 0 0 1px rgb(232 201 138 / 0.22), 0 8px 24px -12px rgb(232 201 138 / 0.35);
+  --gilt-wash: rgb(var(--gilt-rgb) / 0.12);
+  --gilt-line: rgb(var(--gilt-rgb) / 0.6);
+  --gilt-1: #f3e2b8;
+  --gilt-shine-rgb: 243 226 184;
+  --gilt-2: #e8c98a;
+  --gilt-3: #c9a362;
+  --gilt-4: #8a6a33;
+  --gilt-fill: linear-gradient(100deg, #f3e2b8 0%, #e8ce96 35%, #d9b871 70%, #e8ce96 100%);
+  --on-gilt: #1a1306;
+  --gilt-frame: linear-gradient(
+    135deg,
+    rgb(243 226 184 / 0.75),
+    rgb(185 143 78 / 0.35) 42%,
+    rgb(243 226 184 / 0.18) 62%,
+    rgb(201 163 98 / 0.65)
+  );
+  --gilt-glow-strong: 0 0 0 1px rgb(232 201 138 / 0.32), 0 14px 34px -16px rgb(232 201 138 / 0.5);
+
+  /* Depth */
+  --rim-alpha: 0.22;
+}
+
+/* Quirks of this theme, on the root so every screen reads them. Reduced motion (prefs.css) loads later and wins. */
+:root[data-look='maroon-silk'] {
+  --d-micro: 170ms;
+  --d-short: 250ms;
+  --d-medium: 360ms;
+  --d-view: 480ms;
+  --ease-out: cubic-bezier(0.22, 0.7, 0.28, 1);
+  --press: 0.98;
+  --press-soft: 0.99;
+  --sheen: radial-gradient(
+    90% 120% at calc(50% + var(--lx) * 60%) 0%,
+    rgb(var(--light-rgb) / 0.09),
+    transparent 70%
+  );
+}
+
+/* Touch. Decorations on a face are dropped in Performance, where a texture is not drawn. */
+:root[data-look='maroon-silk']:not([data-fid='performance']) .slab__face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 90% at calc(50% + var(--lx) * 55%) calc(14% + var(--ly) * 12%),
+    rgb(var(--light-rgb) / 0.08),
+    transparent 64%
+  );
+}

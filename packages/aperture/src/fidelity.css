@@ -1,0 +1,111 @@
+/* ==========================================================================
+   Fidelity
+
+   data-fid on <html>: performance | balanced (default) | beautiful.
+   FG1 picks it from the hardware; until then it is balanced. Top-level
+   rules only.
+
+   performance  no blur, no texture, no cast shadow, nothing moves; a
+                contact shadow and a hairline only
+   balanced     static textures, blur on bars only, nothing drifts
+   beautiful    everything in the studies: frosted "air" tiles, and drift
+                on live tiles
+
+   Never animate a filter: drift moves a blurred layer by transform only
+   (the registered --drift length feeds the cast's translate). At most six
+   surfaces carry a backdrop-filter on one screen (a gallery rule).
+   ========================================================================== */
+
+/* ---- Beautiful ---------------------------------------------------------- */
+
+:root[data-fid='beautiful'] .slab[data-mat='air'] .slab__edge {
+  -webkit-backdrop-filter: blur(16px) saturate(1.45);
+  backdrop-filter: blur(16px) saturate(1.45);
+}
+:root[data-fid='beautiful'] .slab[data-mat='air'] .slab__face {
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--surface-a) 64%, transparent),
+    color-mix(in oklab, var(--surface) 52%, transparent) 80%
+  );
+}
+:root[data-fid='beautiful'][data-theme='dark'] .slab[data-mat='air'] .slab__face {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--surface-a) 66%, transparent),
+    color-mix(in oklab, var(--surface) 58%, transparent)
+  );
+}
+:root[data-fid='beautiful'] .slab[data-mat='air'] .slab__side {
+  display: none;
+}
+:root[data-fid='beautiful'] .slab[data-mat='air'] .slab__cast {
+  opacity: 0.55;
+}
+
+/* Live: by Day the cast drifts, by Night the rim breathes */
+:root[data-fid='beautiful'][data-theme='light'] .slab[data-live] .slab__cast {
+  animation: slab-drift 7s ease-in-out infinite;
+}
+:root[data-fid='beautiful'][data-theme='dark'] .slab[data-live] .slab__edge {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--light-rgb) / 0.7),
+    rgb(var(--light-rgb) / 0.22) 40%,
+    rgb(var(--light-rgb) / 0.16)
+  );
+  animation: slab-breathe 3.6s ease-in-out infinite;
+}
+:root[data-fid='beautiful'][data-theme='dark'] .slab[data-live] .slab__cast {
+  background: rgb(var(--light-rgb) / 0.2);
+  transform: none;
+  filter: blur(26px);
+}
+@keyframes slab-drift {
+  0%,
+  100% {
+    --drift: 0px;
+  }
+  50% {
+    --drift: 6px;
+  }
+}
+@keyframes slab-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ---- Balanced: static. Nothing drifts or breathes. ---------------------- */
+
+:root[data-fid='balanced'] .slab[data-live] .slab__cast,
+:root[data-fid='balanced'] .slab[data-live] .slab__edge {
+  animation: none;
+}
+
+/* ---- Performance: contact shadow and hairline only ---------------------- */
+
+:root[data-fid='performance'] .slab__cast,
+:root[data-fid='performance'] .slab__side {
+  display: none;
+}
+:root[data-fid='performance'] .slab__edge {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+}
+:root[data-fid='performance'] .slab__face {
+  background: var(--surface);
+  box-shadow: none;
+}
+:root[data-fid='performance'] .slab[data-live] .slab__cast,
+:root[data-fid='performance'] .slab[data-live] .slab__edge {
+  animation: none;
+}
+:root[data-fid='performance'] .tex {
+  display: none;
+}

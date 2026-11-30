@@ -1,0 +1,153 @@
+/* FP1: the one file picker and drop zone (ui/filepick). Tokens only. */
+.filepick {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  min-width: 0;
+}
+.filepick:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+.filepick[data-covered] > :not(.filepick__veil) {
+  /* The zone replaces what is under it while a drag is over this picker. */
+  visibility: hidden;
+}
+.filepick[data-off] {
+  opacity: 0.7;
+}
+.filepick__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.filepick__row .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  max-width: 100%;
+}
+.filepick__limits,
+.filepick__private {
+  margin: 0;
+  max-width: 60ch;
+  font-size: var(--t-small);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.filepick__uploads {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.filepick__uploads li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 140px);
+  align-items: center;
+  gap: 10px;
+  font-size: var(--t-small);
+}
+.filepick__upname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filepick__uploads li[data-state='failed'] .filepick__upname {
+  color: var(--fg-3);
+}
+.filepick__bar {
+  display: block;
+  height: 4px;
+  border-radius: var(--r-3xs);
+  background: var(--hair);
+  overflow: hidden;
+}
+.filepick__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--signal-ink);
+  transform-origin: left;
+  transition: transform var(--d-short) var(--ease);
+}
+.filepick__refused {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--lift-3);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.filepick__refused ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.filepick__refused li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+  font-size: var(--t-small);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.filepick__refused .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  justify-self: start;
+}
+
+/* The zone: only while a drag is over. Signal violet is the live state. */
+.filepick__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--signal-ink) 8%, rgb(var(--void-rgb) / 0.86));
+  box-shadow: inset 0 0 0 2px rgb(var(--signal-rgb) / 0.6);
+  color: var(--fg);
+  text-align: center;
+  pointer-events: none;
+  animation: pop var(--d-micro) var(--ease-spring);
+}
+.filepick__veil[data-fixed] {
+  position: fixed;
+  inset: 12px;
+  border-radius: var(--r-xl);
+}
+.filepick__veil[data-blocked] {
+  background: rgb(var(--void-rgb) / 0.86);
+  box-shadow: inset 0 0 0 1.5px var(--hair-2);
+  color: var(--fg-3);
+}
+.filepick__veil > svg {
+  color: var(--signal-ink);
+}
+.filepick__veil[data-blocked] > svg {
+  color: var(--fg-3);
+}
+.filepick__veil-words {
+  font-size: var(--t-h3);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  max-width: 36ch;
+}
+.filepick__veil-note {
+  font-size: var(--t-small);
+  color: var(--fg-3);
+}
+:root[data-motion='reduced'] .filepick__veil,
+:root[data-motion='reduced'] .filepick__bar > span {
+  animation: none;
+  transition: none;
+}

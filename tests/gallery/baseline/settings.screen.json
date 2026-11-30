@@ -1,0 +1,8 @@
+{
+ "entries": [
+  {"id":"settings.screen","state":"health","variant":"base","rule":"truncated","target":".svc__names > span.svc__role.mute","row":"UO1"},
+  {"id":"settings.screen","state":"serviceDark","variant":"base","rule":"truncated","target":".svc__names > span.svc__role.mute","row":"UO1"},
+  {"id":"settings.screen","state":"healthPower","variant":"base","rule":"truncated","target":".svc__names > span.svc__role.mute","row":"UO1"},
+  {"id":"settings.screen","state":"privacyPower","variant":"touch","rule":"tap","target":".setting__label > button.hint-btn [coarse]","row":"UO1","flaky":true}
+ ]
+}

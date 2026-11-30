@@ -1,0 +1,30 @@
+/* ---------------------------------------------------------------------------
+   Learning: terms that explain themselves (the start card is in calm.css).
+   Quiet by design: a dotted underline, a hairline card. Violet only on
+   focus.
+   ------------------------------------------------------------------------ */
+
+/* --- Terms ---------------------------------------------------------------- */
+
+.gloss-term {
+  position: relative;
+  overflow-wrap: anywhere;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  border-radius: var(--r-3xs);
+}
+.gloss-term:hover {
+  text-decoration-color: currentColor;
+}
+/* A word in a sentence keeps its line; the place to press grows to the target size round it. */
+.gloss-term::after {
+  content: '';
+  position: absolute;
+  inset: min(-4px, calc((100% - var(--hit, 24px)) / 2)) min(-2px, calc((100% - var(--hit, 24px)) / 2));
+}
+.term-pop {
+  max-width: 300px;
+}

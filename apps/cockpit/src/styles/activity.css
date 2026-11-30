@@ -1,0 +1,575 @@
+/* --- Activity panel (activity/ActivityPanel.tsx) ------------------------ */
+/* A side sheet like the notification centre. Signal violet marks live rows
+   only (the pulse); "Needs you" uses the attention ink; failures the fail
+   tone; finished rows go quiet. Tokens only. */
+
+.act .center__head {
+  align-items: flex-start;
+}
+.act__head {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.act__sub {
+  font-size: var(--t-small);
+}
+.act__body {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px 6px 10px;
+}
+.act__group + .act__group {
+  margin-top: 6px;
+}
+.act__group-title {
+  padding: 10px 10px 4px;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.act__list {
+  display: grid;
+  gap: 2px;
+}
+.act__icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-xs);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg-3);
+}
+.act__main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.act__item .act__side {
+  align-items: end;
+}
+.act__title {
+  overflow: hidden;
+  color: var(--fg);
+  font-size: var(--t-ui);
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.act__title--mono {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  font-weight: 500;
+}
+.act__detail,
+.act__where {
+  overflow: hidden;
+  font-size: var(--t-small);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.act__detail {
+  color: var(--fg-3);
+}
+.act__where {
+  color: var(--mute);
+}
+.act__side {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  padding-top: 1px;
+}
+.act__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg-2);
+  font-size: var(--t-micro);
+  font-weight: 560;
+  white-space: nowrap;
+}
+.act__state[data-attention] {
+  color: var(--signal-ink);
+  box-shadow: inset 0 0 0 1px rgb(var(--signal-rgb) / 0.35);
+}
+.act__state[data-state='waiting']:not([data-attention]) {
+  color: var(--warn);
+}
+.act__state[data-state='failed'] {
+  color: var(--fail);
+  background: rgb(var(--fail-rgb) / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(var(--fail-rgb) / 0.3);
+}
+.act__state[data-state='finished'],
+.act__state[data-state='stopped'] {
+  color: var(--mute);
+}
+.act__when {
+  color: var(--mute);
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.act__item[data-state='finished'] .act__title,
+.act__item[data-state='stopped'] .act__title {
+  color: var(--fg-3);
+}
+
+/* Live: a small breathing dot, the only violet here. */
+.act__pulse {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.act__pulse::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(var(--signal-rgb) / 0.5);
+  animation: act-breathe 1.8s var(--ease-inout) infinite;
+}
+@keyframes act-breathe {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+/* Reduced motion is the resolved setting (prefs.css), not the OS alone */
+:root[data-motion='reduced'] .act__pulse::after {
+  animation: none;
+  opacity: 0;
+}
+
+.act__bar {
+  position: relative;
+  display: block;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: var(--r-3xs);
+  background: var(--chalk-2);
+  overflow: hidden;
+}
+.act__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--r-3xs);
+  background: var(--fg-3);
+  transition: width var(--d-view) var(--ease);
+}
+.act__fill[data-paused] {
+  background: var(--mute-2);
+}
+
+.act__import {
+  display: grid;
+  gap: 4px;
+  margin: 8px 12px 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+.act__import-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Status bar. */
+.act-seg {
+  color: var(--fg-2);
+}
+
+/* Stop everything (RL1b): quiet until it is needed; it never uses signal violet, which is for live state. */
+.stop-seg {
+  flex: 0 0 auto;
+  justify-content: center;
+  color: var(--fg-2);
+}
+/* The status bar's narrow-window rule sets a minimum on every segment and is more specific, so the size sits under .statusbar too.
+   The segment is as tall as the bar (--seg-h), so the part you can press is the segment itself. */
+.statusbar .stop-seg {
+  min-width: var(--seg-h, 24px);
+}
+/* The square and the spoken label (aria-label and title) carry it; the words would only crowd the bar. The status bar is already
+   full at small widths, and a segment that grows past it spills. */
+.statusbar .stop-seg .stop-seg__label {
+  display: none;
+}
+.stop-seg[data-held='true'] {
+  color: var(--mute);
+}
+.stop-pop {
+  z-index: 60;
+  width: min(340px, calc(100vw - 32px));
+  max-height: min(420px, calc(100vh - 80px));
+  overflow-y: auto;
+  padding: 14px 16px;
+  font-size: var(--t-small);
+}
+.stop-pop__body {
+  display: grid;
+  gap: 10px;
+}
+.stop-pop__body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.stop-pop__title {
+  color: var(--fg);
+  font-weight: 600;
+}
+.stop-pop__list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.stop-pop__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.stop-pop__actions .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.stop-pop__link::after {
+  content: '';
+  position: absolute;
+  inset: -12px -6px;
+}
+.stop-pop__link {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.act-import-seg {
+  color: var(--mute);
+}
+
+/* --- Runs: the ledger list (activity/runs/RunsList.tsx, RL1c) ------------- */
+/* Tokens only. Rows are a fixed height so the list can be windowed. Violet marks the live pulse only. */
+.rl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  container-type: inline-size;
+}
+/* A failed read wraps inside a narrow panel instead of running past it. */
+.rl .error-state {
+  min-width: 0;
+  max-width: 100%;
+}
+.rl .error-state__text {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.rl .error-state__text > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.rl .error-state__actions {
+  flex-wrap: wrap;
+}
+.rl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rl-filters .ap-input {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 140px;
+}
+.rl-totals {
+  margin: 0;
+  min-height: 18px;
+  color: var(--fg-3);
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.rl-box {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  background: var(--wash);
+}
+.rl-list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rl-list > .rl-item {
+  position: absolute;
+  inset-inline: 0;
+}
+.rl-row {
+  height: 100%;
+}
+.rl-item .ap-row__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rl-row__side {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+.rl-row__cost {
+  min-height: 16px;
+  color: var(--fg-2);
+  font-size: var(--t-small);
+  white-space: nowrap;
+}
+.rl-row__cost[data-mark='plan'],
+.rl-row__cost[data-mark='local'],
+.rl-row__cost[data-mark='not recorded'] {
+  color: var(--mute);
+}
+.rl-mark {
+  margin-left: 4px;
+  color: var(--mute);
+  font-size: max(11px, var(--t-micro));
+}
+.rl .act__state,
+.rl-rec .act__state {
+  font-size: max(11px, var(--t-micro));
+}
+@media (pointer: coarse) {
+  .rl-filters .ap-input {
+    height: 40px;
+  }
+}
+.rl-item[data-state='finished'] .ap-row__title,
+.rl-item[data-state='stopped'] .ap-row__title {
+  color: var(--fg-3);
+}
+.rl-note {
+  margin: 0;
+  font-size: var(--t-small);
+}
+.rl-older {
+  display: grid;
+  gap: 6px;
+}
+.rl-days {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.rl-day {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 10px;
+  color: var(--fg-2);
+  font-size: var(--t-small);
+  box-shadow: inset 0 -1px 0 var(--hair);
+}
+.rl-day:last-child {
+  box-shadow: none;
+}
+.rl-day__date {
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+.rl-day__what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rl-day__n,
+.rl-day__cost {
+  color: var(--fg-3);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* A run's record header (RunRecord.tsx). */
+.rl-sheet__body {
+  flex: 1;
+  overflow: auto;
+  padding: 14px 16px 16px;
+}
+.rl-rec {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font-size: var(--t-small);
+}
+.rl-rec__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.rl-rec__kind {
+  color: var(--fg);
+  font-size: var(--t-ui);
+  font-weight: 600;
+}
+.rl-rec__when {
+  margin-left: auto;
+  font-size: var(--t-meta);
+}
+.rl-rec__why {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.rl-rec[data-tone='failed'] .rl-rec__why {
+  box-shadow: inset 0 0 0 1px rgb(var(--fail-rgb) / 0.3);
+}
+.rl-rec__facts {
+  display: grid;
+  grid-template-columns: minmax(84px, auto) minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+}
+.rl-rec__facts dt {
+  color: var(--mute);
+}
+.rl-rec__facts dd {
+  margin: 0;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+/* GH1g B19: the quiet way to clear a thread's outside-text mark. Hairlines and tints only. */
+.rl-clear {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: var(--r-md);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.rl-clear__label {
+  color: var(--fg-2);
+}
+.rl-clear__error {
+  margin: 0;
+  color: var(--fail);
+}
+.rl-clear__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rl-rec__effects {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rl-rec__effects li {
+  display: grid;
+  gap: 2px;
+}
+.rl-rec__act {
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.rl-rec__reason {
+  font-size: var(--t-meta);
+  overflow-wrap: anywhere;
+}
+.rl-rec__expired {
+  margin: 0;
+}
+.rl-rec__trace {
+  justify-self: start;
+}
+
+/* Narrow: the status and the cost share the first line, the title takes the second, the meta line is left to the
+   row's spoken label and to the record. Judged on the list's own width, not the window's. */
+@container (max-width: 460px) {
+  .rl-item .ap-row__meta,
+  .rl-row__side .act__when {
+    display: none;
+  }
+  /* The title takes a line of its own under the status, so a long one is not squeezed to a few letters. */
+  .rl-item .ap-row__main {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 2px;
+  }
+  .rl-item .ap-row__text {
+    flex: 1 1 100%;
+    order: 2;
+  }
+  .rl-day {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .rl-day__date {
+    grid-column: 1;
+  }
+  .rl-day__n {
+    display: none;
+  }
+  .rl-day__cost {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .rl-day__what {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Forced colours draw the ring as an outline: keep it inside the scrolling box that would clip it. */
+@media (forced-colors: active) {
+  .rl-row:focus-visible {
+    outline-offset: -2px;
+  }
+}

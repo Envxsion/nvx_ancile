@@ -1,0 +1,456 @@
+/* ==========================================================================
+   The Pro layer
+
+   Loads after prefs.css. Pro is never the base colour (DX3): on
+   <html data-edition="pro"> nothing about the ground, the ink, the edges or
+   the signal changes, so the Pro edition reads exactly as Free does and a
+   ground tint a person chose still holds. What Pro adds is gilt, drawn from
+   the family's two golds (tokens/world-*.css):
+
+     --gold    the body of the gilt: edges, rims, glows and marks
+     --glint   the light on it: the bright stops of a frame, a sheen
+     --glint-1, --glint-2   the mark's heart (mark.tsx draws it, not this file)
+
+   Gold is for edges and marks. It is never a text ink: Day gold is below
+   4.5:1 on the warm grounds, so words beside it stay in --ink. It is never a
+   status, an error, a link or a focus ring either (those stay --ok/--warn/
+   --fail and violet).
+
+   The kit, in both editions: a gilded 1 px frame, depth that answers a hand
+   on a Pro card, one sheen on a primary Pro action, the edition mark, and
+   the single moment Pro arrives.
+
+   Budget, as for all gilt: one gilded thing per cluster. A locked Pro card
+   in the free edition wears the quiet frame; the Pro screens wear it full.
+   ========================================================================== */
+
+/* ---- The kit's own tokens, from --gold and --glint ---------------------- */
+
+:root {
+  /* A frame stroke: bright where the light hits, body gold along the rest */
+  --pro-frame: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--glint) 80%, transparent),
+    color-mix(in oklab, var(--gold) 40%, transparent) 42%,
+    color-mix(in oklab, var(--glint) 18%, transparent) 62%,
+    color-mix(in oklab, var(--gold) 70%, transparent)
+  );
+  /* A hand on a Pro card: a hairline and a soft glow of body gold */
+  --pro-glow: 0 0 0 1px rgb(var(--gold-rgb) / 0.28), 0 10px 28px -14px rgb(var(--gold-rgb) / 0.42);
+  /* The pill's ground: glint along its length, a little gold in the middle */
+  --pro-fill: linear-gradient(
+    100deg,
+    var(--glint),
+    color-mix(in oklab, var(--glint) 72%, var(--gold)) 55%,
+    var(--glint)
+  );
+  /* Light passing over a primary Pro action */
+  --pro-shine: color-mix(in oklab, var(--glint) 45%, transparent);
+}
+
+/* ---- The gilt kit -------------------------------------------------------- */
+
+/* A gilded 1 px edge that follows any radius (a masked ::before, so it
+   never takes layout or the element's own border). --gilt-frame-o sets
+   its strength; the quiet frame is for locked cards in the free edition. */
+.gilt-frame {
+  position: relative;
+  isolation: isolate;
+}
+.gilt-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--pro-frame);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--gilt-frame-o, 0.9);
+  pointer-events: none;
+  transition: opacity var(--d-short) var(--ease-out);
+}
+.gilt-frame--quiet {
+  --gilt-frame-o: 0.42;
+}
+
+/* Depth that answers a hand: a Pro card lifts 2 px and its frame brightens
+   on hover; pressing a card that is a control settles it back. */
+.pro-card {
+  transition:
+    transform var(--d-short) var(--ease-out),
+    box-shadow var(--d-short) var(--ease-out);
+}
+.pro-card:hover {
+  --gilt-frame-o: 1;
+  transform: translateY(-2px);
+  box-shadow: var(--elev-2), var(--pro-glow);
+}
+:is(a, button).pro-card:active,
+.pro-card:has(> :is(a, button):active) {
+  transform: translateY(0) scale(0.995);
+  transition-duration: var(--d-instant);
+}
+
+/* One sheen across a primary Pro action when a hand or the keyboard
+   reaches it. The fill stays violet (the primary action's colour); the
+   sheen is light passing over it, and a hairline of gold at rest. */
+.gilt-action {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--gold-rgb) / 0.45),
+    var(--elev-1);
+}
+.gilt-action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 38%, var(--pro-shine) 50%, transparent 62%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.gilt-action:is(:hover, :focus-visible)::after {
+  animation: gilt-pass 900ms var(--ease-out) 1;
+}
+@keyframes gilt-pass {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+/* A pill that carries its text the right way round: dark ink on the glint
+   (--on-gilt holds 8:1 or more on every stop, in both worlds) */
+.gilt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 9px;
+  border-radius: var(--r-pill);
+  color: var(--on-gilt);
+  background: var(--pro-fill);
+  font-size: var(--t-micro);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+/* The status bar's edition mark: the words in ink, the seal in gold */
+.edition-mark {
+  color: var(--ink);
+}
+.edition-mark svg {
+  color: var(--gold);
+}
+
+/* ---- The moment Pro arrives -------------------------------------------- */
+
+/* A gilded line runs once round the window's edge, then fades: drawn by
+   ProAwaken in the Cockpit (an SVG rect with pathLength 1), never with
+   reduced motion. */
+.pro-awaken {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  pointer-events: none;
+  animation: pro-awaken-out 1900ms var(--ease) both;
+}
+.pro-awaken svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pro-awaken rect {
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  fill: none;
+  stroke: url(#pro-awaken-gilt);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: pro-awaken-draw 1300ms var(--ease-inout) 120ms both;
+}
+.pro-awaken stop {
+  stop-color: var(--gold);
+}
+.pro-awaken stop.hi {
+  stop-color: var(--glint);
+}
+.pro-awaken__glow {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 120px -40px rgb(var(--gold-rgb) / 0.55);
+}
+@keyframes pro-awaken-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pro-awaken-out {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion (the resolved data-motion, prefs.css): the card stays put
+   and the sheen and the arrival are not drawn. */
+:root[data-motion='reduced'] .pro-card,
+:root[data-motion='reduced'] .pro-card:hover,
+:root[data-motion='reduced'] .pro-card:active {
+  transform: none;
+}
+:root[data-motion='reduced'] .pro-awaken,
+:root[data-motion='reduced'] .gilt-action::after {
+  display: none;
+}
+
+/* ==========================================================================
+   Pro's touch of gold (PR2, PR4, SE3)
+
+   A permanent, quiet identity for the Pro edition, drawn only where the
+   Cockpit puts a pro-gilt-* class. It does that only in a Pro build, with
+   Pro on for this person, as the "Pro styling" setting allows
+   (data-pro-style on <html>: on, subtle, off). A Free build never gets a
+   class, so it draws none of this.
+
+     --pro-hair     a 1 px edge: the composer, the power bar, the guide,
+                    the model chip, a section that holds Pro options
+     --pro-ring     the gilt line inside the violet focus ring on a Pro
+                    surface, and the tour's highlight
+     --pro-mark     glyphs and marks: the notebook's mark, the Pro seal
+     --pro-progress the line under a long run (with --pro-progress-hi)
+     --pro-fill-flat, --on-pro-fill   a Pro section's button filled gold,
+                    and the dark ink on it
+
+   Each is the theme's own --gold, held at a strength that keeps 3:1 or
+   more on every surface of that theme (the Cockpit's proGilt test measures
+   all eight themes at both contrast dials). Dark ink on the fill keeps
+   4.5:1 or more.
+
+   The rules: gold is a hairline, a ring or a mark, never a large fill (the
+   one exception is a Pro section's button with Pro on). It is never a
+   status. Violet keeps focus, the primary action and live state: where the
+   two meet, violet is drawn and the gilt steps back or sits inside it.
+   ========================================================================== */
+
+:root {
+  /* How much of the gold an edge carries: enough for 3:1, not more. */
+  --pro-hair-a: 0.62;
+  --pro-hair: rgb(var(--gold-rgb) / var(--pro-hair-a));
+  --pro-ring: var(--gold);
+  --pro-mark: var(--gold);
+  --pro-progress: var(--gold);
+  --pro-progress-hi: var(--glint);
+  --pro-fill-flat: var(--glint);
+  --on-pro-fill: var(--on-gilt);
+}
+:root[data-theme='light'] {
+  --pro-hair-a: 0.92;
+}
+/* High contrast: the edge at full strength. */
+:root[data-contrast='high'] {
+  --pro-hair-a: 1;
+}
+
+/* An edge that follows any radius and takes no layout. Where the surface
+   draws its own violet focus treatment (the composer), the gilt steps back. */
+.pro-gilt-edge {
+  outline: 1px solid var(--pro-hair);
+  outline-offset: -1px;
+}
+.composer.pro-gilt-edge:focus-within {
+  outline-color: var(--focus-color);
+  outline-width: var(--focus-w);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+/* A chip's own hairline, in gilt */
+.pro-gilt-chip {
+  box-shadow: inset 0 0 0 1px var(--pro-hair);
+}
+/* The ring round the primary action: a hairline with air, so the violet
+   fill stays the action's colour. Focus draws violet over it. */
+.pro-gilt-send {
+  outline: 1px solid var(--pro-hair);
+  outline-offset: 2px;
+}
+.pro-gilt-send:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 3px;
+}
+
+/* Focus on a Pro surface: the violet ring as everywhere, with a gilt line
+   inside it, on the control's own edge. */
+.pro-gilt-ring :focus-visible,
+.pro-gilt-ring:focus-visible {
+  box-shadow: 0 0 0 1px var(--pro-ring);
+}
+
+/* Marks */
+.pro-gilt-mark {
+  color: var(--pro-mark);
+}
+
+/* A section that holds Pro options: a thin gilt outline on its button
+   while Pro is not on here, and the button filled gold once it is. */
+.pro-gilt-outline {
+  box-shadow: inset 0 0 0 1px var(--pro-hair);
+}
+.pro-gilt-fill {
+  background: var(--pro-fill-flat);
+  color: var(--on-pro-fill);
+  box-shadow: inset 0 0 0 1px var(--pro-hair);
+}
+.pro-gilt-fill :is(.icon, svg, span, b) {
+  color: var(--on-pro-fill);
+}
+
+/* The Pro badge where Pro styling is off: plain words, no gold. */
+.pro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 9px;
+  border-radius: var(--r-pill);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  font-size: max(11px, var(--t-micro));
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+/* A long run: a hairline under the live line, from 30 s in (the Cockpit
+   sets --pro-progress-after to what is left of the 30 s). Light moves
+   along it slowly; reduced motion keeps the line and drops the light. */
+.pro-gilt-progress {
+  display: block;
+  height: 1px;
+  margin-top: 4px;
+  background:
+    linear-gradient(90deg, transparent, var(--pro-progress-hi) 50%, transparent) 0 0 / 40% 100% no-repeat,
+    var(--pro-progress);
+  opacity: 0;
+  animation:
+    pro-progress-in 320ms var(--ease-out) var(--pro-progress-after, 30s) both,
+    pro-progress-run 2600ms linear var(--pro-progress-after, 30s) infinite;
+}
+@keyframes pro-progress-in {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pro-progress-run {
+  from {
+    background-position:
+      -40% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      140% 0,
+      0 0;
+  }
+}
+:root[data-motion='reduced'] .pro-gilt-progress {
+  background: var(--pro-progress);
+  animation: pro-progress-in 1ms linear var(--pro-progress-after, 30s) both;
+}
+
+/* Tour highlights wear gilt in Pro; the scrim around them is unchanged. */
+.tour__spot.pro-gilt-tour {
+  box-shadow:
+    0 0 0 9999px rgb(var(--void-rgb) / 0.55),
+    0 0 0 2px var(--pro-ring),
+    0 0 24px 4px rgb(var(--gold-rgb) / 0.25);
+}
+.tour__spot--ring.pro-gilt-tour {
+  box-shadow:
+    0 0 0 2px var(--pro-ring),
+    0 0 24px 4px rgb(var(--gold-rgb) / 0.25);
+}
+
+/* The status bar's licence badge: a gilt hairline round the seal and word. */
+.edition-mark.pro-gilt-badge {
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px var(--pro-hair);
+}
+
+/* Pro styling: Subtle keeps the marks and drops the kit's frames and
+   rings; Off draws no Pro gold at all. Only with Pro on: the Free
+   edition's locked cards keep their quiet frame. */
+:root[data-edition='pro']:is([data-pro-style='subtle'], [data-pro-style='off']) .gilt-frame::before {
+  display: none;
+}
+:root[data-edition='pro']:is([data-pro-style='subtle'], [data-pro-style='off']) .gilt-action {
+  box-shadow: var(--elev-1);
+}
+:root[data-edition='pro']:is([data-pro-style='subtle'], [data-pro-style='off']) .pro-card:hover {
+  box-shadow: var(--elev-2);
+}
+:root[data-edition='pro'][data-pro-style='off'] .gilt-action::after,
+:root[data-edition='pro'][data-pro-style='off'] .pro-awaken {
+  display: none;
+}
+:root[data-edition='pro'][data-pro-style='off'] .gilt-pill {
+  color: var(--fg);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+:root[data-edition='pro'][data-pro-style='off'] .edition-mark svg {
+  color: currentColor;
+}
+
+/* Forced colours: no gold, but every edge, ring and mark stays, in the
+   system's own colours. */
+@media (forced-colors: active) {
+  .pro-gilt-edge:not(:focus-visible),
+  .pro-gilt-send:not(:focus-visible) {
+    outline-color: CanvasText;
+  }
+  .pro-gilt-chip:not(:focus-visible),
+  .pro-gilt-outline:not(:focus-visible),
+  .edition-mark.pro-gilt-badge:not(:focus-visible) {
+    box-shadow: none;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .pro-gilt-ring :focus-visible,
+  .pro-gilt-ring:focus-visible {
+    box-shadow: none;
+  }
+  .pro-gilt-mark {
+    color: CanvasText;
+  }
+  .pro-gilt-fill:not(:focus-visible) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    box-shadow: none;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .pro-gilt-fill :is(.icon, svg, span, b) {
+    color: inherit;
+  }
+  .pro-gilt-progress {
+    forced-color-adjust: none;
+    background: CanvasText;
+    opacity: 1;
+  }
+  .tour__spot.pro-gilt-tour,
+  .tour__spot--ring.pro-gilt-tour {
+    outline: 2px solid Highlight;
+  }
+}

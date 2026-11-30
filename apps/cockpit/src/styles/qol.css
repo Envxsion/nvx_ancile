@@ -1,0 +1,437 @@
+/* ==========================================================================
+   Small things that save time (UX2): a note merged instead of overwritten
+   (NB3), the rail between your questions (TH1), and the notification
+   centre's chips (NT2). Tokens only; motion comes from the duration tokens,
+   so Reduced motion (prefs.css) shortens it with no rule of its own here.
+   ========================================================================== */
+
+/* ---- NB3: a note changed while you were writing ---------------------------- */
+
+.note-editor__state[data-state='failed'] {
+  color: var(--warn);
+}
+.note-editor__fail {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: rgb(var(--warn-rgb) / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.28);
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: var(--fg-2);
+}
+.note-merge {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  animation: note-merge-in var(--d-short) var(--ease-out) both;
+}
+@keyframes note-merge-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.note-merge__head {
+  display: grid;
+  gap: 4px;
+}
+.note-merge__head p,
+.note-merge__sum,
+.note-merge__fail {
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.5;
+}
+.note-merge__title {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 620;
+  color: var(--fg);
+}
+.note-merge__sum {
+  color: var(--fg-2);
+}
+.note-merge__hunk {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.note-merge__hunk legend {
+  padding: 0 4px;
+  font-size: var(--t-meta);
+  color: var(--mute);
+}
+.note-merge__opts {
+  display: grid;
+  gap: 6px;
+}
+.note-merge__opt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 2px 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  cursor: pointer;
+  transition:
+    background-color var(--d-micro) var(--ease-out),
+    box-shadow var(--d-micro) var(--ease-out);
+}
+.note-merge__opt:hover {
+  background: var(--chalk);
+}
+.note-merge__opt[data-picked] {
+  background: var(--chalk-2);
+  box-shadow: inset 0 0 0 1px var(--edge-2);
+}
+.note-merge__opt:focus-within {
+  box-shadow: var(--focus-ring-inset);
+}
+.note-merge__opt input {
+  margin: 2px 0 0;
+  accent-color: var(--signal);
+}
+.note-merge__tag {
+  font-size: var(--t-small);
+  font-weight: 560;
+  color: var(--fg);
+}
+.note-merge__text {
+  grid-column: 2;
+  max-height: 9em;
+  margin: 0;
+  overflow: auto;
+  font: inherit;
+  font-size: var(--t-small);
+  line-height: 1.5;
+  color: var(--fg-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.note-merge__result {
+  font-size: var(--t-small);
+}
+.note-merge__result summary {
+  cursor: pointer;
+  color: var(--fg-3);
+}
+.note-merge__result[open] summary {
+  margin-bottom: 6px;
+}
+.note-merge__fail {
+  color: var(--fg-2);
+}
+.note-merge__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (pointer: coarse) {
+  .note-merge__opt {
+    min-height: 44px;
+  }
+}
+:root[data-targets='large'] .note-merge__opt {
+  min-height: 44px;
+}
+
+/* ---- TH1: the rail between your questions ---------------------------------- */
+
+.thread {
+  position: relative;
+}
+.qrail {
+  position: absolute;
+  inset-block: 72px 168px;
+  inset-inline-end: 0;
+  z-index: 2;
+  display: flex;
+  width: 30px;
+  pointer-events: none;
+}
+.qrail__list {
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.qrail__list::-webkit-scrollbar {
+  display: none;
+}
+.qrail__item {
+  display: flex;
+  flex: 1 0 30px;
+  min-height: 30px;
+  max-height: 40px;
+}
+.qrail__tick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  width: 100%;
+  padding: 0 8px 0 0;
+  min-height: 30px;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity var(--d-short) var(--ease-out);
+}
+.qrail[data-long] .qrail__tick {
+  opacity: 0.55;
+}
+.qrail:hover .qrail__tick,
+.qrail:focus-within .qrail__tick,
+.qrail__tick:hover,
+.qrail__tick:focus-visible {
+  opacity: 1;
+}
+.qrail[data-long] .qrail__tick[data-current],
+.qrail:hover .qrail__tick[data-current] {
+  opacity: 1;
+}
+.qrail__tick:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+  border-radius: var(--r-sm);
+}
+.qrail__line {
+  display: block;
+  width: 8px;
+  height: 1px;
+  background: currentColor;
+  transition: width var(--d-short) var(--ease-out);
+}
+.qrail__tick[data-current] .qrail__line,
+.qrail__tick:hover .qrail__line,
+.qrail__tick:focus-visible .qrail__line {
+  width: 14px;
+  color: var(--fg);
+}
+.qrail__mark {
+  position: absolute;
+  inset-inline-start: 2px;
+  display: block;
+  width: 5px;
+  height: 5px;
+}
+.qrail__mark[data-mark='failed'] {
+  background: var(--fail);
+}
+.qrail__mark[data-mark='branch'] {
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--fg-3);
+}
+.qrail__mark[data-mark='bookmark'] {
+  background: var(--gilt);
+  transform: rotate(45deg);
+}
+.qrail__mark ~ .qrail__mark {
+  inset-inline-start: 9px;
+}
+@media (pointer: coarse) {
+  .qrail {
+    width: 44px;
+  }
+  .qrail__item {
+    flex-basis: 44px;
+    min-height: 44px;
+  }
+  .qrail__tick {
+    min-height: 44px;
+  }
+}
+:root[data-targets='large'] .qrail {
+  width: 48px;
+}
+:root[data-targets='large'] .qrail__item {
+  flex-basis: 48px;
+  min-height: 48px;
+}
+:root[data-targets='large'] .qrail__tick {
+  min-height: 48px;
+}
+
+/* ---- NT2: the notification centre's chips, rows and Do not disturb ---------- */
+
+.center__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--hair);
+}
+.center__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.center__chips .chip {
+  gap: 6px;
+}
+.center__count {
+  font-size: var(--t-meta);
+}
+.center__none {
+  margin: 0;
+  padding: 24px 16px;
+  font-size: var(--t-small);
+  text-align: center;
+}
+.center__item {
+  outline: none;
+  transition: background-color var(--d-micro) var(--ease-out);
+}
+.center__item[data-current] {
+  background: var(--chalk);
+}
+.center__item:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+.center__dnd-note {
+  font-size: var(--t-meta);
+  white-space: nowrap;
+}
+.center__dnd {
+  padding: 10px 16px 12px;
+  border-bottom: 1px solid var(--hair);
+  animation: note-merge-in var(--d-short) var(--ease-out) both;
+}
+.dnd {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.dnd__state {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--fg-3);
+}
+.dnd__state[data-active] {
+  color: var(--fg);
+}
+.dnd__row,
+.dnd__schedule,
+.dnd__hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dnd__hours label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-small);
+}
+
+@media (pointer: coarse) {
+  .center__chips .chip {
+    height: 32px;
+  }
+}
+
+/* ---- Hit areas and focus for the new controls (the gallery floors) ---------- */
+
+.note-editor__title:focus-visible,
+.note-editor__body:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+.note-editor__title {
+  min-height: 24px;
+}
+.note-editor:has(> .note-merge) {
+  scroll-padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.note-editor > .note-merge {
+  flex: none;
+  overflow: visible;
+}
+.center__head .ap-btn--icon,
+.center__bar .ap-btn--link,
+.center__none .ap-btn--link,
+.center__chips .chip,
+.note-editor__fail .ap-btn--link {
+  min-height: 24px;
+}
+.center__bar .ap-btn--link,
+.center__none .ap-btn--link,
+.note-editor__fail .ap-btn--link {
+  min-width: 24px;
+  padding-inline: 4px;
+}
+.dnd .ap-switch {
+  position: relative;
+}
+.dnd__hours .ap-input {
+  min-height: 24px;
+}
+.note-merge__result summary {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+}
+@media (pointer: coarse) {
+  .center__head .ap-btn--icon,
+  .center__chips .chip,
+  .note-editor__title,
+  .note-merge__result summary,
+  .dnd .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)),
+  .dnd__hours .ap-input {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+:root[data-targets='large'] .center__head .ap-btn--icon,
+:root[data-targets='large'] .center__chips .chip,
+:root[data-targets='large'] .note-editor__title,
+:root[data-targets='large'] .note-merge__result summary,
+:root[data-targets='large'] .dnd .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)),
+:root[data-targets='large'] .dnd__hours .ap-input {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Forced colours draw the ring as an outline: keep it inside the rail's scrolling list that would clip it. */
+@media (forced-colors: active) {
+  .qrail__tick:focus-visible {
+    outline-offset: -2px;
+  }
+}

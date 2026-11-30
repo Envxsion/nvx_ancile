@@ -1,0 +1,514 @@
+/* ---------------------------------------------------------------------------
+   Composer, refined: mention chips, uploads with live progress, a send key
+   that comes alive when there is something to send, menus with a heading.
+   Loaded after thread.css; tokens only.
+   ------------------------------------------------------------------------ */
+
+.composer {
+  /* One track that may shrink: the bar's chips give way instead of pushing Send out. */
+  grid-template-columns: minmax(0, 1fr);
+  transition:
+    box-shadow var(--d-short) var(--ease),
+    transform var(--d-short) var(--ease-spring);
+}
+.composer[data-dragging] {
+  transform: scale(1.006);
+}
+
+.composer__menu {
+  padding: 5px;
+  border-radius: var(--r-lg);
+  box-shadow: var(--elev-3);
+  transform-origin: bottom left;
+}
+.composer__menu-head {
+  padding: 6px 10px 4px;
+  font-size: var(--t-caption);
+}
+/* Menus are off: one line saying why / and @ do nothing, with the way back. */
+.composer__menu-off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 8px 8px 8px 12px;
+  color: var(--fg-2);
+  font-size: var(--t-small);
+}
+/* PX2: an option sits 5px in from the corner of a --r-lg frame, so its corner is that curve less 5px. */
+.composer__menu {
+  --frame-r: var(--r-lg);
+  --frame-gap: 5px;
+}
+.composer__menu [role='option'] {
+  border-radius: max(var(--r-3xs), calc(var(--frame-r) - var(--frame-gap)));
+  transition:
+    background var(--d-instant) var(--ease),
+    box-shadow var(--d-instant) var(--ease);
+}
+.composer__cmd {
+  min-width: 7.5em;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+}
+.composer__opt-hint,
+.composer__opt-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.composer__opt-hint {
+  font-size: var(--t-small);
+}
+
+.composer__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mention-chip {
+  --hue: var(--signal-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  height: 26px;
+  padding: 0 3px 0 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--hue) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 34%, transparent);
+  color: var(--fg);
+  font-size: var(--t-small);
+  animation: pop var(--d-micro) var(--ease-spring);
+}
+.mention-chip[data-kind='source'] {
+  --hue: var(--gilt);
+}
+.mention-chip > svg {
+  color: var(--hue);
+}
+.mention-chip__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.file-chip {
+  --p: 0;
+  position: relative;
+  overflow: hidden;
+  max-width: 300px;
+  animation: pop var(--d-micro) var(--ease-spring);
+}
+.file-chip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: calc(var(--p) * 100%);
+  background: var(--signal);
+  transition: width var(--d-short) var(--ease);
+}
+.file-chip[data-state='done']::after {
+  width: 100%;
+  background: var(--ok);
+}
+.file-chip[data-state='failed'] {
+  box-shadow: inset 0 0 0 1px rgb(var(--fail-rgb) / 0.5);
+}
+.file-chip[data-state='failed']::after {
+  display: none;
+}
+.file-chip__pro {
+  flex-basis: 100%;
+  list-style: none;
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  font-size: var(--t-caption);
+}
+.file-chip[data-state='waiting'] {
+  opacity: 0.72;
+}
+.file-chip__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.composer__attach[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* The chip shows the model picked for this one message. */
+.composer__model[data-overridden] {
+  border-radius: var(--r-pill);
+  box-shadow: inset 0 0 0 1px var(--edge-2);
+}
+
+.send {
+  transition:
+    transform var(--d-micro) var(--ease-spring),
+    background var(--d-short) var(--ease),
+    box-shadow var(--d-short) var(--ease);
+}
+.send[data-ready] {
+  box-shadow:
+    var(--hi),
+    0 6px 18px -8px rgb(var(--signal-rgb) / 0.8);
+}
+.send[data-ready]:active {
+  transform: scale(0.92);
+}
+
+/* A message held until the app is ready: the button stays live-coloured and breathes. */
+.send[data-busy]:disabled {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.send[data-busy] {
+  animation: send-wait 1.2s var(--ease) infinite alternate;
+}
+:root[data-motion='reduced'] .send[data-busy] {
+  animation: none;
+}
+@keyframes send-wait {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+.composer__hint {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Home's notebook picker, at the start of the bar. */
+.scope-pick {
+  --hue: var(--fg-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  color: var(--fg-3);
+  font-size: var(--t-small);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  transition:
+    background var(--d-micro) var(--ease),
+    color var(--d-micro) var(--ease);
+}
+.scope-pick:hover,
+.scope-pick[data-state='open'] {
+  background: var(--chalk);
+  color: var(--fg);
+}
+.scope-pick[data-set] {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 40%, transparent);
+  background: color-mix(in srgb, var(--hue) 10%, transparent);
+}
+.scope-pick__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--hue);
+}
+.scope-pick__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The bar never pushes Send out of the box: chips give way first, a step at
+   a time (thread/composerBar.ts sets data-bar): whole labels, short labels,
+   then the icon alone with its tooltip. A label is never cut mid-word. */
+.composer__bar > .send,
+.composer__bar > .send-wrap,
+.composer__bar > .composer__attach,
+.composer__bar > .ap-btn--icon {
+  flex: none;
+  /* 32 with a mouse, 44 on touch (--ctl-pri, aperture context.css): a key you press every message. */
+  --h: var(--ctl-pri, 32px);
+}
+/* The three tool keys say what they do. With room (data-words, thread/composerBar.ts) each has its word beside
+   its icon; without, a square key whose name is in its tooltip and for a screen reader. */
+.composer__bar > .composer__tool {
+  flex: none;
+  gap: 6px;
+  padding: 0 10px;
+}
+.composer__word {
+  display: none;
+}
+.composer[data-words] .composer__word {
+  display: inline;
+}
+.composer:not([data-words]) .composer__bar > .composer__tool {
+  min-width: max(var(--h), var(--ctl, 24px));
+  padding: 0;
+}
+/* Send is never smaller than the tool keys. */
+.send {
+  min-width: var(--ctl-pri, 32px);
+  min-height: var(--ctl-pri, 32px);
+}
+.composer__bar > .composer__model,
+.composer__bar > .effort-chip,
+.composer__bar > .scope-pick,
+.composer__bar > .cc-pick {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+}
+/* One height for everything on the bar: the tool keys' (32, and 44 on touch). */
+.composer__bar > :is(.scope-pick, .effort-chip, .composer__model, .cc-pick) {
+  height: auto;
+  min-height: var(--ctl-pri, 32px);
+  padding: 0 10px;
+}
+/* A chip is a control: a clear edge, and a chevron that says it opens. The edge is a step firmer than the
+   page's hairlines, so it does not read as text with a faint box round it. */
+.composer__bar > :is(.scope-pick, .effort-chip, .composer__model, .cc-pick) {
+  --chip-edge: color-mix(in srgb, var(--fg-3) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--chip-edge);
+}
+.composer__bar > :is(.scope-pick, .effort-chip, .composer__model, .cc-pick):is(:hover, [data-state='open']) {
+  --chip-edge: color-mix(in srgb, var(--fg-2) 70%, transparent);
+}
+/* A value you chose (an effort level, a model for this one message) keeps its gilt edge over the plain one. */
+.composer__bar > :is(.effort-chip[data-set], .composer__model[data-overridden]) {
+  --chip-edge: rgb(var(--gilt-rgb) / 0.55);
+}
+.composer__chev {
+  flex: none;
+  color: var(--fg-3);
+}
+/* No model is ready: the chip says so before a send, in the warning colour (not signal violet). */
+.composer__model[data-none] {
+  color: var(--warn);
+}
+.composer__model .hue-chip {
+  min-width: 0;
+  /* Room for the swatch's 3px ring, which overflow: hidden would cut off. */
+  padding: 3px;
+  margin: -3px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.bar-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bar-label[data-fit='short'],
+.composer[data-bar='short'] .bar-label[data-fit='full']:has(+ .bar-label[data-fit='short']),
+.composer[data-bar='icon'] .bar-label {
+  display: none;
+}
+.composer[data-bar='short'] .bar-label[data-fit='short'] {
+  display: inline;
+}
+/* Icons only: a round 28px key, the chevron gone, the tooltip says what it is. */
+.composer[data-bar='icon'] .composer__bar > :is(.cc-pick, .effort-chip, .composer__model) {
+  justify-content: center;
+  width: var(--ctl-pri, 32px);
+  padding: 0;
+}
+.composer[data-bar='icon']
+  .composer__bar
+  :is(.cc-pick__chev, .composer__chev, .model-badge, .composer__wake) {
+  display: none;
+}
+.composer[data-bar='icon'] .composer__model .hue-chip {
+  gap: 0;
+}
+/* Empty, the hint still takes the free room: it is the spacer that keeps Send at the end. */
+.composer__hint:empty {
+  padding: 0;
+}
+
+/* A flow answers: the chip carries the flow's name with its icon; a sleeping GPU node adds a clock. */
+.composer__model[data-answers='flow'] {
+  gap: 5px;
+}
+.composer__wake {
+  display: inline-flex;
+  color: var(--warn);
+}
+
+/* --- Reasoning effort chip (thread/EffortChip.tsx) ------------------------- */
+
+.effort-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-small);
+  color: var(--fg-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  white-space: nowrap;
+  transition:
+    background var(--d-micro) var(--ease),
+    color var(--d-micro) var(--ease);
+}
+.effort-chip:hover,
+.effort-chip[data-state='open'] {
+  background: var(--chalk);
+  color: var(--fg);
+}
+/* A level you chose reads brighter than the model's own default. */
+.effort-chip[data-set] {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px rgb(var(--gilt-rgb) / 0.45);
+}
+
+/* --- Argument hint as ghost text, and the textarea's field -------------- */
+
+.composer__field {
+  position: relative;
+  min-width: 0;
+}
+.composer__field .composer__input {
+  display: block;
+}
+/* The typing area is a press target: one line of text sits at the top of a box that reaches the touch and large-target floors. */
+@media (pointer: coarse) {
+  .composer__field .composer__input {
+    min-height: 40px;
+  }
+}
+:root[data-targets='large'] .composer__field .composer__input {
+  min-height: 44px;
+}
+/* Same box as the text, so the hint starts exactly where the typing ends. */
+.composer__ghost {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 4px 0;
+  color: var(--fg-3);
+  font: inherit;
+  font-size: var(--t-body);
+  line-height: 1.55;
+  white-space: pre;
+  pointer-events: none;
+}
+.composer__ghost-typed {
+  visibility: hidden;
+}
+
+/* --- Files: ask, and chips (thread/attach.ts) ------------------------------ */
+
+.composer__ask {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-lg);
+  box-shadow: var(--elev-2);
+}
+.composer__ask-words {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+.composer__ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.file-chip--msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 3px 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--chalk);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  font-size: var(--t-small);
+}
+.file-chip__keep {
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  color: var(--fg-2);
+  font-size: var(--t-micro);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.file-chip__keep:hover {
+  color: var(--fg);
+  background: var(--lift);
+}
+.file-chip__keep[aria-checked='true'] {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px rgb(var(--gilt-rgb) / 0.55);
+}
+
+/* A file that went with a message, in the message. */
+.msg-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 6px 6px 0;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--chalk);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+  font-size: var(--t-small);
+}
+.msg-file__name {
+  max-width: 28ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+
+/* The @ and / menus are a Popover (UO1h): Radix places it above the composer, flips below when there is no room,
+   keeps 8 px from the window edge, and gives it the room left as its height, scrolling inside. */
+.composer__pop.composer__menu {
+  position: static;
+  z-index: 80;
+  width: var(--radix-popover-trigger-width);
+  max-width: calc(100vw - 16px);
+  max-height: min(280px, var(--radix-popover-content-available-height));
+  box-shadow: none;
+  animation: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 1px;
+  padding: 4px;
+  font-size: var(--t-ui);
+}
+.composer__pop.composer__menu[data-kind='cc'] {
+  max-height: min(360px, 50vh, var(--radix-popover-content-available-height));
+}
+.composer__pop .composer__menu-head {
+  font-size: var(--t-small);
+}
+@media (pointer: coarse) {
+  .composer__pop [role='option'] {
+    height: 40px;
+  }
+}

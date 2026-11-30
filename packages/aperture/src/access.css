@@ -1,0 +1,256 @@
+/* ==========================================================================
+   Access
+
+   What the material language gives up when a person, or their system, asks
+   for less. Top-level rules only. Loads after fidelity.css so it wins.
+
+   Reduced transparency   "air" becomes solid; bars become solid. The
+                          Cockpit resolves it into data-material="solid"
+                          (prefs.ts); the media query stands in before the
+                          first look is written.
+   High contrast          ink-3 rises to ink-2 and the hairlines double.
+                          (prefs.css already raises the older mute names.)
+   More contrast          the OS setting (prefers-contrast: more) is High
+                          contrast. The Cockpit resolves it (lookOf: the
+                          System choice) and writes data-contrast; the media
+                          query stands in before the first look is written.
+   Forced colours         system colours, 1 px CanvasText edges, no shadows;
+                          status keeps its shape, because it never relied on
+                          colour alone. Focus rings, the status shapes, the
+                          meters, the chart and the mark are drawn in system
+                          colours below; a person's custom CSS cannot switch
+                          the system colours off (AC1).
+   Colour vision          prefs.css remaps the status colours and the chart
+                          series; the code colours follow them here.
+   ========================================================================== */
+
+/* ---- Reduced transparency ----------------------------------------------- */
+
+:root[data-material='solid'] .slab[data-mat='air'] .slab__edge {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-material='solid'] .slab[data-mat='air'] .slab__face {
+  background: linear-gradient(160deg, var(--surface-a), var(--surface) 75%);
+}
+:root[data-material='solid'][data-theme='dark'] .slab[data-mat='air'] .slab__face {
+  background: linear-gradient(180deg, var(--surface-a), var(--surface) 45%);
+}
+:root[data-material='solid'] .slab[data-mat='air'] .slab__side {
+  display: block;
+}
+:root[data-material='solid'] .slab[data-mat='air'] .slab__cast {
+  opacity: 1;
+}
+:root[data-material='solid'] .bar,
+:root[data-material='solid'] [data-bar] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: var(--ground);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-material]) .slab[data-mat='air'] .slab__edge {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root:not([data-material]) .slab[data-mat='air'] .slab__face {
+    background: linear-gradient(160deg, var(--surface-a), var(--surface) 75%);
+  }
+}
+
+/* ---- High contrast ------------------------------------------------------- */
+
+:root[data-contrast='high'] {
+  --ink-3: var(--ink-2);
+  --hair: rgb(var(--ink-rgb) / 0.2);
+  --hair-2: rgb(var(--ink-rgb) / 0.32);
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-contrast]) {
+    --ink-3: var(--ink-2);
+    --hair: rgb(var(--ink-rgb) / 0.2);
+    --hair-2: rgb(var(--ink-rgb) / 0.32);
+  }
+}
+
+/* ---- Colour vision: the code colours follow the series (AC1) ------------ */
+
+:root[data-vision='red-green'],
+:root[data-vision='blue-yellow'] {
+  --c-kw: var(--series-1);
+  --c-str: var(--series-2);
+  --c-num: var(--series-3);
+  --c-ty: var(--series-4);
+  --c-fn: var(--ink-2);
+}
+:root[data-vision='red-green'] .tok-kw,
+:root[data-vision='blue-yellow'] .tok-kw {
+  font-weight: 600;
+}
+
+/* ---- Forced colours ------------------------------------------------------ */
+
+@media (forced-colors: active) {
+  .slab__cast,
+  .slab__contact,
+  .slab__side,
+  .slab__crown,
+  .slab__rails {
+    display: none;
+  }
+  .slab__edge {
+    background: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .slab__face {
+    background: Canvas;
+    box-shadow: none;
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+  .slab__face:focus-visible,
+  .slab:focus-visible > .slab__face {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .ap-btn--secondary,
+  .m-key {
+    clip-path: none;
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+  }
+  .ap-btn--secondary:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+
+  /* Any focus ring, wherever a component drew it as a shadow (which the system drops) or turned the
+     outline off. The offset a component chose is kept. */
+  :focus-visible {
+    outline-style: solid !important;
+    outline-width: max(2px, var(--focus-w, 2px)) !important;
+    outline-color: Highlight !important;
+  }
+
+  /* Custom CSS cannot switch the system colours off (AC1). Only the few surfaces that choose their own
+     system colours on purpose keep forced-color-adjust: none, named here so nothing else can. */
+  html *,
+  html *::before,
+  html *::after {
+    forced-color-adjust: auto !important;
+  }
+  html .slab__face,
+  html .textLayer,
+  html .pro-gilt-fill:not(:focus-visible),
+  html .pro-gilt-progress {
+    forced-color-adjust: none !important;
+  }
+
+  /* Status shapes keep their shape and take a system colour; the fill is what shows. */
+  .dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+    box-shadow: none;
+  }
+  .dot[data-status='idle'] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px CanvasText;
+  }
+  .dot[data-status='restarting'] {
+    background: radial-gradient(circle, transparent 0 24%, CanvasText 26%);
+  }
+  .flive__dot,
+  .cc-live__dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+    box-shadow: none;
+  }
+  .u-meter {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    forced-color-adjust: none;
+  }
+  .u-meter__fill {
+    background: CanvasText;
+  }
+  .u-meter[data-tone='high'] .u-meter__fill {
+    background: repeating-linear-gradient(135deg, CanvasText 0 3px, Canvas 3px 5px);
+  }
+  .u-meter[data-tone='over'] .u-meter__fill {
+    background: Highlight;
+    box-shadow: inset -3px 0 0 Canvas;
+  }
+  .u-chart__bar {
+    forced-color-adjust: none;
+    stroke: Canvas;
+    stroke-width: 0.3;
+    opacity: 1;
+  }
+  .u-chart__bar[data-engine='gateway'] {
+    fill: CanvasText;
+  }
+  .u-chart__bar:not([data-engine]),
+  .u-chart__bar[data-engine='other'] {
+    fill: GrayText;
+  }
+  .u-pat__base--cc,
+  .u-pat__base--lab {
+    fill: CanvasText;
+  }
+  .u-pat__cut {
+    fill: Canvas;
+  }
+  .u-break__swatch,
+  .u-break__bar > span {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  /* The mark is a static outline: no gold, no gradient, no motion. The core is a ring, not a disc. */
+  .ancile-mark,
+  .ancile-mark__part {
+    animation: none !important;
+    transition: none !important;
+    color: CanvasText;
+  }
+  .ancile-mark .glint {
+    display: none !important;
+  }
+  .ancile-mark .tip {
+    display: none !important;
+  }
+  :root .ancile-mark :is(.inner, .core, .pearls) :is(path, circle):not(.glint, .tip) {
+    display: inline !important;
+  }
+  .ancile-mark .pearl {
+    opacity: 1 !important;
+  }
+  .ancile-mark .core circle:not(.glint) {
+    fill: none;
+    stroke: CanvasText;
+    stroke-width: 1.5px;
+  }
+  .ancile-mark[data-state='offline'] path {
+    stroke-dasharray: 2 2;
+  }
+  .ancile-mark[data-state='alarm'] .half {
+    stroke-width: 3px;
+  }
+
+  /* Code tokens share one colour, so what tells them apart is weight and style. */
+  .tok-kw {
+    font-weight: 700;
+  }
+  .tok-str {
+    text-decoration: underline dotted;
+  }
+  .tok-num,
+  .tok-type {
+    font-style: italic;
+  }
+}

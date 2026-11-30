@@ -1,0 +1,276 @@
+/* W2 tags and CS1 "Stored in" (tags/, threadinfo/). Tokens only; violet is for focus. */
+
+/* In the thread header: tags sit on a line of their own under the title. */
+.thread__tags > li {
+  min-width: 0;
+  max-width: 100%;
+}
+.thread__tags {
+  order: 3;
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.thread__details {
+  flex: none;
+  margin-top: 6px;
+}
+
+.tagchip {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--r-pill);
+  background: var(--chalk);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+  font-size: var(--t-small);
+}
+.tagchip--link {
+  padding: 0 8px;
+  border: 0;
+  cursor: pointer;
+}
+.tagchip--link:hover {
+  background: var(--chalk-2);
+  color: var(--fg);
+}
+.tagchip--link:focus-visible,
+.tagchip__x:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.tagchip__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tagchip__n {
+  font-size: var(--t-meta);
+}
+.tagchip__x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-inline-end: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.tagchip__x:hover {
+  background: var(--chalk-2);
+  color: var(--fg);
+}
+
+/* The panel: tags, then where the thread is stored. */
+.threaddetails {
+  z-index: 50;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: min(380px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  padding: 10px;
+  overflow: auto;
+}
+.tagpanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.tagpanel__have {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tagpanel__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--mute);
+}
+.tagpanel__search input:focus-visible {
+  border-radius: var(--r-xs);
+  box-shadow: var(--focus-ring);
+}
+.tagpanel__search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--t-ui);
+  outline: none;
+}
+.tagpanel__list {
+  max-height: 180px;
+  overflow: auto;
+}
+.tagpanel__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-size: var(--t-ui);
+}
+.tagpanel__item > span:not(.tagchip__n) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tagpanel__item .tagchip__n {
+  flex: none;
+}
+.tagpanel__item .tagchip__n {
+  margin-inline-start: auto;
+}
+.tagpanel__item[data-selected='true'] {
+  background: var(--chalk-2);
+  box-shadow: inset 2px 0 0 var(--signal);
+}
+.tagpanel__empty,
+.tagpanel__note {
+  margin: 0;
+  padding: 4px 2px;
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+.tagpanel__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.storedin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+}
+.storedin__head {
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 650;
+  color: var(--fg-2);
+}
+.storedin__list,
+.storedin__copies,
+.storedin__plan {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.storedin__list > li,
+.storedin__copies > li {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.storedin__what {
+  font-size: var(--t-ui);
+  font-weight: 600;
+}
+.storedin__path {
+  display: block;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+.storedin__state,
+.storedin__none {
+  margin: 0;
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+.storedin__flag {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: var(--r-md);
+  background: var(--lift-3);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+.storedin .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  justify-self: start;
+}
+.storedin__plan {
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.storedin__tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+}
+.storedin__tick input {
+  margin-top: 3px;
+}
+
+/* Targets: 24px with a fine pointer (28 drawn, for the scaled densities), 40px with touch, 44px when large targets are on. */
+@media (pointer: coarse) {
+  .tagchip,
+  .tagchip__x,
+  .tagpanel__search input,
+  .tagpanel__item {
+    min-height: 44px;
+  }
+  .tagchip__x {
+    width: 44px;
+  }
+}
+:root[data-targets='large'] .tagchip,
+:root[data-targets='large'] .tagchip__x,
+:root[data-targets='large'] .tagpanel__search input,
+:root[data-targets='large'] .tagpanel__item {
+  min-height: 48px;
+}
+:root[data-targets='large'] .tagchip__x {
+  width: 48px;
+}
+
+/* The details icon beside a thread title: 40px with touch, 44px with large targets. */
+@media (pointer: coarse) {
+  .thread__details {
+    width: 40px;
+    height: 40px;
+  }
+}
+:root[data-targets='large'] .thread__details {
+  width: 44px;
+  height: 44px;
+}

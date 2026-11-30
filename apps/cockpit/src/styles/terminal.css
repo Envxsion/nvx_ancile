@@ -1,0 +1,750 @@
+/* ------------------------------------------------------------------
+   The terminal (WS2): the dock, the tile, the gutter, the question, the key row.
+   Tokens only: no literal colours, no literal radii.
+   Signal violet is for focus, the one primary action and live state; the lamp
+   is live state, the pendants use the status colours with their shapes.
+   ------------------------------------------------------------------ */
+
+/* --- The dock: under the thread and the side panel, spanning both ------------ */
+
+:root:not([data-device='tablet']) .shell[data-terminal] {
+  grid-template-rows: 44px minmax(0, 1fr) var(--term-h, 300px) var(--status-h);
+  grid-template-areas:
+    'title title title'
+    'rail main drawer'
+    'rail dock dock'
+    'status status status';
+}
+:root:not([data-device='tablet']) .shell[data-terminal][data-statusbar='false'] {
+  grid-template-rows: 44px minmax(0, 1fr) var(--term-h, 300px) 6px;
+}
+:root:not([data-device='tablet']) .shell[data-terminal][data-safe] {
+  grid-template-rows: 44px minmax(32px, auto) minmax(0, 1fr) var(--term-h, 300px) var(--status-h);
+  grid-template-areas:
+    'title title title'
+    'safe safe safe'
+    'rail main drawer'
+    'rail dock dock'
+    'status status status';
+}
+:root:not([data-device='tablet']) .shell[data-terminal][data-safe][data-statusbar='false'] {
+  grid-template-rows: 44px minmax(32px, auto) minmax(0, 1fr) var(--term-h, 300px) 6px;
+}
+
+.term-dock {
+  grid-area: dock;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin-top: var(--gap);
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+/* The edge you drag. */
+.term-dock__resize {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.term-dock__resize:hover {
+  background: var(--wash-2);
+}
+html[data-resizing] .term-dock__resize {
+  background: var(--wash-2);
+}
+
+/* A sheet: on a tablet, and in a window too narrow for a dock. It lifts above the thread, a raised layer. */
+.term-dock[data-sheet] {
+  position: fixed;
+  z-index: 38;
+  grid-area: auto;
+  left: var(--gap);
+  right: var(--gap);
+  bottom: calc(var(--status-h) + var(--gap));
+  margin: 0;
+  background: var(--lift-2);
+  box-shadow:
+    var(--shadow-modal),
+    inset 0 0 0 1px var(--hair-2);
+}
+.term-grab {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: max(18px, var(--hit, 18px));
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.term-grab span {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--hair-2);
+}
+/* The bottom grabber a tablet shows while the terminal is down. Nothing else shows it. */
+.term-grabber {
+  display: none;
+}
+:root[data-device='tablet'] .term-grabber {
+  position: fixed;
+  z-index: 37;
+  left: 50%;
+  translate: -50% 0;
+  bottom: var(--status-h);
+  display: grid;
+  place-items: center;
+  min-width: max(88px, var(--hit, 44px));
+  height: max(22px, var(--hit, 44px) / 2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  background: var(--lift-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  cursor: pointer;
+}
+/* With the status bar off the bottom row is 6 px, not a bar tall: the tab sits on that row (8 px up, the window's gap), not a bar's height above it. */
+:root[data-device='tablet'] .shell[data-statusbar='false'] > .term-grabber {
+  bottom: 8px;
+}
+/* The drawn tab stays 22 px; its hit area reaches the touch floor above it (WCAG 2.5.8). */
+:root[data-device='tablet'] .term-grabber::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--hit, 44px);
+}
+:root[data-device='tablet'] .term-grabber span {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--hair-2);
+}
+
+/* UO1g: the tab stays out of the pane's bottom edge until a hand or the keyboard reaches it (then it names itself).
+   Where nothing can hover (a touch screen) it is always shown, as it was. */
+:root[data-device='tablet'] .term-grabber {
+  opacity: 0;
+  transition: opacity var(--d-micro) var(--ease-out);
+}
+:root[data-device='tablet'] .term-grabber:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+@media (hover: none) {
+  :root[data-device='tablet'] .term-grabber {
+    opacity: 1;
+  }
+}
+.term-grabber__label {
+  display: none;
+  font-style: normal;
+  font-size: var(--t-meta);
+  color: var(--ink-2);
+}
+:root[data-device='tablet'] .term-grabber:is(:hover, :focus-visible) .term-grabber__label {
+  display: block;
+}
+:root[data-device='tablet'] .term-grabber:is(:hover, :focus-visible) span {
+  display: none;
+}
+:root[data-motion='reduced'] .term-grabber {
+  transition: none;
+}
+
+/* --- The tile ---------------------------------------------------------------- */
+
+.term-tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--lift);
+  color: var(--fg);
+}
+.term-head {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: max(34px, var(--ctl, 34px));
+  padding: 0 6px 0 12px;
+}
+.term-head__title {
+  font-size: var(--t-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.term-head__sp {
+  flex: 1;
+}
+.term-path {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--t-meta);
+  color: var(--mute);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.term-stop {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: max(26px, var(--ctl, 26px));
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg);
+  font-size: var(--t-small);
+  font-weight: 560;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.term-stop:hover {
+  background: var(--wash-3, var(--wash-2));
+}
+
+.term-head .ap-btn--icon {
+  min-width: max(26px, var(--hit, 26px));
+  min-height: max(26px, var(--hit, 26px));
+}
+/* Live state: the one place violet is allowed here. */
+.term-lamp {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.term-lamp {
+  animation: term-lamp-glow calc(var(--mi-think-ms, 400ms) * 4) var(--ease) infinite alternate;
+}
+@keyframes term-lamp-glow {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+[data-motion='reduced'] .term-lamp,
+[data-fid='performance'] .term-lamp {
+  animation: none;
+}
+
+/* The body: the code ground of the world, one step deeper than the other tiles, like dark stone. */
+.term-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--code-ground);
+  box-shadow: inset 0 4px 7px -4px rgb(var(--c-black) / 0.5);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+}
+[data-fid='performance'] .term-body {
+  box-shadow: none;
+}
+.term-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.term-host {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+/* The padding is on the terminal itself, because that is where the fit addon reads it: the gutter is the left 22px. */
+.term-host .xterm {
+  height: 100%;
+  padding: 4px 6px 4px 22px;
+}
+/* There are no links to underline here, and the layer would only stack a second canvas on the first. */
+.term-host .xterm-link-layer {
+  display: none;
+}
+/* The keyboard's way in is a text box xterm hides. Here it is the whole screen, seen only by its focus ring. */
+.term-host .xterm-helper-textarea {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 1 !important;
+  z-index: 0 !important;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  pointer-events: none;
+  resize: none;
+}
+.term-host .xterm-helper-textarea:focus-visible,
+.term-host .xterm-helper-textarea:focus {
+  outline-offset: -2px;
+}
+.term-host .xterm-viewport {
+  background: transparent !important;
+}
+.term-screen[data-readonly] .xterm-helper-textarea {
+  pointer-events: none;
+}
+/* Pen: selecting output is what a pen does here. */
+:root[data-input='pen'] .term-host {
+  touch-action: none;
+  user-select: text;
+}
+
+/* The gutter: one pendant per command, hanging on a fine chain. */
+.term-gutter {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 20px;
+  pointer-events: none;
+}
+.term-gutter::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: repeating-linear-gradient(180deg, var(--hair-2) 0 2px, transparent 2px 4px);
+}
+.term-pd {
+  position: absolute;
+  left: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  width: 14px;
+  height: 16px;
+  margin-top: 0;
+  pointer-events: auto;
+  outline-offset: 2px;
+}
+.term-pd::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 40px, calc(var(--hit, 24px) + 4px));
+  height: max(100%, 40px, calc(var(--hit, 24px) + 4px));
+  translate: -50% -50%;
+}
+.term-pd svg {
+  width: 14px;
+  height: 16px;
+  overflow: visible;
+}
+.term-pd__loop,
+.term-pd__drop {
+  fill: var(--code-ground);
+  stroke: var(--mute);
+  stroke-width: 1.2;
+}
+.term-pd__mark {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.term-pd[data-state='ok'] .term-pd__drop {
+  fill: color-mix(in oklab, var(--ok) 20%, var(--code-ground));
+  stroke: var(--ok);
+}
+.term-pd[data-state='ok'] .term-pd__mark {
+  stroke: var(--ok);
+  stroke-width: 1.6;
+}
+.term-pd[data-state='fail'] .term-pd__drop {
+  fill: var(--fail);
+  stroke: var(--fail);
+}
+.term-pd[data-state='fail'] .term-pd__mark {
+  stroke: var(--code-ground);
+  stroke-width: 1.3;
+}
+.term-pd[data-state='run'] .term-pd__drop {
+  stroke: var(--fg-2);
+  stroke-width: 1.3;
+}
+.term-pd__tip {
+  position: absolute;
+  left: 22px;
+  top: 0;
+  z-index: 2;
+  display: none;
+  padding: 1px 7px;
+  border-radius: var(--r-sm);
+  background: var(--lift-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+  font-size: var(--t-meta);
+  white-space: nowrap;
+}
+.term-pd:focus-visible {
+  outline-offset: -2px;
+}
+.term-pd:hover .term-pd__tip,
+.term-pd:focus-visible .term-pd__tip {
+  display: block;
+}
+
+/* States that sit in the body. */
+.term-state {
+  min-width: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  font-family: var(--font-sans);
+}
+/* A state of the tile is a local one: no trace to copy and no debug info, so only its own button stays. */
+.term-state .error-state {
+  min-width: 0;
+  max-width: 100%;
+}
+.term-state .error-state__text {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.term-state .error-state__text > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.term-state .error-state__actions {
+  flex-wrap: wrap;
+}
+.term-state .error-state__trace,
+.term-state .error-state__actions .ap-btn--secondary {
+  display: none;
+}
+.term-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px;
+  font-family: var(--font-sans);
+  color: var(--fg-2);
+}
+.term-empty p {
+  margin: 0;
+}
+.term-skel {
+  display: grid;
+  gap: 8px;
+  padding: 14px 14px 14px 26px;
+}
+.term-skel span {
+  display: block;
+  height: 10px;
+  border-radius: var(--r-3xs);
+  background: var(--wash-2);
+}
+.term-note {
+  flex: none;
+  margin: 0;
+  padding: 5px 14px;
+  background: var(--wash-2);
+  box-shadow: inset 0 1px 0 var(--hair);
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+  font-size: var(--t-meta);
+}
+.term-ended {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px 6px 14px;
+  background: var(--lift);
+  box-shadow: inset 0 1px 0 var(--hair);
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+  font-size: var(--t-small);
+}
+
+/* An agent asks to type in Your shell: the exact text, two buttons, nothing decorative. */
+.term-ask {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  max-height: 60%;
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  background: var(--lift-2);
+  box-shadow:
+    inset 0 1px 0 var(--hair-2),
+    0 -6px 14px -8px rgb(var(--c-black) / 0.4);
+  font-family: var(--font-sans);
+  min-height: 0;
+}
+.term-ask__title {
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.term-ask__text {
+  margin: 0;
+  max-height: 9em;
+  overflow: auto;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  background: var(--code-ground);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.term-ask__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- Touch: the key row above the keyboard, 44 px tall ------------------------ */
+
+.term-keys {
+  flex: none;
+  gap: 6px;
+  min-height: max(44px, var(--hit, 44px));
+  padding: 0 8px;
+  background: var(--lift-2);
+  box-shadow: inset 0 1px 0 var(--hair-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.term-keys__gap {
+  flex: 1;
+  min-width: 4px;
+}
+.term-key {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: max(44px, var(--hit, 44px));
+  height: max(44px, var(--hit, 44px));
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--t-small);
+  font-weight: 560;
+  cursor: pointer;
+}
+.term-key[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--lift);
+}
+.term-key:focus-visible,
+.term-stop:focus-visible,
+.term-grab:focus-visible {
+  outline-offset: -2px;
+}
+
+.term-pd:focus-visible,
+.term-head .ap-btn--icon:focus-visible,
+.term-grab:focus-visible {
+  outline-offset: calc(var(--focus-w, 2px) * -1);
+}
+
+/* EH1b: what a tab's program says about itself (OSC 7501). A shape for each state, never colour alone. */
+.term-agent {
+  flex: none;
+  position: relative;
+  width: 8px;
+  height: 8px;
+}
+/* Working: a hollow ring, the live state (the one place violet is allowed here). */
+.term-agent[data-state='working'] {
+  border: 1.5px solid var(--signal);
+  border-radius: 50%;
+  animation: term-lamp-glow calc(var(--mi-think-ms, 400ms) * 4) var(--ease) infinite alternate;
+}
+/* Waiting on you: an amber notch pointing down, with one firm pulse while its claim is granted. */
+.term-agent[data-state='blocked'] {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 7px 5px 0;
+  border-color: var(--warn) transparent transparent;
+}
+.term-agent[data-state='blocked'][data-pulse] {
+  animation: term-agent-pulse calc(var(--mi-alert-ms, 240ms) * 2) var(--ease) 1;
+}
+@keyframes term-agent-pulse {
+  50% {
+    transform: scale(1.45);
+  }
+}
+/* Done: a filled pip. */
+.term-agent[data-state='done'] {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+/* Error: a crack, a short diagonal stroke. */
+.term-agent[data-state='error'] {
+  width: 2px;
+  height: 10px;
+  border-radius: var(--r-3xs);
+  background: var(--fail);
+  transform: rotate(28deg);
+}
+[data-motion='reduced'] .term-agent,
+[data-fid='performance'] .term-agent {
+  animation: none;
+}
+/* The ended line's words wrap; its button keeps its own width (a sign-in's longer sentence must not squeeze it). */
+.term-ended > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.term-ended > .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  flex: none;
+}
+
+/* TS3: how the last command an agent ran in this tab ended. A word and a shape, never colour alone. */
+.term-result {
+  flex: none;
+  min-width: 0;
+  background: var(--lift);
+  box-shadow: inset 0 1px 0 var(--hair);
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+  font-size: var(--t-small);
+}
+.term-result__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 6px 10px 6px 14px;
+}
+.term-result__status {
+  flex: none;
+  color: var(--fg);
+  font-weight: 600;
+}
+.term-result__sum {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.term-result__toggle {
+  flex: none;
+}
+.term-result__mark {
+  flex: none;
+  position: relative;
+  width: 8px;
+  height: 8px;
+}
+.term-result[data-status='passed'] .term-result__mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.term-result[data-status='failed'] .term-result__mark {
+  width: 2px;
+  height: 10px;
+  border-radius: var(--r-3xs);
+  background: var(--fail);
+  transform: rotate(28deg);
+}
+.term-result[data-status='running'] .term-result__mark {
+  border: 1.5px solid var(--signal);
+  border-radius: 50%;
+}
+.term-result[data-status='needs_input'] .term-result__mark {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 7px 5px 0;
+  border-color: var(--warn) transparent transparent;
+}
+.term-result[data-status='stopped'] .term-result__mark {
+  border: 1.5px solid var(--fg-2);
+  border-radius: var(--r-3xs);
+}
+.term-result__body {
+  overscroll-behavior: contain;
+  padding: 0 14px 8px 30px;
+  min-width: 0;
+  max-height: 84px;
+  overflow-y: auto;
+}
+.term-result__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.term-result__items li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.term-result__where,
+.term-result__prompt code {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.term-result__prompt,
+.term-result__more {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+
+/* UX2: the tablet bottom tab has a band of its own under the main pane, so it never sits over a row, a field
+   or the composer. The band is the height of the tab, and is there only while the tab is. */
+:root[data-device='tablet'] {
+  --grab-h: max(22px, calc(var(--hit, 44px) / 2));
+}
+:root[data-device='tablet'] .shell:has(> .term-grabber) > .shell__main {
+  margin-bottom: var(--grab-h);
+}

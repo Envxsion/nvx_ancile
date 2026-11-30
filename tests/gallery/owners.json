@@ -1,0 +1,6 @@
+{
+  "default": "UO1",
+  "byRule": { "hover-only": "AC1" },
+  "byId": {},
+  "byVariant": { "forced-colours": "AC1" }
+}

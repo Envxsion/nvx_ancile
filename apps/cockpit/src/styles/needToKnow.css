@@ -1,0 +1,120 @@
+/* =============================================================================
+   The need-to-know cards (safety/NeedToKnowCard.tsx, SC4). The ask section sits
+   inside the approval card; the trim line inside a run's step. Both separate
+   with a hairline and a surface tint (no shadow: neither is a raised layer of
+   its own). Kinds are a list in words, never colour alone. Tokens only.
+   ============================================================================= */
+
+.ntk {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--wash-2);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg-2);
+  font-size: var(--t-small);
+}
+
+.ntk p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ntk__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--fg);
+}
+.ntk__head > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+.ntk__head strong {
+  font-weight: 560;
+}
+
+.ntk__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ntk__kind {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--void);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.ntk__count {
+  color: var(--fg-3);
+}
+.ntk__unsure {
+  color: var(--mute);
+  font-style: italic;
+}
+
+.ntk__label {
+  color: var(--mute);
+}
+.ntk__purpose {
+  color: var(--fg-2);
+}
+.ntk__rung {
+  color: var(--mute);
+}
+
+.ntk__purpose-form {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ntk__input {
+  width: 100%;
+  min-height: 44px;
+  resize: vertical;
+  font-size: var(--t-small);
+}
+.ntk__purpose-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ntk__error {
+  margin-right: auto;
+  color: var(--fail);
+}
+.ntk__saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ok);
+}
+
+/* The trim line is quieter still: it reports, it does not ask. */
+.ntk--trim {
+  background: transparent;
+}
+.ntk--trim .ntk__head > svg {
+  color: var(--fg-3);
+}
+
+@media (pointer: coarse) {
+  .ntk .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+    min-height: 44px;
+  }
+}

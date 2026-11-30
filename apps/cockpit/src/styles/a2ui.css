@@ -1,0 +1,374 @@
+/* ---------------------------------------------------------------------------
+   A2UI (XP7a): a surface's own menu, and the small renderer that draws A2UI's
+   basic catalogue with Aperture. Tokens only; both worlds; high contrast raises
+   every line; Still and Reduced motion play nothing. No shadow: a surface is
+   not a raised layer (only its menu, which is one). A surface from outside
+   carries a quiet "from outside" tint on its provenance line and nothing else:
+   violet stays for focus, the primary button and the option you picked.
+   ------------------------------------------------------------------------ */
+
+/* The surface's own menu: one quiet "more" button, shown on hover or focus. */
+.sf__menu {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 8px;
+}
+
+.sf__more {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.sf:hover .sf__more,
+.sf:focus-within .sf__more,
+.sf__more[data-state='open'] {
+  opacity: 1;
+}
+
+.sf__more:hover {
+  color: var(--ink);
+  background: var(--wash);
+}
+
+.sf__more:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 1px;
+}
+
+:root[data-targets='large'] .sf__more {
+  width: 44px;
+  height: 44px;
+}
+
+@media (pointer: coarse) {
+  .sf__more {
+    width: 40px;
+    height: 40px;
+    opacity: 1;
+  }
+}
+
+/* A surface from outside: the same frame, one quiet mark in its provenance line. */
+.a2ui__outside {
+  color: var(--ink-3);
+}
+
+.a2ui__text {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--ink-2);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The basic-catalogue renderer. Layout comes from the catalogue's own properties, by data attribute; colour never does. */
+.a2 {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.a2-text {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.a2-text[data-variant='caption'],
+.a2-undrawn {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+
+.a2-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.a2-stack[data-dir='column'] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
+.a2-stack[data-align='start'] {
+  align-items: flex-start;
+}
+.a2-stack[data-align='center'] {
+  align-items: center;
+}
+.a2-stack[data-align='end'] {
+  align-items: flex-end;
+}
+.a2-stack[data-justify='center'] {
+  justify-content: center;
+}
+.a2-stack[data-justify='end'] {
+  justify-content: flex-end;
+}
+.a2-stack[data-justify='spaceBetween'] {
+  justify-content: space-between;
+}
+.a2-stack[data-justify='spaceAround'] {
+  justify-content: space-around;
+}
+.a2-stack[data-justify='spaceEvenly'] {
+  justify-content: space-evenly;
+}
+
+/* A horizontal list wraps into columns that fit the tile, so nothing runs off its edge. */
+.a2-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.a2-list[data-dir='row'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+}
+
+.a2-list__item {
+  min-width: 0;
+  display: grid;
+}
+
+.a2-card {
+  display: grid;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.a2-divider {
+  width: 100%;
+  height: 0;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+}
+
+.a2-divider[data-axis='vertical'] {
+  width: 0;
+  height: auto;
+  align-self: stretch;
+  border-top: 0;
+  border-inline-start: 1px solid var(--hair);
+}
+
+/* Images are drawn by the thread's own image frame; these are only the box. */
+.a2-image {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--well);
+}
+
+.a2-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  object-fit: fill;
+}
+
+.a2-image[data-fit='cover'] img {
+  object-fit: cover;
+}
+.a2-image[data-fit='contain'] img {
+  object-fit: contain;
+}
+.a2-image[data-fit='scaleDown'] img {
+  object-fit: scale-down;
+}
+.a2-image[data-fit='none'] img {
+  object-fit: none;
+}
+
+.a2-image[data-variant='icon'] {
+  width: 24px;
+  height: 24px;
+}
+.a2-image[data-variant='avatar'] {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.a2-image[data-variant='smallFeature'] {
+  width: 64px;
+  height: 64px;
+}
+.a2-image[data-variant='mediumFeature'] {
+  aspect-ratio: 16 / 9;
+}
+.a2-image[data-variant='largeFeature'] {
+  aspect-ratio: 4 / 3;
+}
+.a2-image[data-variant='header'] {
+  aspect-ratio: 21 / 9;
+}
+
+.a2-icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+
+/* Inputs */
+.a2-field,
+.a2-slider,
+.a2-picker {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.a2-field__label {
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.a2-field__why {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.a2-slider {
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 2fr) auto;
+  align-items: center;
+}
+
+.a2-slider input[type='range'] {
+  min-height: 24px;
+  cursor: pointer;
+}
+
+:root[data-targets='large'] .a2-slider input[type='range'] {
+  min-height: 44px;
+}
+
+/* The box clips what is drawn outside the image, so the ring of an image inside it is drawn inside. */
+.a2 .a2-image .img-frame:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+  box-shadow: none;
+}
+
+.a2-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.a2-picker__options {
+  display: grid;
+  gap: 6px;
+}
+
+.a2-picker[data-style='chips'] .a2-picker__options {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.a2-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.a2-option[data-picked] {
+  border-color: var(--signal);
+}
+
+.a2-picker[data-style='chips'] .a2-option {
+  border-radius: var(--r-pill);
+}
+
+.a2-tabs__panel {
+  margin-top: 8px;
+}
+
+.a2 :focus-visible:not(.ap-btn) {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+/* A tab sits in a strip that clips: its ring is drawn inside it (after the rule above, which has the same weight). */
+.a2 .ap-tab:focus-visible {
+  outline-offset: calc(var(--focus-w) * -1);
+}
+
+:root[data-contrast='high'] .a2-card,
+:root[data-contrast='high'] .a2-option,
+:root[data-contrast='high'] .a2ui__text,
+:root[data-contrast='high'] .a2-divider {
+  border-color: var(--ink-2);
+}
+
+@container (max-width: 360px) {
+  .a2-slider {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .a2-slider .a2-field__label {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (pointer: coarse) {
+  .a2-option,
+  .a2-check {
+    min-height: 44px;
+  }
+}
+
+:root[data-targets='large'] .a2-option,
+:root[data-targets='large'] .a2-check {
+  min-height: 44px;
+}
+
+/* VB1: a Modal's trigger is a block the width of its place, and its words wrap, so a long word in it never runs past the card. */
+.a2-modal__trigger {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.a2-modal__trigger .ap-btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.a2-modal__body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,229 @@
+/* ==========================================================================
+   Tabs: top, side and the pill group used as tabs (UO1a)
+
+   Study 6 (studies kit.css .ktabs) and study 1 (base.css .tabs): tabs hang
+   from a hairline; the live tab is raised, carries a violet line along its
+   top and a notch under it (direction §7: the notch marks the live tab, a
+   cut you can see from across the room). Side tabs carry the line on the
+   side. The pill group is one well with the live tab as a raised plate.
+   Tokens only. Top-level rules only.
+
+   States: rest (ink-3), hover (ink-2 on a faint wash), press (sinks into
+           the wash), focus (a line inside the tab), disabled, live.
+   A row that does not fit scrolls inside itself; the page never does.
+   Touch:  44 high (--ctl).
+   ========================================================================== */
+
+.ap-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.ap-tabs__list {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.ap-tabs__list::-webkit-scrollbar {
+  display: none;
+}
+.ap-tabs__end {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  align-self: center;
+}
+.ap-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  min-height: max(32px, var(--ctl, 24px));
+  padding: 0 12px;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--t-ui);
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--d-micro) var(--ease-out),
+    background-color var(--d-micro) var(--ease-out);
+}
+.ap-tab:hover:not(:disabled, [aria-selected='true'], [data-state='active']) {
+  color: var(--ink-2);
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
+}
+.ap-tab:active:not(:disabled, [aria-selected='true'], [data-state='active']) {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+}
+.ap-tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.ap-tab:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-tab__icon {
+  display: inline-flex;
+  flex: none;
+}
+.ap-tab__label {
+  min-width: 0;
+}
+.ap-tab__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+}
+
+/* ---- Top tabs: hang from a hairline; the live one is raised and notched ---- */
+.ap-tabs--top {
+  box-shadow: inset 0 -1px 0 var(--hair);
+}
+.ap-tabs--top .ap-tab {
+  clip-path: polygon(6px 0, 100% 0, 100% 100%, 0 100%, 0 6px);
+}
+.ap-tabs--top .ap-tab:is([aria-selected='true'], [data-state='active']) {
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--raise), var(--surface-2));
+  box-shadow:
+    inset 0 2px 0 var(--signal),
+    inset 1px 0 0 var(--hair),
+    inset -1px 0 0 var(--hair);
+}
+.ap-tabs--top .ap-tab:is([aria-selected='true'], [data-state='active'])::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 12px;
+  height: 5px;
+  transform: translateX(-50%);
+  background: var(--signal);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}
+
+/* ---- Side tabs: one under the other; the line and the notch on the side ---- */
+.ap-tabs--side {
+  flex-direction: column;
+  align-items: stretch;
+  box-shadow: inset -1px 0 0 var(--hair);
+}
+.ap-tabs--side .ap-tabs__list {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 4px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.ap-tabs--side .ap-tab {
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 6px 12px;
+}
+.ap-tabs--side .ap-tab:is([aria-selected='true'], [data-state='active']) {
+  color: var(--ink);
+  background: linear-gradient(90deg, var(--raise), var(--surface-2));
+  box-shadow:
+    inset 2px 0 0 var(--signal),
+    inset 0 1px 0 var(--hair),
+    inset 0 -1px 0 var(--hair);
+}
+.ap-tabs--side .ap-tab:is([aria-selected='true'], [data-state='active'])::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 5px;
+  height: 12px;
+  transform: translateY(-50%);
+  background: var(--signal);
+  clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+
+/* ---- The pill group used as tabs: one well, the live tab a raised plate ---- */
+.ap-tabs--pills {
+  align-items: center;
+}
+.ap-tabs--pills .ap-tabs__list {
+  flex: 0 1 auto;
+  align-items: center;
+  padding: 3px;
+  background: var(--well);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  box-shadow: inset 0 1px 3px rgb(var(--shade-rgb) / 0.25);
+}
+.ap-tabs--pills .ap-tab {
+  min-height: max(28px, var(--ctl, 24px));
+  color: var(--ink-2);
+}
+.ap-tabs--pills .ap-tab:is([aria-selected='true'], [data-state='active']) {
+  color: var(--ink);
+  font-weight: 650;
+  background: linear-gradient(180deg, var(--raise), var(--surface-2));
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  box-shadow:
+    inset 0 -2px 0 var(--hair-2),
+    inset 0 0 0 1px var(--hair-2);
+}
+
+/* A notched tab has a corner cut off; its focus ring is a rectangle, so the tab that has focus is drawn square
+   (the ring is then whole, inside the tab, and nothing cuts it). */
+.ap-tabs--top .ap-tab:focus-visible,
+.ap-tabs--pills .ap-tab:focus-visible {
+  clip-path: none;
+}
+:root[data-targets='large'] .ap-tab {
+  min-height: 44px;
+}
+:root[data-contrast='high'] .ap-tab:is([aria-selected='true'], [data-state='active']) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (forced-colors: active) {
+  .ap-tab {
+    clip-path: none;
+    color: ButtonText;
+  }
+  /* The live tab is underlined, never filled with Highlight: the focus line is Highlight (access.css). */
+  .ap-tab:is([aria-selected='true'], [data-state='active']) {
+    text-decoration: underline 3px;
+    text-underline-offset: 5px;
+    font-weight: 750;
+  }
+  .ap-tab:focus-visible {
+    outline: 2px solid Highlight;
+  }
+  .ap-tabs--pills .ap-tabs__list {
+    clip-path: none;
+    border: 1px solid CanvasText;
+  }
+}

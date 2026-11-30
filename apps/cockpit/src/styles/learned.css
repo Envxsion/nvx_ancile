@@ -1,0 +1,106 @@
+/*
+ * ------------------------------------------------------------------
+ *  Title    |  What NVX Ancile has learned (Settings › Models)
+ *  Ref      |  IL1a · learned/Learned.tsx · contracts/learned.ts
+ *  ID       |  cockpit
+ * ------------------------------------------------------------------
+ *  Purpose  |  Hairline rows on the settings surface; a thin ink
+ *           |  meter for the rate. No shadow (not a raised layer), no
+ *           |  violet (a record is neither focus nor live state).
+ * ------------------------------------------------------------------
+ */
+
+.learned__group + .learned__group {
+  margin-top: 12px;
+}
+.learned__kind {
+  margin: 8px 0 2px;
+  color: var(--mute);
+  font-size: var(--t-small, 13px);
+  font-weight: 500;
+}
+.learned__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learned__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--hair);
+  min-width: 0;
+}
+.learned__row:first-child {
+  border-top: 0;
+}
+.learned__words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.learned__name {
+  color: var(--ink);
+  font-size: var(--t-small, 13px);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.learned__task {
+  color: var(--mute);
+  font-size: var(--t-small, 13px);
+}
+.learned__line {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-small, 13px);
+  overflow-wrap: anywhere;
+}
+.learned__meter {
+  display: block;
+  flex-basis: 100%;
+  max-inline-size: 240px;
+  block-size: 3px;
+  margin-top: 4px;
+  border-radius: var(--r-pill);
+  background: var(--hair);
+  overflow: hidden;
+}
+.learned__meter > span {
+  display: block;
+  block-size: 100%;
+  background: var(--ink-3);
+}
+.learned__row[data-state='learning'] .learned__meter > span {
+  background: var(--mute-2);
+}
+.learned__more {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--ink-3);
+  font-size: var(--t-meta, 12px);
+  overflow-wrap: anywhere;
+}
+.learned__more summary {
+  cursor: pointer;
+  min-height: 24px;
+}
+.learned__more ul {
+  margin: 4px 0 0;
+  padding-inline-start: 16px;
+}
+:root[data-targets='large'] .learned__more summary {
+  min-height: 44px;
+}
+.learned__failed {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

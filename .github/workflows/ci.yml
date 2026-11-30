@@ -1,0 +1,326 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22.17'
+  PYTHON_VERSION: '3.12'
+  # Test-only secrets. Never real keys.
+  ANCILE_SECRET_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+  ANCILE_SERVICE_TOKEN: ci-service-token-not-secret
+  CONTROLLER_TOKEN: ci-controller-token-not-secret
+  NODE_ENV: test
+
+jobs:
+  lint:
+    name: Lint and typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
+      - run: uv sync --project services/knowledge --frozen
+      - run: pnpm lint:py
+
+  # The full suites with Postgres beside them (the database tests, the boot suites,
+  # coverage): Linux only. GitHub's service containers run on Linux runners alone, and
+  # the pgvector image is a Linux image (the macOS runners have no Docker at all). Whether
+  # a query works does not change with the OS, so the database tests are not repeated
+  # elsewhere. The unit-os job below runs everything else on Windows and macOS, so the
+  # unit suites run on all three platforms.
+  unit:
+    name: Unit and integration (Linux, Postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.1-pg17
+        env: { POSTGRES_USER: ancile, POSTGRES_PASSWORD: ancile, POSTGRES_DB: ancile }
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U ancile" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://ancile:ancile@localhost:5433/ancile
+      # Core's store contract tests make their own database on this server.
+      CORE_TEST_DATABASE_URL: postgres://ancile:ancile@localhost:5433/ancile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      # The extras the suite itself needs: test_extract (MarkItDown) and test_ocr (Pillow, from fastembed).
+      - run: uv sync --project services/knowledge --frozen --extra embed --extra extract
+      - run: psql postgres://ancile:ancile@localhost:5433/ancile -f infra/db/init.sql
+      - name: Migrate
+        run: |
+          pnpm --filter @nvx/ancile-core run db:migrate
+          pnpm --filter @nvx/ancile-controller run db:migrate
+          (cd services/knowledge && uv run alembic upgrade head)
+      - name: Boot suites
+        run: |
+          pnpm test:boot
+          uv run --project services/knowledge pytest services/knowledge -m boot -q
+      - name: TypeScript tests
+        run: pnpm -r run test -- --coverage
+      - name: Python tests
+        run: uv run --project services/knowledge pytest services/knowledge -m "not boot" --cov=ancile_knowledge
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: coverage, path: '**/coverage/**', if-no-files-found: ignore }
+
+  # The same unit suites on Windows and macOS, the platforms the desktop app also ships
+  # for, without a database: the tests that need one skip themselves (they run above).
+  # macOS minutes cost ten times a Linux minute and the runners are slow, so macOS runs
+  # only on a push to main or a release branch, or by hand, not on every pull request.
+  # fail-fast is off so one platform failing never hides another.
+  unit-os:
+    name: Unit on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["windows-latest"]' || '["windows-latest","macos-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      # Some paths in vendor/ and node_modules are longer than Windows' default limit.
+      - name: Long paths (Windows)
+        if: runner.os == 'Windows'
+        run: git config --system core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --project services/knowledge --frozen --extra embed --extra extract
+      # --no-bail: every package reports, so one failure does not hide the others.
+      - name: TypeScript tests
+        run: pnpm -r --no-bail run test
+      - name: Python tests
+        run: uv run --project services/knowledge pytest services/knowledge -m "not boot" -q
+
+  evals:
+    name: Retrieval and fact-check evals
+    # Blocking: a drop below a floor in tests/eval/*/thresholds.json fails the
+    # build. Offline and deterministic: the hash embedder and the offline test
+    # models, no provider keys, no network beyond this job's Postgres.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.1-pg17
+        env: { POSTGRES_USER: ancile, POSTGRES_PASSWORD: ancile, POSTGRES_DB: ancile }
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U ancile" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://ancile:ancile@localhost:5433/ancile
+      KNOWLEDGE_MODEL_DOWNLOAD: 'false'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --project services/knowledge --frozen
+      - name: Retrieval and citations (hash embedder, Postgres)
+        run: uv run --project services/knowledge python tests/eval/retrieval/run.py --embedder hash --prepare --report retrieval-report.json
+      - name: Fact-check verdicts (offline verifier)
+        run: pnpm --filter @nvx/ancile-core run eval:factcheck --report ../../factcheck-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-reports
+          path: |
+            retrieval-report.json
+            factcheck-report.json
+          if-no-files-found: ignore
+
+  a11y:
+    name: Accessibility
+    # Blocking: axe (WCAG 2.2 AA tags) on every Cockpit route and the open
+    # palette, dark and light, on the demo data. Any serious or critical
+    # violation fails the build. No backend, so it is quick; the crawl in the
+    # e2e job repeats the check against the real stack.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e a11y --project=chromium-dark --project=chromium-light
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: a11y-results, path: test-results, if-no-files-found: ignore }
+
+  gallery:
+    name: States gallery and layout check (${{ matrix.engine }})
+    # Not a required check yet: `pnpm test:gallery` is the check to run locally before a UI
+    # change is merged (Chromium; --webkit adds WebKit). This job runs the same on Linux, one
+    # job per engine, Chromium and WebKit (the engine of the macOS app and of WebKitGTK), on
+    # fixtures only: no Core, on its own port (:7911). A fault not in tests/gallery/baseline.json
+    # fails it, and so does a baseline entry that no longer shows.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps ${{ matrix.engine }} chromium
+      # The release build, then the check that none of the gallery is in it (ci.yml has no other build job).
+      - run: pnpm --filter @nvx/ancile-cockpit run build
+      - run: pnpm test:gallery --project ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gallery-${{ matrix.engine }}
+          path: gallery-report
+          retention-days: 14
+          if-no-files-found: ignore
+
+  perf:
+    name: Efficiency budgets (not blocking yet)
+    # Efficiency budgets (docs/testing.md). `pnpm perf` starts a stack of its own (its own Postgres, ports above
+    # 7900, offline models, no provider keys) and measures CPU and memory at rest, the timers that keep the window
+    # awake, start-up, and the database statements behind each main route. The report is uploaded as an artifact.
+    # The last report is kept as the baseline for the next run on this runner, and the job says when a number is
+    # more than 10% worse or a timer at rest is new.
+    # Not blocking yet: continue-on-error keeps the job from failing the workflow.
+    # TODO(phase-6): make this job blocking: remove continue-on-error on the job and on the perf step, and add
+    # --enforce to the step so the absolute budgets (scripts/perf/budgets.json) fail it too.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --project services/knowledge --frozen --extra embed --extra extract
+      - run: pnpm exec playwright install --with-deps chromium
+      # The release build, so start-up is also measured the way a person gets it (served by Core). vite build alone:
+      # the bundle budget is its own gate.
+      - run: pnpm --filter @nvx/ancile-cockpit exec vite build
+      # Perf mode must not ship: none of the timer counter may be in the release build.
+      - run: node apps/cockpit/scripts/no-perf.mjs
+      - name: Baseline from the last run on this runner
+        uses: actions/cache@v4
+        with:
+          path: perf-baseline.json
+          key: perf-baseline-${{ runner.os }}-${{ github.sha }}
+          restore-keys: perf-baseline-${{ runner.os }}-
+      - name: Measure
+        # continue-on-error: a regression is reported (and annotated), the baseline below is still kept.
+        continue-on-error: true
+        # --core=built: Core as built (production), serving the release Cockpit, the shape the budgets are about.
+        run: |
+          if [ -f perf-baseline.json ]; then
+            pnpm perf --core=built --report --label "CI ${{ runner.os }}" --compare perf-baseline.json
+          else
+            pnpm perf --core=built --report --label "CI ${{ runner.os }}"
+          fi
+      - name: Keep this report as the next baseline
+        if: always()
+        run: |
+          if [ -f perf-report.json ]; then cp perf-report.json perf-baseline.json; fi
+          if [ -f perf-report.md ]; then cat perf-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-report
+          path: |
+            perf-report.json
+            perf-report.md
+            .ancile/perf/logs
+          retention-days: 30
+          if-no-files-found: ignore
+
+  e2e:
+    name: End to end, chaos and load
+    runs-on: ubuntu-latest
+    needs: [lint]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --project services/knowledge --frozen --extra embed --extra extract
+      # WebKit too: the macOS app draws with Safari's engine and the Linux app with WebKitGTK.
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      # Cockpit alone (demo data): shell, theme, palette.
+      - run: pnpm test:e2e --project=chromium-dark --project=chromium-light
+      # The real stack: the test profile (ports 7800-7830, its own database),
+      # embedded Postgres, the offline models. No Docker, no provider keys.
+      - name: Start the test profile
+        run: |
+          pnpm start:e2e > stack.log 2>&1 &
+          # /ready needs no install key (Core answers /api/v1 only to its owner, docs/api.md).
+          for i in $(seq 1 120); do curl -sf http://localhost:7800/ready >/dev/null && break; sleep 3; done
+          curl -sf http://localhost:7800/ready
+          pnpm seed --e2e
+      - name: Journeys
+        run: E2E_BACKEND=1 pnpm test:e2e --project=chromium-dark
+      - name: Every control on every route (desktop, phone, both themes)
+        run: E2E_BACKEND=1 E2E_CRAWL=1 pnpm test:e2e crawl --project=chromium-dark --project=chromium-light --project=phone
+      # Playwright's WebKit build on Linux, the engine family of the Linux app. Safari's own build
+      # draws a little differently; the states gallery gains the same two projects when it lands.
+      - name: Every control on every route in WebKit (both themes)
+        run: E2E_BACKEND=1 E2E_CRAWL=1 pnpm test:e2e crawl --project=webkit-dark --project=webkit-light
+      # Load runs before Chaos, which restarts Postgres and Core: measured on a
+      # cold, just-restarted stack it reported 3 to 10 times the real overhead.
+      - name: Load (50 concurrent streams)
+        # TODO(phase-6): make blocking once p95 stays under the 150 ms budget.
+        continue-on-error: true
+        run: pnpm test:load
+      - name: Chaos
+        run: E2E_BACKEND=1 pnpm test:chaos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-artifacts
+          path: |
+            test-results
+            crawl-report
+            stack.log
+          if-no-files-found: ignore

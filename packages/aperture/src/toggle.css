@@ -1,0 +1,536 @@
+/* ==========================================================================
+   Toggles: switch, checkbox, radio, segmented choice (UO1a)
+
+   Study 6 (studies kit.css .sw, .cb, .rd, .segc): a groove, a box and a
+   ring cut into the surface; on is ink (by Day dark, by Night light), never
+   violet. A thumb you hold is round (direction §7: soft round where the hand
+   goes); a box is cut. Tokens only. Top-level rules only.
+
+   States: rest, hover (the edge darkens), press (the thumb squashes, the box
+           dips), focus (a line inside the box), disabled (faded, not-allowed),
+           on, and mixed (a checkbox).
+   Touch:  a hit area of --hit (44 on touch) around the drawn control, as a
+           pseudo-element on the unclipped button; a labelled row grows to
+           --ctl instead.
+   ========================================================================== */
+
+.ap-switch,
+.ap-check,
+.ap-radio {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ap-switch::before,
+.ap-check::before,
+.ap-radio::before {
+  content: '';
+  position: absolute;
+  inset: min(-6px, calc((100% - var(--hit, 24px)) / 2)) min(-2px, calc((100% - var(--hit, 24px)) / 2));
+}
+:is(.ap-switch, .ap-check, .ap-radio):disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+:is(.ap-switch, .ap-check, .ap-radio):focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+
+/* ---- Switch: a groove, a round thumb ---------------------------------------- */
+/* The button is the place to press: the groove's size with a fine pointer, a touch target on touch (the
+   groove stays its size inside it), so a neighbouring row can never cut the press area short. */
+.ap-switch {
+  display: inline-grid;
+  place-items: center;
+  width: max(40px, calc(var(--ctl, 24px) - 2px));
+  /* 24 px at the least (WCAG 2.5.8): the groove inside is 22. */
+  height: max(24px, var(--ctl, 24px));
+}
+.ap-switch__track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--well);
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 2px 3px rgb(var(--shade-rgb) / 0.2);
+  transition:
+    background-color var(--d-short) var(--ease-out),
+    box-shadow var(--d-short) var(--ease-out);
+}
+.ap-switch:hover:not(:disabled) .ap-switch__track {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--ink) 34%, transparent),
+    inset 0 2px 3px rgb(var(--shade-rgb) / 0.2);
+}
+.ap-switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, var(--raise), var(--surface-2));
+  box-shadow:
+    0 1px 2px rgb(var(--shade-rgb) / 0.45),
+    0 0 0 1px var(--hair-2);
+  transition:
+    translate var(--d-medium) var(--ease-spring),
+    width var(--d-micro) var(--ease-out);
+}
+.ap-switch:active:not(:disabled) .ap-switch__thumb {
+  width: 20px;
+}
+.ap-switch[aria-checked='true'] .ap-switch__track {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--ink) 80%, transparent), var(--ink));
+  box-shadow: inset 0 2px 3px rgb(var(--c-black) / 0.35);
+}
+[data-theme='dark'] .ap-switch[aria-checked='true'] .ap-switch__track {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--ink) 70%, transparent),
+    color-mix(in oklab, var(--ink) 88%, transparent)
+  );
+}
+[data-theme='dark'] .ap-switch[aria-checked='true'] .ap-switch__thumb {
+  background: radial-gradient(circle at 40% 30%, var(--surface-2), var(--well));
+  box-shadow: 0 0 0 1px rgb(var(--c-black) / 0.4);
+}
+.ap-switch[aria-checked='true'] .ap-switch__thumb {
+  translate: 18px 0;
+}
+.ap-switch[aria-checked='true']:active:not(:disabled) .ap-switch__thumb {
+  translate: 14px 0;
+}
+
+/* ---- Checkbox: a cut box, ink when on --------------------------------------- */
+.ap-check {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.ap-check__box {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--surface);
+  background: linear-gradient(180deg, var(--well), var(--raise));
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 40%, transparent),
+    inset 0 1px 2px rgb(var(--shade-rgb) / 0.2);
+  transition:
+    background-color var(--d-micro) var(--ease-out),
+    transform var(--d-short) var(--ease-spring);
+}
+.ap-check__box svg {
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  transition: stroke-dashoffset var(--d-short) var(--ease-out);
+}
+.ap-check:hover:not(:disabled) .ap-check__box {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 65%, transparent),
+    inset 0 1px 2px rgb(var(--shade-rgb) / 0.2);
+}
+.ap-check:active:not(:disabled) .ap-check__box {
+  transform: scale(var(--press, 0.97));
+}
+.ap-check:is([aria-checked='true'], [aria-checked='mixed']) .ap-check__box {
+  background: var(--ink);
+  box-shadow: none;
+}
+.ap-check:is([aria-checked='true'], [aria-checked='mixed']) .ap-check__box svg {
+  stroke-dashoffset: 0;
+}
+/* A checkbox with its words beside it: the whole row is the target */
+.ap-check--labelled {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  place-items: unset;
+  align-items: center;
+  gap: 9px;
+  width: auto;
+  height: auto;
+  min-height: max(24px, var(--ctl, 24px));
+  text-align: start;
+}
+.ap-check--labelled::before {
+  inset: 0;
+}
+.ap-check--labelled .ap-check__box {
+  flex: none;
+}
+.ap-check__label {
+  min-width: 0;
+  font-size: var(--t-ui);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Radio: a ring, an ink dot when chosen ---------------------------------- */
+.ap-radios {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ap-radios--inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.ap-radio {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  min-height: max(24px, var(--ctl, 24px));
+  padding: 2px 0;
+  text-align: start;
+}
+.ap-radio::before {
+  inset: 0;
+}
+.ap-radio__dot {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--well), var(--raise));
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 40%, transparent);
+  transition: box-shadow var(--d-micro) var(--ease-out);
+}
+.ap-radio__dot::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+  transform: scale(0);
+  transition: transform var(--d-short) var(--ease-spring);
+}
+.ap-radio:hover:not(:disabled) .ap-radio__dot {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 65%, transparent);
+}
+.ap-radio[aria-checked='true'] .ap-radio__dot {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.ap-radio[aria-checked='true'] .ap-radio__dot::after {
+  transform: scale(1);
+}
+/* The ring on its own, as the item of a group drawn elsewhere (a Radix radio group's item) */
+button.ap-radio__dot {
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+button.ap-radio__dot:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 65%, transparent);
+}
+button.ap-radio__dot[aria-checked='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+button.ap-radio__dot[aria-checked='true']::after {
+  transform: scale(1);
+}
+button.ap-radio__dot:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-radio__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 1px;
+}
+.ap-radio__label {
+  font-size: var(--t-ui);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.ap-radio__hint {
+  font-size: var(--t-small);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Segmented: one well, a raised plate that slides to the choice ------------
+   The choice has to be unmistakable at a glance, in both worlds (clarity pass): the chosen option is a raised plate
+   with a hard 1 px edge in --ink-3 (3:1 or more against the well, the 3:1 non-text floor of WCAG 1.4.11; the test
+   clarityControls.test.tsx measures it for every look), its words are --ink at weight 500, and the others are
+   --ink-2 at 400. Two cues that do not depend on colour (the edge and the weight), no tick, and no signal violet:
+   violet is focus, the primary action and live state, never a choice. The edge is the plate's own shape, drawn as
+   two cut layers so it follows the chamfer instead of being clipped by it. */
+.ap-seg {
+  --seg-cut: 6px;
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px;
+  gap: 2px;
+  background: var(--well);
+  clip-path: polygon(
+    var(--seg-cut) 0,
+    100% 0,
+    100% calc(100% - var(--seg-cut)),
+    calc(100% - var(--seg-cut)) 100%,
+    0 100%,
+    0 var(--seg-cut)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--hair-2),
+    inset 0 1px 3px rgb(var(--shade-rgb) / 0.25);
+}
+.ap-seg__plate,
+.ap-seg__opt[data-plate],
+.ap-seg__opt[data-state='checked'] {
+  background: var(--ink-3);
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+.ap-seg__plate::before,
+.ap-seg__opt[data-plate]::before,
+.ap-seg__opt[data-state='checked']::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: linear-gradient(180deg, var(--raise), var(--surface-2));
+  box-shadow: inset 0 -2px 0 var(--hair-2);
+  clip-path: polygon(3px 0, 100% 0, 100% calc(100% - 3px), calc(100% - 3px) 100%, 0 100%, 0 3px);
+}
+.ap-seg__plate,
+.ap-seg__opt[data-plate],
+.ap-seg__opt[data-state='checked'] {
+  isolation: isolate;
+}
+.ap-seg__plate {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transition:
+    transform var(--d-short) var(--ease-spring),
+    width var(--d-short) var(--ease-spring),
+    height var(--d-short) var(--ease-spring);
+}
+.ap-seg__opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: max(32px, var(--ctl, 24px));
+  padding: 4px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--t-ui);
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: color var(--d-micro) var(--ease-out);
+}
+.ap-seg__opt:hover:not(:disabled) {
+  color: var(--ink);
+}
+.ap-seg__opt:is([aria-checked='true'], [data-state='checked']) {
+  color: var(--ink);
+  font-weight: 500;
+}
+.ap-seg__opt:active:not(:disabled) {
+  color: var(--ink);
+}
+.ap-seg__opt:disabled {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+.ap-seg__opt:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.ap-seg__icon {
+  display: inline-flex;
+  flex: none;
+}
+/* The label reserves the width of its heavier form, so choosing never makes the row grow or the plate jump. */
+.ap-seg__label {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.ap-seg__label::after {
+  content: attr(data-seg);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 500;
+  pointer-events: none;
+  user-select: none;
+}
+.ap-seg--sm .ap-seg__opt {
+  min-height: max(28px, var(--ctl, 24px));
+  padding: 3px 11px;
+}
+:root[data-targets='large'] .ap-seg__opt {
+  min-height: 44px;
+}
+
+/* ---- A bare native checkbox or radio (no class) wears the family look -------
+   For a form row whose label already wraps a native input: the box and the ring
+   are drawn on the input itself, so its label stays the target. */
+input:is([type='checkbox'], [type='radio']):not([class]) {
+  appearance: none;
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  margin: 1px 0 0;
+  color: var(--ink);
+  cursor: pointer;
+  background: linear-gradient(180deg, var(--well), var(--raise));
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 40%, transparent),
+    inset 0 1px 2px rgb(var(--shade-rgb) / 0.2);
+  transition:
+    background-color var(--d-micro) var(--ease-out),
+    box-shadow var(--d-micro) var(--ease-out);
+}
+/* A bare checkbox is not cut, so its focus line can sit outside it, clear of the ink it fills with */
+input[type='checkbox']:not([class]) {
+  border-radius: 3px;
+}
+input[type='radio']:not([class]) {
+  border-radius: 50%;
+}
+input:is([type='checkbox'], [type='radio']):not([class]):hover:not(:disabled) {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 65%, transparent),
+    inset 0 1px 2px rgb(var(--shade-rgb) / 0.2);
+}
+input[type='checkbox']:not([class]):is(:checked, :indeterminate) {
+  background: var(--ink);
+  box-shadow: none;
+}
+input[type='checkbox']:not([class]):checked::after {
+  content: '';
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid var(--surface);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+input[type='checkbox']:not([class]):indeterminate::after {
+  content: '';
+  width: 9px;
+  height: 2px;
+  background: var(--surface);
+}
+input[type='radio']:not([class]):checked {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+input[type='radio']:not([class]):checked::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+input:is([type='checkbox'], [type='radio']):not([class]):disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+input:is([type='checkbox'], [type='radio']):not([class]):focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 2px;
+}
+/* The label that wraps a bare toggle is its target: tall enough to press */
+label:has(> input:is([type='checkbox'], [type='radio']):not([class])) {
+  min-height: max(24px, var(--ctl, 24px));
+}
+:root[data-targets='large'] label:has(> input:is([type='checkbox'], [type='radio']):not([class])) {
+  min-height: 44px;
+}
+@media (forced-colors: active) {
+  /* The system draws a bare native checkbox and radio best */
+  input:is([type='checkbox'], [type='radio']):not([class]) {
+    appearance: auto;
+    clip-path: none;
+  }
+  input:is([type='checkbox'], [type='radio']):not([class])::after {
+    content: none;
+  }
+}
+
+/* ---- High contrast and forced colours ------------------------------------- */
+:root[data-contrast='high'] .ap-switch__track,
+:root[data-contrast='high'] .ap-check__box,
+:root[data-contrast='high'] .ap-radio__dot {
+  box-shadow: inset 0 0 0 2px var(--ink-2);
+}
+@media (forced-colors: active) {
+  .ap-switch__track,
+  .ap-check__box,
+  .ap-radio__dot {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    clip-path: none;
+  }
+  .ap-switch[aria-checked='true'] .ap-switch__track,
+  .ap-check:is([aria-checked='true'], [aria-checked='mixed']) .ap-check__box {
+    background: ButtonText;
+    color: ButtonFace;
+  }
+  .ap-switch[aria-checked='true'] .ap-switch__thumb {
+    background: ButtonFace;
+  }
+  .ap-switch__thumb,
+  .ap-radio__dot::after {
+    background: CanvasText;
+  }
+  .ap-seg,
+  .ap-seg__plate {
+    clip-path: none;
+    border: 1px solid CanvasText;
+  }
+  .ap-seg__plate::before,
+  .ap-seg__opt:is([data-plate], [data-state='checked'])::before {
+    display: none;
+  }
+  /* The choice is marked by an edge and weight, never a Highlight fill: the focus line is Highlight (access.css). */
+  .ap-seg__opt:is([aria-checked='true'], [data-state='checked']) {
+    box-shadow: none;
+    outline: 2px solid ButtonText;
+    outline-offset: -4px;
+    font-weight: 750;
+  }
+  :is(.ap-switch, .ap-check, .ap-radio, .ap-seg__opt):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

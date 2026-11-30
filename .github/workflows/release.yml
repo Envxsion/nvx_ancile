@@ -1,0 +1,211 @@
+name: Release
+
+# A tag like v0.2.0 builds, tests and publishes a release. The free edition
+# is a public asset of this repository's GitHub release, and nvx.sh offers
+# it to the updater by pointing at that asset. The Pro edition is built only
+# when PRO_REPO_TOKEN is set, and is never published here.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: '22.17'
+  PYTHON_VERSION: '3.12'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Job-level, so a step's `if` can see it (a step's own env is not visible there).
+    steps:
+      # The free edition only: this job publishes to the public GitHub release.
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      # The extras the suite itself needs: test_extract (MarkItDown) and test_ocr (Pillow, from fastembed).
+      - run: uv sync --project services/knowledge --frozen --extra embed --extra extract
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm -r run test
+      - run: uv run --project services/knowledge pytest services/knowledge -m "not boot" -q
+      - run: pnpm build
+      - name: Package
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          out="nvx-ancile-${v}-free"
+          mkdir -p "dist/$out"
+          git archive --format=tar HEAD | tar -x -C "dist/$out"
+          cp -r apps/cockpit/dist "dist/$out/apps/cockpit/dist"
+          tar -C dist -czf "dist/$out.tar.gz" "$out"
+          (cd dist && sha256sum "$out.tar.gz" > "$out.tar.gz.sha256")
+      - uses: softprops/action-gh-release@v2
+        with:
+          # Public, not a draft: nvx.sh points the updater at these files.
+          draft: false
+          generate_release_notes: true
+          files: |
+            dist/*.tar.gz
+            dist/*.sha256
+
+  # The desktop app (apps/desktop, Tauri): installers for each platform, built
+  # on that platform. Signing and auto-update switch on only when their
+  # secrets exist; nothing secret is in the repository.
+  #   Windows code signing   WINDOWS_CERTIFICATE (base64 .pfx), WINDOWS_CERTIFICATE_PASSWORD
+  #   macOS signing/notarise APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD,
+  #                          APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID
+  #   Update signatures      TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+  #                          (the public key is committed: plugins.updater.pubkey in tauri.conf.json,
+  #                          and each .sig is checked against it before anything is made public)
+  #   nvx.sh uploads         NVX_RELEASE_TOKEN (the product's release token)
+  #   Pro edition            PRO_REPO_TOKEN
+  desktop:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            bundles: nsis,msi
+          - os: macos-14
+            bundles: dmg,app
+          - os: ubuntu-22.04
+            bundles: appimage,deb
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      PRO_REPO_TOKEN: '${{ secrets.PRO_REPO_TOKEN }}'
+      NVX_RELEASE_TOKEN: '${{ secrets.NVX_RELEASE_TOKEN }}'
+      WINDOWS_CERTIFICATE: '${{ secrets.WINDOWS_CERTIFICATE }}'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsecret-1-dev
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+        with: { enable-cache: true }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: 'apps/desktop/src-tauri -> target' }
+      - run: pnpm install --frozen-lockfile
+      # bundle.mjs also writes THIRD_PARTY_LICENSES.txt into sidecars/ (installed with the
+      # app) and fails here if a shipped package has a denied or unknown licence.
+      - name: Sidecars (Postgres, Node, Core, Cockpit, Knowledge) and licences, free edition
+        env: { NVX_TIER: free }
+        run: pnpm --filter @nvx/ancile-desktop sidecars
+      # The public key is committed in tauri.conf.json (plugins.updater.pubkey) and build.rs fails a
+      # release build without it; the private key is a secret the signer reads at bundle time and is
+      # never in the repository. A release with no signing key is refused here, not built unsigned.
+      - name: Updater configuration
+        id: updater
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: '${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}'
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "TAURI_SIGNING_PRIVATE_KEY is not set: a release build must sign its update bundles (docs/desktop.md, Signed updates)." >&2
+            exit 1
+          fi
+          node -e "require('fs').writeFileSync('apps/desktop/src-tauri/updater.json', JSON.stringify({bundle:{createUpdaterArtifacts:true}}))"
+          echo "args=--features updater --config src-tauri/updater.json" >> "$GITHUB_OUTPUT"
+      - name: Windows signing certificate
+        if: runner.os == 'Windows' && env.WINDOWS_CERTIFICATE != ''
+        env:
+          WINDOWS_CERTIFICATE_PASSWORD: '${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}'
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force)
+          Remove-Item $pfx
+          node -e "const f='apps/desktop/src-tauri/tauri.conf.json';const c=JSON.parse(require('fs').readFileSync(f,'utf8'));c.bundle.windows.certificateThumbprint='$($cert.Thumbprint)';c.bundle.windows.digestAlgorithm='sha256';c.bundle.windows.timestampUrl='http://timestamp.digicert.com';require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+      - name: Build the installers (free)
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: '${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}'
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}'
+          APPLE_CERTIFICATE: '${{ secrets.APPLE_CERTIFICATE }}'
+          APPLE_CERTIFICATE_PASSWORD: '${{ secrets.APPLE_CERTIFICATE_PASSWORD }}'
+          APPLE_SIGNING_IDENTITY: '${{ secrets.APPLE_SIGNING_IDENTITY }}'
+          APPLE_ID: '${{ secrets.APPLE_ID }}'
+          APPLE_PASSWORD: '${{ secrets.APPLE_PASSWORD }}'
+          APPLE_TEAM_ID: '${{ secrets.APPLE_TEAM_ID }}'
+        run: pnpm tauri build --bundles ${{ matrix.bundles }} ${{ steps.updater.outputs.args }}
+      # Repository secrets cannot be read back, so nothing else proves the stored signing key is the one
+      # the committed public key was made from except the signatures themselves. Every .sig is checked against
+      # plugins.updater.pubkey before any file becomes public; a mismatch fails the job here, with the reason.
+      - name: Check the update signatures against the committed public key
+        working-directory: apps/desktop
+        shell: bash
+        run: node scripts/publish-release.mjs --verify
+      - uses: softprops/action-gh-release@v2
+        with:
+          # Public, not a draft: nvx.sh points the updater at these files.
+          draft: false
+          files: |
+            apps/desktop/src-tauri/target/release/bundle/**/*.exe
+            apps/desktop/src-tauri/target/release/bundle/**/*.msi
+            apps/desktop/src-tauri/target/release/bundle/**/*.dmg
+            apps/desktop/src-tauri/target/release/bundle/**/*.AppImage
+            apps/desktop/src-tauri/target/release/bundle/**/*.deb
+            apps/desktop/src-tauri/target/release/bundle/**/*.sig
+            apps/desktop/src-tauri/target/release/bundle/**/*.tar.gz
+      - name: Publish the free edition on nvx.sh (points at the GitHub asset)
+        if: env.NVX_RELEASE_TOKEN != ''
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          GITHUB_TOKEN: '${{ github.token }}'
+        run: node scripts/publish-release.mjs --edition free --version "${GITHUB_REF_NAME#v}" --github-release "$GITHUB_REF_NAME"
+      # The Pro edition: built to prove it builds, then kept. It never goes to
+      # GitHub (releases or artifacts), which would make it public.
+      - name: Pro (private)
+        if: env.PRO_REPO_TOKEN != ''
+        shell: bash
+        run: |
+          git config --global url."https://x-access-token:${PRO_REPO_TOKEN}@github.com/".insteadOf "https://github.com/"
+          git submodule update --init --depth 1 pro
+          rm -rf apps/desktop/src-tauri/target/release/bundle
+      # Core and the Cockpit are rebuilt with the Pro parts, without source maps.
+      - name: Core and Cockpit with Pro bundled
+        if: env.PRO_REPO_TOKEN != ''
+        run: pnpm --filter @nvx/ancile-desktop sidecars core cockpit
+      - name: Build the installers (Pro)
+        if: env.PRO_REPO_TOKEN != ''
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: '${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}'
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}'
+          APPLE_CERTIFICATE: '${{ secrets.APPLE_CERTIFICATE }}'
+          APPLE_CERTIFICATE_PASSWORD: '${{ secrets.APPLE_CERTIFICATE_PASSWORD }}'
+          APPLE_SIGNING_IDENTITY: '${{ secrets.APPLE_SIGNING_IDENTITY }}'
+          APPLE_ID: '${{ secrets.APPLE_ID }}'
+          APPLE_PASSWORD: '${{ secrets.APPLE_PASSWORD }}'
+          APPLE_TEAM_ID: '${{ secrets.APPLE_TEAM_ID }}'
+        run: pnpm tauri build --bundles ${{ matrix.bundles }} ${{ steps.updater.outputs.args }}
+      - name: Check the Pro update signatures against the committed public key
+        if: env.PRO_REPO_TOKEN != ''
+        working-directory: apps/desktop
+        shell: bash
+        run: node scripts/publish-release.mjs --verify
+      - name: Publish the Pro edition on nvx.sh (private)
+        if: env.PRO_REPO_TOKEN != '' && env.NVX_RELEASE_TOKEN != ''
+        working-directory: apps/desktop
+        shell: bash
+        run: node scripts/publish-release.mjs --edition pro --version "${GITHUB_REF_NAME#v}" --upload

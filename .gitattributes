@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.sh text eol=lf
+*.ps1 text eol=crlf
+# LT2: append-only lists. Two branches that each add lines merge without a conflict.
+packages/contracts/src/index.ts merge=union
+docs/api.md merge=union
+docs/errors.md merge=union

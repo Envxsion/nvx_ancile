@@ -1,0 +1,6 @@
+{
+ "entries": [
+  {"id":"aperture.controls","state":"hardText","variant":"base","rule":"spill","target":"button.ap-btn.ap-btn--primary (text)","row":"UO1"},
+  {"id":"aperture.controls","state":"hardText","variant":"base","rule":"tap","target":"button.ap-btn.ap-btn--link [fine]","row":"UO1"}
+ ]
+}

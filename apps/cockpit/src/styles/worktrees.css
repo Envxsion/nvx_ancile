@@ -1,0 +1,137 @@
+/* ---------------------------------------------------------------------------
+   Run worktrees (RP2a): the card under an answer whose run worked in its own folder.
+   Tokens only. Quiet by default: a run that shared the folder draws nothing; the card is a hairline and
+   a surface tint, no shadow; its set-up notes are folded away. Container queries only.
+   --------------------------------------------------------------------------- */
+
+.wt-card {
+  container-type: inline-size;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  background: var(--wash);
+  font-size: var(--t-ui);
+  line-height: 1.5;
+}
+.wt-card p,
+.wt-card ul {
+  margin: 0;
+}
+.wt-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.wt-card__title {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wt-card__branch {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--t-ui);
+  color: var(--mute);
+}
+.wt-card__sum,
+.wt-card__sandbox,
+.wt-card__notes {
+  font-size: var(--t-ui);
+  color: var(--mute);
+}
+.wt-card__warn {
+  font-size: var(--t-ui);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.wt-card__setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  font-size: var(--t-ui);
+  overflow-wrap: anywhere;
+}
+.wt-card__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.wt-card__ask {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hair);
+}
+.wt-card__files {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+  max-height: 30vh;
+  overflow: auto;
+}
+.wt-card__file {
+  display: grid;
+  grid-template-columns: 1.5em minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  font-size: var(--t-ui);
+}
+.wt-card__path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-card__status,
+.wt-card__num {
+  color: var(--mute);
+}
+.wt-card__notes summary {
+  cursor: pointer;
+  padding-block: 2px; /* a 20px line plus 4px meets the 24px floor for a fine pointer */
+}
+:root[data-targets='large'] .wt-card__notes summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.wt-card__notes ul {
+  padding-left: 1.2em;
+}
+.wt-card__out {
+  margin: 4px 0 0;
+  max-height: 20vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--t-ui);
+}
+@container (max-width: 360px) {
+  .wt-card__buttons {
+    gap: 6px;
+  }
+}
+
+/* RP2c: the list the person edits before saying yes. */
+.wt-card textarea.wt-card__out {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-md);
+  padding: 4px 6px;
+}

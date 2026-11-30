@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Night: the dark world, and its default look, basalt
+
+   Blacks and greys, lit from a violet lamp. The values are the approved
+   studies' (base.css, data-theme="basalt").
+   Every semantic token (semantic.css lists them) is defined here and in
+   world-day.css; a test fails if either world misses one. The other Night
+   looks (TT1) add blocks keyed [data-theme='dark'][data-look='...'].
+
+   Top-level rules only: no @layer, no nesting (test/tokenCss.ts reads
+   top-level rules).
+   ========================================================================== */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Ground, and the two stops of the field of light it carries */
+  --ground: #08090c;
+  --ground-rgb: 8 9 12;
+  --ground-a: #141a26;
+  --ground-b: #05060a;
+
+  /* Surfaces. A tile's face runs --surface-a to --surface; raised work sits
+     on --raise; --well is the inset (code, inputs); --side is a slab's
+     thickness edge. */
+  --surface: #101318;
+  --surface-a: #161a22;
+  --surface-2: #191d26;
+  --raise: #1b1f28;
+  --well: #0b0d11;
+  --side: #050608;
+
+  /* Ink */
+  --ink: #eef0f2;
+  --ink-rgb: 238 240 242;
+  --ink-2: #c3c7cd;
+  --ink-3: #8e939b;
+
+  /* Edges */
+  --hair: rgb(238 240 242 / 0.08);
+  --hair-2: rgb(238 240 242 / 0.16);
+
+  /* Light. One still position per world until D12 moves it: a lamp at
+     22:30, upper left. --lx/--ly point towards the light. */
+  --light-rgb: 157 134 255;
+  --shade-rgb: 0 0 0;
+  --glow-1-rgb: 150 120 255;
+  --glow-2-rgb: 40 200 190;
+  --lx: -0.35;
+  --ly: -0.94;
+  --sun-warmth: 0;
+
+  /* Brand. Signal is never a state colour. */
+  --signal: #9d86ff;
+  --signal-rgb: 157 134 255;
+  --signal-fill: #7d63f2;
+  --gold: #d9b45a;
+  --gold-rgb: 217 180 90;
+  --glint: #f0d58e;
+  /* The Pro heart of the mark (mark.tsx): gold to saffron, a lit stroke on the
+     dark ground, so brighter and warmer. Not a status, a link or a button. */
+  --glint-1: #f3d37a;
+  --glint-2: #f08a2c;
+  --saffron: #f2913d;
+
+  /* Status. Each always comes with a shape (DX1). */
+  --ok: #4fd1a0;
+  --ok-rgb: 79 209 160;
+  --fail: #ff6b5e;
+  --fail-rgb: 255 107 94;
+  --warn: #e8b13a;
+  --warn-rgb: 232 177 58;
+  --info: #79a8f0;
+  --info-rgb: 121 168 240;
+
+  /* Other */
+  --code-ground: #0d1015;
+  --dot: #f4f4f6;
+
+  /* The identity ramp: models, branches, compute nodes. One luminance band,
+     spread round the wheel, chalk as the colour-blind-safe neutral. Ancile
+     never assigns --s-violet to anything, because it sits beside the signal. */
+  --s-coral: #ef6f52;
+  --s-amber: #eca93a;
+  --s-jade: #3fcf8e;
+  --s-cyan: #4fd6ea;
+  --s-azure: #5a8cf0;
+  --s-violet: #9a7bf5;
+  --s-magenta: #e56ec4;
+  --s-chalk: #dfe4ec;
+  /* The ramp as text: mixed this far with --ink in oklab. */
+  --ramp-ink: 100%;
+
+  /* Carried over from the graphite world (depth.css re-derives the shadows) */
+  --hi: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --hi-2: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  --vault: inset 0 1px 2px rgb(0 0 0 / 0.5), inset 0 0 0 1px var(--hair);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%);
+  /* Glass: thin enough that the blurred screen shows through, lit along its
+     top edge so it reads as a sheet even over a quiet ground. */
+  --glass: rgb(25 29 38 / 0.56);
+  --glass-thick: rgb(25 29 38 / 0.7);
+  --glass-sheen: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.07),
+    rgb(255 255 255 / 0.015) 28%,
+    transparent 60%
+  );
+  --glass-scrim: rgb(3 4 6 / 0.36);
+  --scrim: rgb(3 4 6 / 0.62);
+  --glow: 1;
+  /* Grain (prefs.css .grain, hard-light), when it is turned on */
+  --grain-opacity: 0.05;
+
+  /* Gilt: the family's brass, worn pale as champagne so it never reads as
+     --warn. It means kept, earned, owned. Never a button, a state, a link or
+     body text. pro.css draws with this kit (DX3 follow-up: rebase it on
+     --gold and --glint). */
+  --gilt: #d9b871;
+  --gilt-rgb: 217 184 113;
+  --gilt-hi: #f3e2b8;
+  --gilt-lo: #8a6a33;
+  --gilt-hair: linear-gradient(
+    135deg,
+    rgb(243 226 184 / 0.55),
+    rgb(185 143 78 / 0.25) 40%,
+    rgb(243 226 184 / 0.08) 60%,
+    rgb(201 163 98 / 0.4)
+  );
+  --gilt-sheen: linear-gradient(
+    100deg,
+    #b98f4e 0%,
+    #e8ce96 22%,
+    #f3e2b8 32%,
+    #c9a362 48%,
+    #8a6a33 70%,
+    #d2ac6c 100%
+  );
+  --gilt-glow: 0 0 0 1px rgb(217 184 113 / 0.22), 0 8px 24px -12px rgb(217 184 113 / 0.35);
+  --gilt-wash: rgb(var(--gilt-rgb) / 0.12);
+  --gilt-line: rgb(var(--gilt-rgb) / 0.6);
+  --gilt-1: #f3e2b8;
+  --gilt-shine-rgb: 243 226 184;
+  --gilt-2: #d9b871;
+  --gilt-3: #c9a362;
+  --gilt-4: #8a6a33;
+  --gilt-fill: linear-gradient(100deg, #f3e2b8 0%, #e8ce96 35%, #d9b871 70%, #e8ce96 100%);
+  --on-gilt: #1a1306;
+  --gilt-frame: linear-gradient(
+    135deg,
+    rgb(243 226 184 / 0.75),
+    rgb(185 143 78 / 0.35) 42%,
+    rgb(243 226 184 / 0.18) 62%,
+    rgb(201 163 98 / 0.65)
+  );
+  --gilt-glow-strong: 0 0 0 1px rgb(217 184 113 / 0.32), 0 14px 34px -16px rgb(217 184 113 / 0.5);
+}

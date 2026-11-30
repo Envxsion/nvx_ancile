@@ -1,0 +1,29 @@
+# =============================================================================
+#  Fact-checking and confidence (DESIGN.md §10).
+#  Schema: packages/contracts/src/config.ts → FactcheckFile
+#  confidence = support·w.support + agreement·w.agreement + retrieval·w.retrieval
+#  The weights should sum to 1.
+# =============================================================================
+version: 1
+weights:
+  support: 0.5          # how strongly your sources back the claim
+  agreement: 0.3        # whether an independent verifier agrees with the generator
+  retrieval: 0.2        # how good the evidence that was found is
+thresholds:
+  contradict: 0.6       # contradicting evidence above this marks a claim contradicted
+  verified: 0.5         # the verdict follows the checker's stance: "supported" with a passage behind it
+                        # verifies a claim. This is the least sure (0 to 1) the checker may say it is
+                        # when it supports it; under it the claim stays unverified. Escalation (under 0.6) is separate
+  relevant: 0.15        # a source passage less relevant than this is not evidence (relevance = 0.6 x reranker
+                        # score + 0.4 x shared words: 0 to 0.05 for another subject, 0.3 and up on the subject).
+                        # With none left, an obvious claim goes to common knowledge, any other reads: no source covers it.
+web_search: true        # a claim the notebook's sources do not cover is looked up on the web (claim text only). This is the default for
+                        # notebooks that never chose; a notebook's "Use the web when sources don't cover a claim" wins. Needs a web
+                        # search: SEARXNG_URL, or a Google, OpenRouter or Anthropic key already set. Never in a private notebook
+                        # unless Settings → Private notebooks allows it
+web_daily_cap_usd: 0.25 # most web lookups through a model may cost in a day (USD). SearXNG is free and not counted. 0: no model lookups
+limits:                 # hard limits on one fact-check. A claim that hits one reads "Not checked: <reason>"
+  calls_per_claim: 3    # model calls for one claim: the check, a stronger second look, a repair of a bad reply
+  calls_per_check: 20   # model calls for the whole answer, finding the claims included
+  minutes: 6            # how long the whole check may take
+  spend_usd: 0.5        # most one check may spend on models (Claude Code plan use is not counted)

@@ -1,0 +1,101 @@
+/* ---------------------------------------------------------------------------
+   Wake now (CM3) and a machine's wake and stop fields (CM2). Tokens only.
+   Separated by a hairline and a surface tint, no shadow. Signal violet only on
+   the one primary action (Wake now) and on focus.
+   ------------------------------------------------------------------------ */
+
+.wake-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  border-radius: var(--r-md);
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  color: var(--fg-3);
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+.wake-line__icon {
+  flex: none;
+}
+.wake-line__text {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wake-line__act {
+  flex: 0 1 auto;
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+.wake-line__act[data-primary] {
+  box-shadow: inset 0 0 0 1px var(--signal);
+  color: var(--fg-1);
+}
+.wake-line[data-kind='failed'] .wake-line__text,
+.wake-line[data-kind='near-cap'] .wake-line__text {
+  color: var(--fg-2);
+}
+
+.wake-dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+.wake-fields {
+  display: grid;
+  gap: 12px;
+}
+.wake-fields__ssh {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+}
+.wake-fields__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: 8px;
+}
+.wake-fields__key {
+  min-height: 84px;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  resize: vertical;
+}
+.wake-fields .field__hint[data-bad] {
+  color: var(--fg-2);
+}
+
+/* The fields drawn in the gallery, and anywhere they are not in the dialog. */
+.wake-frame {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+}
+.wake-fields .field {
+  min-width: 0;
+}
+.wake-fields .field > span,
+.wake-fields .field__hint {
+  overflow-wrap: anywhere;
+}
+
+/* The checkbox rows (stop over SSH, remove the saved key): the whole row is the target, so the checkbox and its words sit side by side in a row
+   that meets the large-target floor (44px) rather than stacking in the field's grid. */
+.wake-fields .field--inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.wake-fields .field--inline > span {
+  margin-bottom: 0;
+}

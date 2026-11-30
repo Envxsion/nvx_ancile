@@ -1,0 +1,146 @@
+[
+  {
+    "dir": "out",
+    "msg": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "protocolVersion": 1,
+        "clientCapabilities": {
+          "fs": {
+            "readTextFile": true,
+            "writeTextFile": true
+          },
+          "terminal": true
+        },
+        "clientInfo": {
+          "name": "nvx-ancile",
+          "title": "NVX Ancile",
+          "version": "0.2.0"
+        }
+      }
+    }
+  },
+  {
+    "dir": "in",
+    "msg": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "protocolVersion": 1,
+        "agentCapabilities": {
+          "loadSession": false,
+          "promptCapabilities": {
+            "image": true
+          }
+        },
+        "authMethods": [],
+        "agentInfo": {
+          "name": "fake-dsh",
+          "version": "0.2.2-rc.1"
+        }
+      }
+    }
+  },
+  {
+    "dir": "out",
+    "msg": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "session/new",
+      "params": {
+        "cwd": "/work",
+        "mcpServers": []
+      }
+    }
+  },
+  {
+    "dir": "in",
+    "msg": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "sessionId": "sess_fake_1"
+      }
+    }
+  },
+  {
+    "dir": "out",
+    "msg": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "method": "session/prompt",
+      "params": {
+        "sessionId": "sess_fake_1",
+        "prompt": [
+          {
+            "type": "text",
+            "text": "Say hello"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "dir": "in",
+    "msg": {
+      "jsonrpc": "2.0",
+      "method": "session/update",
+      "params": {
+        "sessionId": "sess_fake_1",
+        "update": {
+          "sessionUpdate": "agent_thought_chunk",
+          "content": {
+            "type": "text",
+            "text": "Thinking."
+          }
+        }
+      }
+    }
+  },
+  {
+    "dir": "in",
+    "msg": {
+      "jsonrpc": "2.0",
+      "method": "session/update",
+      "params": {
+        "sessionId": "sess_fake_1",
+        "update": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "Hello "
+          }
+        }
+      }
+    }
+  },
+  {
+    "dir": "in",
+    "msg": {
+      "jsonrpc": "2.0",
+      "method": "session/update",
+      "params": {
+        "sessionId": "sess_fake_1",
+        "update": {
+          "sessionUpdate": "agent_message_chunk",
+          "content": {
+            "type": "text",
+            "text": "world (9)"
+          }
+        }
+      }
+    }
+  },
+  {
+    "dir": "in",
+    "msg": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "stopReason": "end_turn"
+      }
+    }
+  }
+]

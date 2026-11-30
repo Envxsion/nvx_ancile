@@ -1,0 +1,272 @@
+{
+  "spec": "EF1 §1 (efficiency budgets) and §2 (measuring)",
+  "about": "The absolute budgets are checked on a maintainer's machines before a release (pnpm perf --report --enforce). CI checks relative change only (pnpm perf --compare previous.json). CPU is a percentage of ONE core averaged over the rest window, so 100 means a core fully busy. An entry with measured:false is a budget this harness cannot see; the report says so instead of leaving it out. An id ending in .* applies to every metric that starts with the part before it.",
+  "relative": {
+    "maxWorsePercent": 10,
+    "failOnNewTimer": true
+  },
+  "noise": {
+    "about": "A change must be more than maxWorsePercent worse AND more than this much in absolute terms to count: a CPU reading of 0.20% going to 0.23% is 15% worse and is noise.",
+    "percent": 0.15,
+    "MB": 10,
+    "ms": 150,
+    "count": 0,
+    "bytes": 8192
+  },
+  "absolute": [
+    {
+      "id": "rest.cpu.cockpitMainThread",
+      "max": 1,
+      "unit": "percent",
+      "label": "Cockpit main thread at rest",
+      "from": "Rest: under 1% CPU on average"
+    },
+    {
+      "id": "rest.cpu.core",
+      "max": 0.5,
+      "unit": "percent",
+      "label": "Core at rest",
+      "from": "Rest: under 0.5% CPU"
+    },
+    {
+      "id": "rest.cpu.knowledge",
+      "max": 0.5,
+      "unit": "percent",
+      "label": "Knowledge at rest",
+      "from": "Rest: under 0.5% CPU"
+    },
+    {
+      "id": "rest.timers.tooFast",
+      "max": 0,
+      "unit": "count",
+      "label": "Timers firing more than once a minute",
+      "from": "Rest: no timer firing more often than once a minute"
+    },
+    {
+      "id": "rest.writes.total",
+      "max": 0,
+      "unit": "bytes",
+      "label": "Bytes written to disk at rest (all processes)",
+      "from": "Rest: no disk writes"
+    },
+    {
+      "id": "rest.cpu.gpu",
+      "max": 0.5,
+      "unit": "percent",
+      "label": "GPU process at rest",
+      "from": "Rest: GPU idle (no continuous compositing); the GPU process's CPU is the proxy"
+    },
+    {
+      "id": "memory.core",
+      "max": 250,
+      "unit": "MB",
+      "label": "Core memory",
+      "from": "Memory at rest: Core 250 MB"
+    },
+    {
+      "id": "memory.knowledge",
+      "max": 400,
+      "unit": "MB",
+      "label": "Knowledge memory",
+      "from": "Memory at rest: Knowledge 400 MB"
+    },
+    {
+      "id": "memory.cockpitRenderer",
+      "max": 350,
+      "unit": "MB",
+      "label": "Cockpit renderer memory (Home only: the budget is with 10 tiles open)",
+      "from": "Memory at rest: renderer 350 MB with 10 tiles open"
+    },
+    {
+      "id": "memory.desktopShell",
+      "max": 80,
+      "unit": "MB",
+      "label": "Desktop shell memory",
+      "from": "Memory at rest: desktop shell 80 MB",
+      "measured": false,
+      "why": "The desktop shell is not part of this harness; measure it with the installed app."
+    },
+    {
+      "id": "memory.total",
+      "max": 1200,
+      "unit": "MB",
+      "label": "Total memory (Core, Knowledge, Postgres, renderer)",
+      "from": "Memory at rest: total under 1.2 GB"
+    },
+    {
+      "id": "startup.warm",
+      "max": 2000,
+      "unit": "ms",
+      "label": "Usable window, warm",
+      "from": "Start-up: under 2 s warm (on a laptop; the built Cockpit when there is one)"
+    },
+    {
+      "id": "startup.cold",
+      "max": 5000,
+      "unit": "ms",
+      "label": "Usable window, cold",
+      "from": "Start-up: under 5 s cold (on a laptop; the built Cockpit when there is one)"
+    },
+    {
+      "id": "queries.n1",
+      "max": 0,
+      "unit": "count",
+      "label": "Routes whose query count grows with the data (N+1)",
+      "from": "Reads and writes: N+1 caught by a test"
+    },
+    {
+      "id": "queries.route.*",
+      "max": 20,
+      "unit": "count",
+      "label": "Statements per route",
+      "from": "Reads and writes: a query budget per route (a ceiling until each route has its own)"
+    },
+    {
+      "id": "rest.db.writes",
+      "max": 0,
+      "unit": "count",
+      "label": "Database writes at rest, per minute",
+      "from": "Reads and writes: no writes at rest"
+    },
+    {
+      "id": "motion.respond.slowFramePct",
+      "max": 2,
+      "unit": "percent",
+      "label": "Respond: slow frames while it plays",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts); slow as the governor counts it"
+    },
+    {
+      "id": "motion.respond.mainMsPerFrame",
+      "max": 2,
+      "unit": "ms",
+      "label": "Respond: main thread per frame",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts)"
+    },
+    {
+      "id": "motion.arrive.slowFramePct",
+      "max": 5,
+      "unit": "percent",
+      "label": "Arrive: slow frames while it plays",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts); slow as the governor counts it"
+    },
+    {
+      "id": "motion.arrive.mainMsPerFrame",
+      "max": 3,
+      "unit": "ms",
+      "label": "Arrive: main thread per frame",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts)"
+    },
+    {
+      "id": "motion.withdraw.slowFramePct",
+      "max": 6,
+      "unit": "percent",
+      "label": "Withdraw: slow frames while it plays",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts); slow as the governor counts it"
+    },
+    {
+      "id": "motion.withdraw.mainMsPerFrame",
+      "max": 2,
+      "unit": "ms",
+      "label": "Withdraw: main thread per frame",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts)"
+    },
+    {
+      "id": "motion.lift.slowFramePct",
+      "max": 2,
+      "unit": "percent",
+      "label": "Lift and settle: slow frames while it plays",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts); slow as the governor counts it"
+    },
+    {
+      "id": "motion.lift.mainMsPerFrame",
+      "max": 2,
+      "unit": "ms",
+      "label": "Lift and settle: main thread per frame",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts)"
+    },
+    {
+      "id": "motion.acknowledge.slowFramePct",
+      "max": 5,
+      "unit": "percent",
+      "label": "Acknowledge: slow frames while it plays",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts); slow as the governor counts it"
+    },
+    {
+      "id": "motion.acknowledge.mainMsPerFrame",
+      "max": 3,
+      "unit": "ms",
+      "label": "Acknowledge: main thread per frame",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts)"
+    },
+    {
+      "id": "motion.think.slowFramePct",
+      "max": 2,
+      "unit": "percent",
+      "label": "Think: slow frames while it plays",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts); slow as the governor counts it"
+    },
+    {
+      "id": "motion.think.mainMsPerFrame",
+      "max": 1.5,
+      "unit": "ms",
+      "label": "Think: main thread per frame",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts)"
+    },
+    {
+      "id": "motion.stream.slowFramePct",
+      "max": 2,
+      "unit": "percent",
+      "label": "Stream: slow frames while it plays",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts); slow as the governor counts it"
+    },
+    {
+      "id": "motion.stream.mainMsPerFrame",
+      "max": 3,
+      "unit": "ms",
+      "label": "Stream: main thread per frame",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts)"
+    },
+    {
+      "id": "motion.handoff.slowFramePct",
+      "max": 3,
+      "unit": "percent",
+      "label": "Hand off: slow frames while it plays",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts); slow as the governor counts it"
+    },
+    {
+      "id": "motion.handoff.mainMsPerFrame",
+      "max": 2,
+      "unit": "ms",
+      "label": "Hand off: main thread per frame",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts)"
+    },
+    {
+      "id": "motion.transform.slowFramePct",
+      "max": 5,
+      "unit": "percent",
+      "label": "Transform: slow frames while it plays",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts); slow as the governor counts it"
+    },
+    {
+      "id": "motion.transform.mainMsPerFrame",
+      "max": 3,
+      "unit": "ms",
+      "label": "Transform: main thread per frame",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts)"
+    },
+    {
+      "id": "motion.alert.slowFramePct",
+      "max": 5,
+      "unit": "percent",
+      "label": "Alert: slow frames while it plays",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts); slow as the governor counts it"
+    },
+    {
+      "id": "motion.alert.mainMsPerFrame",
+      "max": 2,
+      "unit": "ms",
+      "label": "Alert: main thread per frame",
+      "from": "D11, DX4: a frame budget per motion intent (aperture motion/intents.ts)"
+    }
+  ]
+}

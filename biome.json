@@ -1,0 +1,96 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!data",
+      "!vendor",
+      "!upstream",
+      "!.ancile",
+      "!.claude",
+      "!test-results",
+      "!playwright-report",
+      "!crawl-report",
+      "!gallery-report",
+      "!tests/gallery/baseline.json",
+      "!tests/gallery/baseline",
+      "!**/fixtures/**/*.json",
+      "!services/core/test/native/codex-schema",
+      "!perf-report*.json",
+      "!tests/gallery/.cache",
+      "!apps/cockpit/dist-gallery",
+      "!pro",
+      "!apps/desktop/src-tauri/target",
+      "!apps/desktop/src-tauri/sidecars",
+      "!apps/desktop/src-tauri/gen",
+      "!services/knowledge",
+      "!**/*.gen.ts",
+      "!**/*.html",
+      "!**/*.svg"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 110
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.css"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noImportantStyles": "off"
+          },
+          "style": {
+            "noDescendingSpecificity": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/cockpit/src/**", "packages/aperture/src/**"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useSemanticElements": "off",
+            "noLabelWithoutControl": {
+              "level": "error",
+              "options": {
+                "inputComponents": [
+                  "Input",
+                  "TextArea",
+                  "Select",
+                  "FieldSelect",
+                  "SearchField",
+                  "Switch",
+                  "Checkbox",
+                  "Radio",
+                  "Check"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "css": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  }
+}

@@ -1,0 +1,549 @@
+/* ==========================================================================
+   Preferences, materials and gilt
+
+   Every appearance setting is an attribute on <html>, written before first
+   paint by prefs.ts, so a choice costs no re-render and never flashes.
+   This file loads after tokens.css and ancile.css.
+
+   data-accent     ultraviolet (default) | iris | orchid | rose | ember | jade | graphite
+   data-tint       graphite (default) | ink | obsidian       (dark grounds only)
+   data-contrast   standard | high
+   data-density    compact | comfortable | spacious
+   data-corners    rounded | sharp
+   data-material   glass | solid
+   data-grain      on | off
+   data-gilt       on | subtle | off
+   data-motion     full | reduced
+   data-fx         full | lite        (lite: no blur, no grain; set by the governor)
+   data-font       archivo (Anek Latin; the stored name predates it) | system
+   data-mono       martian | system
+   data-focus      standard | thick
+   data-links      plain | underline
+   --wdth, --read-size, --code-size, --lh-read, --measure, --ui-zoom: set inline.
+   ========================================================================== */
+
+/* ---- Accents. Ultraviolet is NVX Ancile; the rest are the person's choice.
+   Fills hold their on-signal text at 4.5:1; inks hold 4.5:1 on every
+   ground and on a 12% wash of their own fill (test/contrast.test.ts). */
+
+:root[data-accent='iris'] {
+  --signal: #8ea4ff;
+  --signal-rgb: 142 164 255;
+  --signal-ink: #a9baff;
+  --signal-mid: #6f86e8;
+  --signal-dim: #1e2a5c;
+}
+:root[data-accent='orchid'] {
+  --signal: #d28bff;
+  --signal-rgb: 210 139 255;
+  --signal-ink: #dfa8ff;
+  --signal-mid: #b56de6;
+  --signal-dim: #3d2157;
+}
+:root[data-accent='rose'] {
+  --signal: #ff7fa6;
+  --signal-rgb: 255 127 166;
+  --signal-ink: #ff9dbb;
+  --signal-mid: #e5608a;
+  --signal-dim: #5a1f32;
+}
+:root[data-accent='ember'] {
+  --signal: #ff8f66;
+  --signal-rgb: 255 143 102;
+  --signal-ink: #ffa585;
+  --signal-mid: #e8714a;
+  --signal-dim: #5a2616;
+}
+:root[data-accent='jade'] {
+  --signal: #4fd69e;
+  --signal-rgb: 79 214 158;
+  --signal-ink: #79e2b6;
+  --signal-mid: #33b882;
+  --signal-dim: #123d2c;
+}
+:root[data-accent='graphite'] {
+  --signal: #d7dbe2;
+  --signal-rgb: 215 219 226;
+  --signal-ink: #e7e9ee;
+  --signal-mid: #b5bac3;
+  --signal-dim: #2a2e35;
+}
+:root[data-theme='light'][data-accent='iris'] {
+  --signal: #3d5bd9;
+  --signal-rgb: 61 91 217;
+  --signal-ink: #314fc6;
+  --signal-mid: #3150c7;
+  --signal-dim: #dfe5fd;
+}
+:root[data-theme='light'][data-accent='orchid'] {
+  --signal: #9a3fd0;
+  --signal-rgb: 154 63 208;
+  --signal-ink: #852bb9;
+  --signal-mid: #8a32bf;
+  --signal-dim: #f2e1fc;
+}
+:root[data-theme='light'][data-accent='rose'] {
+  --signal: #c22f63;
+  --signal-rgb: 194 47 99;
+  --signal-ink: #aa1d55;
+  --signal-mid: #b0255a;
+  --signal-dim: #fde0ea;
+}
+:root[data-theme='light'][data-accent='ember'] {
+  --signal: #c14414;
+  --signal-rgb: 193 68 20;
+  --signal-ink: #a33408;
+  --signal-mid: #b0401a;
+  --signal-dim: #fde3d8;
+}
+:root[data-theme='light'][data-accent='jade'] {
+  --signal: #067c57;
+  --signal-rgb: 6 124 87;
+  --signal-ink: #126847;
+  --signal-mid: #0f7350;
+  --signal-dim: #d6f3e7;
+}
+:root[data-theme='light'][data-accent='graphite'] {
+  --signal: #2b3137;
+  --signal-rgb: 43 49 55;
+  --signal-ink: #2b3137;
+  --signal-mid: #2b3137;
+  --signal-dim: #e2e5e9;
+}
+
+/* A chosen accent recolours the fill too (the looks only know ultraviolet) */
+:root[data-accent]:not([data-accent='ultraviolet']) {
+  --signal-fill: var(--signal-mid);
+}
+
+/* ---- Ground tints (dark). Never warm: the family's rule. */
+
+:root[data-theme='dark'][data-tint='ink'] {
+  --void: #07080d;
+  --void-rgb: 7 8 13;
+  --void-deep: #030409;
+  --chrome: #090a12;
+  --lift: #11131d;
+  --lift-2: #161926;
+  --lift-3: #1c2030;
+  --panel: #131521;
+  --glass: rgb(22 25 38 / 0.56);
+  --glass-thick: rgb(22 25 38 / 0.7);
+}
+:root[data-theme='dark'][data-tint='obsidian'] {
+  --void: #050505;
+  --void-rgb: 5 5 5;
+  --void-deep: #000000;
+  --chrome: #070707;
+  --lift: #0f0f10;
+  --lift-2: #141415;
+  --lift-3: #1a1a1c;
+  --panel: #111112;
+  --glass: rgb(20 20 21 / 0.56);
+  --glass-thick: rgb(20 20 21 / 0.7);
+}
+
+/* ---- Contrast */
+
+:root[data-contrast='high'] {
+  --hair: rgb(var(--fg-rgb) / 0.2);
+  --hair-2: rgb(var(--fg-rgb) / 0.3);
+  --edge: rgb(var(--fg-rgb) / 0.32);
+  --edge-2: rgb(var(--fg-rgb) / 0.45);
+  --mute: var(--fg-3);
+  --mute-2: var(--fg-3);
+  --placeholder: rgb(var(--fg-rgb) / 0.7);
+}
+
+/* ---- Density and corners */
+
+:root[data-density='compact'] {
+  --dens: 0.85;
+}
+:root[data-density='spacious'] {
+  --dens: 1.15;
+}
+:root[data-corners='sharp'] {
+  --r-k: 0.5;
+}
+
+/* ---- Fonts and focus */
+
+:root[data-font='system'] {
+  --font-display: system-ui, 'Segoe UI', 'SF Pro Text', sans-serif;
+  --font-sans: system-ui, 'Segoe UI', 'SF Pro Text', sans-serif;
+}
+:root[data-mono='system'] {
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+}
+:root[data-focus='thick'] {
+  --focus-w: 3px;
+}
+:root[data-links='underline'] a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---- Motion. The one place reduced motion is decided for CSS.
+
+   data-motion is the resolved choice: Settings → Accessibility → Motion,
+   with "System" already read from the OS (lookOf in the Cockpit), so a
+   person who picks Full keeps motion even when the OS asks for less, and
+   the reverse. Component styles key their own extras on the same
+   attribute, never on the media query. The OS query below only stands in
+   before the first look is written (data-motion absent).
+
+   Reduced removes movement and keeps short fades:
+   - every duration token is capped at 120 ms, so fades stay short;
+   - transitions keep only properties that do not move (opacity, colour,
+     shadow, visibility); transforms, sizes, positions and layout jump;
+   - the press and pop scales go flat;
+   - keyframe animations stop at their last frame (spinners, pulses,
+     shimmers and travelling entries), with no delay;
+   - smooth scrolling is off.
+   Motion (the JS library) gets the same choice through MotionConfig in
+   the Cockpit (lib/motion.tsx): it drops transforms and layout moves and
+   keeps opacity.
+
+   Still (data-motion="still", DX1 §04) is Reduced with even less: every
+   intent becomes an instant change or a fade under 120 ms, and only what
+   carries meaning is kept (motion/intents.ts). The CSS treats it as
+   Reduced. TODO(phase-5): AC1: nothing writes "still" yet; Settings →
+   Accessibility → Motion gains it with the High contrast world.
+
+   Motion intents (D11, DX4; docs/motion.md): the Cockpit writes each
+   intent's timing as --mi-<intent>-ms, -ease, -fade-ms and -fade-ease on
+   <html> (motion/resolve.ts intentCssVars), already in the world, motion
+   form and fidelity in force, so CSS animations take them as they are. */
+
+:root[data-motion='reduced'],
+:root[data-motion='still'] {
+  --d-micro: 120ms;
+  --d-short: 120ms;
+  --d-medium: 120ms;
+  --d-view: 120ms;
+  --d-theme: 120ms;
+  --press: 1;
+  --press-soft: 1;
+  --pop-from: 1;
+}
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after,
+:root[data-motion='still'] *,
+:root[data-motion='still'] *::before,
+:root[data-motion='still'] *::after {
+  transition-property:
+    opacity, color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+    box-shadow, visibility !important;
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) {
+    --d-micro: 120ms;
+    --d-short: 120ms;
+    --d-medium: 120ms;
+    --d-view: 120ms;
+    --d-theme: 120ms;
+    --press: 1;
+    --press-soft: 1;
+    --pop-from: 1;
+  }
+  :root:not([data-motion]) *,
+  :root:not([data-motion]) *::before,
+  :root:not([data-motion]) *::after {
+    transition-property:
+      opacity, color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+      box-shadow, visibility !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Lift and drag (motion/drag.ts). While something is carried the page
+   neither selects text nor scrolls under a finger; the carried element is
+   on the compositor until it lands. Its heavy effects pause through
+   data-moving (materials.css). */
+:root[data-dragging] {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grabbing;
+}
+[data-lifted] {
+  will-change: transform;
+  cursor: grabbing;
+}
+
+/* ---- Running ink (motion/ink.ts, the Stream intent). New words come in as
+   fresh ink and dry; by Night they glow, then cool, and the tip of the
+   line carries a small light. Highlights only: the text itself is never
+   wrapped or moved. Without light (Performance, the lite governor) the
+   glow is not drawn: ink.ts never paints the tip and the glow is keyed on
+   data-fid and data-fx here. */
+::highlight(ink-new) {
+  color: rgb(var(--ink-rgb) / 0.62);
+}
+::highlight(ink-warm) {
+  color: rgb(var(--ink-rgb) / 0.84);
+}
+:root[data-theme='dark']:not([data-fid='performance'], [data-fx='lite']) ::highlight(ink-new) {
+  color: var(--ink);
+  text-shadow: 0 0 6px rgb(var(--signal-rgb) / 0.5);
+}
+:root[data-theme='dark']:not([data-fid='performance'], [data-fx='lite']) ::highlight(ink-warm) {
+  color: var(--ink);
+  text-shadow: 0 0 4px rgb(var(--signal-rgb) / 0.22);
+}
+::highlight(ink-tip) {
+  color: var(--ink);
+  text-shadow: 0 0 8px rgb(var(--signal-rgb) / 0.7);
+}
+
+/* ---------------------------------------------------------------------------
+   Materials. .m-glass and .m-glass-thick on an element pick its recipe.
+
+   Glass is a utility and must beat a component's own ground: .dialog,
+   .palette, .composer and the rest set a solid background for when glass
+   is off, and they load after this file, so a plain .m-glass lost to them
+   and the setting changed nothing. The glass recipe therefore applies only
+   while glass is in force (data-material="glass" and effects not lite) and
+   at a weight no component rule reaches (0,4,0). With Solid, with
+   transparency reduced (resolveLook makes the material solid) or with
+   Light effects it steps aside entirely: the component's own solid ground
+   shows, or --lift-2 where it has none.
+   --------------------------------------------------------------------------- */
+
+.m-raised {
+  background: var(--sheen), var(--lift-2);
+  box-shadow: var(--elev-1);
+  border-radius: var(--r-lg);
+}
+.m-glass {
+  background: var(--lift-2);
+  box-shadow: var(--elev-3);
+}
+.m-glass-thick {
+  background: var(--lift-2);
+  box-shadow: var(--elev-4);
+}
+:root[data-material='glass']:not([data-fx='lite']) .m-glass {
+  background: var(--glass-sheen), var(--glass);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+:root[data-material='glass']:not([data-fx='lite']) .m-glass-thick {
+  background: var(--glass-sheen), var(--glass-thick);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+}
+.m-vault {
+  background: var(--void-deep);
+  box-shadow: var(--vault);
+}
+
+/* ---------------------------------------------------------------------------
+   Grain: one fixed layer over the whole app, never animated, never per
+   component. Grey noise centred on mid-grey, blended hard-light: above
+   mid-grey it screens (light specks, the only ones a near-black ground can
+   show), below it multiplies (dark specks, the only ones a light ground
+   can show), and mid-grey itself changes nothing, so the ground does not
+   drift. Overlay keyed on the ground instead, and on #08090a it showed
+   nothing at all. Strength per theme: --grain-opacity in tokens.css.
+   --------------------------------------------------------------------------- */
+
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: hard-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-grain='off'] .grain,
+:root[data-fx='lite'] .grain {
+  display: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .grain {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Gilt utilities. Budget: one gilt element per cluster, about 1% of a
+   screen. "On" is the full brass: rich ink, a wash you can see (12%), a
+   bright rim and the glow. "Subtle" is a different thing, not a slightly
+   paler one: greyed brass ink, a wash at half strength, a dim rim and a
+   hairline for the glow. "Off" removes the brass everywhere.
+   Components draw gilt grounds with --gilt-wash and gilt rules with
+   --gilt-line, so each mode sets their strength here, once.
+   --------------------------------------------------------------------------- */
+
+.gilt-ink {
+  color: var(--gilt);
+}
+/* The single sheen, played once when something is pinned, sealed or earned */
+.gilt-sheen-once {
+  background-image: var(--gilt-sheen);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  animation: gilt-sweep 900ms var(--ease-out) 1 both;
+}
+@keyframes gilt-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+:root[data-gilt='subtle'] {
+  --gilt: #b3a07c;
+  --gilt-rgb: 179 160 124;
+  --gilt-hi: #cfc2a6;
+  --gilt-lo: #74643f;
+  --gilt-wash: rgb(var(--gilt-rgb) / 0.06);
+  --gilt-line: rgb(var(--gilt-rgb) / 0.3);
+  --gilt-hair: linear-gradient(135deg, rgb(var(--gilt-rgb) / 0.3), rgb(var(--gilt-rgb) / 0.12));
+  --gilt-sheen: linear-gradient(100deg, #8f7d5a 0%, #b3a07c 40%, #cfc2a6 55%, #8f7d5a 100%);
+  --gilt-glow: 0 0 0 1px rgb(179 160 124 / 0.16);
+  --gilt-frame: linear-gradient(135deg, rgb(var(--gilt-rgb) / 0.4), rgb(var(--gilt-rgb) / 0.16));
+  --gilt-glow-strong: 0 0 0 1px rgb(179 160 124 / 0.24);
+}
+/* #7d6a48 measured 4.09:1 on --void-deep; this holds 4.5:1 on every light
+   ground and on its own wash. */
+:root[data-theme='light'][data-gilt='subtle'] {
+  --gilt: #735e3a;
+  --gilt-rgb: 115 94 58;
+  --gilt-hi: #a8966f;
+  --gilt-lo: #5f5137;
+  --gilt-sheen: linear-gradient(100deg, #735e3a 0%, #a8966f 45%, #735e3a 100%);
+  --gilt-glow: 0 0 0 1px rgb(115 94 58 / 0.16);
+}
+:root[data-gilt='off'] {
+  --gilt: var(--fg-3);
+  --gilt-rgb: var(--fg-rgb);
+  --gilt-hi: var(--fg-2);
+  --gilt-lo: var(--mute);
+  --gilt-wash: var(--chalk);
+  --gilt-line: var(--hair-2);
+  --gilt-hair: linear-gradient(var(--hair-2), var(--hair-2));
+  --gilt-sheen: linear-gradient(var(--fg-3), var(--fg-3));
+  --gilt-glow: 0 0 0 1px var(--hair-2);
+  --gilt-frame: linear-gradient(var(--edge), var(--edge));
+  --gilt-fill: linear-gradient(var(--chalk-3), var(--chalk-3));
+  --on-gilt: var(--fg);
+  --gilt-glow-strong: 0 0 0 1px var(--edge);
+}
+
+/* Zoom: the whole interface, persisted (Mod+= / Mod+-) */
+body {
+  zoom: var(--ui-zoom, 1);
+}
+
+/* ---- Readable font, letter spacing (AC1) ----------------------------------
+
+   data-font='readable' is Atkinson Hyperlegible (OFL, fonts/LICENSE.txt). Its
+   @font-face sits in tokens.css; a browser fetches a face only when text is set
+   in it, so nothing is downloaded until this is chosen. Code keeps --font-mono.
+   data-track widens every inherited run of text; a rule that sets its own
+   letter-spacing (small capitals, headings) keeps it. */
+
+:root[data-font='readable'] {
+  --font-display: 'Atkinson Hyperlegible', system-ui, 'Segoe UI', sans-serif;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, 'Segoe UI', sans-serif;
+}
+:root[data-track='wide'] {
+  --track: 0.05em;
+  --track-word: 0.08em;
+}
+:root[data-track='wider'] {
+  --track: 0.12em;
+  --track-word: 0.16em;
+}
+:root[data-track='wide'] body,
+:root[data-track='wider'] body {
+  letter-spacing: var(--track);
+  word-spacing: var(--track-word);
+}
+
+/* ---- Chart series. Usage draws its bars and legend from these four. -------- */
+
+:root {
+  --series-1: var(--s-chalk);
+  --series-2: var(--s-azure);
+  --series-3: var(--s-cyan);
+  --series-4: var(--s-jade);
+}
+
+/* ---- Colour vision (AC1) ---------------------------------------------------
+
+   Remaps the four status colours and the four chart series so no pair relies
+   on red against green (red-green) or blue against green and yellow against
+   red (blue-yellow). Shape is the other half of the answer: every status keeps
+   its own shape whatever is chosen (.dot, the meters, the chart).
+   Written per world, at a specificity that beats a theme's own status colours;
+   test/contrast.test.ts holds every pair at 4.5:1. */
+
+:root[data-vision='red-green'][data-theme='dark'] {
+  --ok: #5fb4ff;
+  --ok-rgb: 95 180 255;
+  --fail: #ff9a5c;
+  --fail-rgb: 255 154 92;
+  --warn: #f2e24a;
+  --warn-rgb: 242 226 74;
+  --info: #b8c4d4;
+  --info-rgb: 184 196 212;
+  --series-1: #56b4e9;
+  --series-2: #e69f00;
+  --series-3: #f0e442;
+  --series-4: #cc79a7;
+}
+:root[data-vision='red-green'][data-theme='light'] {
+  --ok: #0a4a8a;
+  --ok-rgb: 10 74 138;
+  --fail: #8a3300;
+  --fail-rgb: 138 51 0;
+  --warn: #5a4c00;
+  --warn-rgb: 90 76 0;
+  --info: #3a4859;
+  --info-rgb: 58 72 89;
+  --series-1: #005a8e;
+  --series-2: #8a4a00;
+  --series-3: #5a5200;
+  --series-4: #85306a;
+}
+:root[data-vision='blue-yellow'][data-theme='dark'] {
+  --ok: #5cd68a;
+  --ok-rgb: 92 214 138;
+  --fail: #ff5d5d;
+  --fail-rgb: 255 93 93;
+  --warn: #ffb3e0;
+  --warn-rgb: 255 179 224;
+  --info: #b8c0cc;
+  --info-rgb: 184 192 204;
+  --series-1: #5cd68a;
+  --series-2: #ff6b8a;
+  --series-3: #c8d0dc;
+  --series-4: #ffb3e0;
+}
+:root[data-vision='blue-yellow'][data-theme='light'] {
+  --ok: #14572f;
+  --ok-rgb: 20 87 47;
+  --fail: #961919;
+  --fail-rgb: 150 25 25;
+  --warn: #81206a;
+  --warn-rgb: 129 32 106;
+  --info: #3d4b5d;
+  --info-rgb: 61 75 93;
+  --series-1: #14572f;
+  --series-2: #961919;
+  --series-3: #3d4b5d;
+  --series-4: #81206a;
+}

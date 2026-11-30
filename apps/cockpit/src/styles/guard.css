@@ -1,0 +1,152 @@
+/* ---------------------------------------------------------------------------
+   C2: this computer's guards. The status bar segment (only while something is
+   wrong), its popover, and the "This computer" section of the Compute screen.
+   Layout and tokens only: buttons, links and the popover frame come from the
+   shared components; nothing here draws a control or a raised layer of its own.
+   ------------------------------------------------------------------------ */
+
+.guard-seg {
+  /* The words give way before the bar spills: the icon and the label in the button stay. */
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.guard-seg > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.guard-seg[data-kind='memory'][data-level='critical'],
+.guard-seg[data-kind='disk'] {
+  color: var(--warn);
+}
+.guard-seg[data-kind='memory'][data-level='critical'] {
+  color: var(--fail);
+}
+
+.guard-pop {
+  z-index: 60;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(440px, calc(100vh - 80px));
+  overflow-y: auto;
+  padding: 14px 16px;
+  font-size: var(--t-small);
+}
+.guard-pop__body {
+  display: grid;
+  gap: 10px;
+}
+.guard-pop__body p,
+.guard-pop__body ul {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.guard-pop__title {
+  color: var(--fg);
+  font-weight: 600;
+}
+.guard-pop__list {
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.guard-pop__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* This computer: three readings against their lines. */
+.this-computer {
+  display: grid;
+  gap: 12px;
+}
+.this-computer__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+}
+.this-computer__tile {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--r-lg);
+  background: var(--lift);
+  box-shadow: var(--card-edge);
+  min-width: 0;
+}
+.this-computer__label {
+  font-size: var(--t-small);
+  color: var(--mute);
+}
+.this-computer__value {
+  font-size: var(--t-body);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.this-computer__note {
+  font-size: var(--t-small);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.this-computer__tile[data-level='low'],
+.this-computer__tile[data-level='warn'] {
+  box-shadow:
+    var(--card-edge),
+    inset 3px 0 0 color-mix(in srgb, var(--warn) 70%, transparent);
+}
+.this-computer__tile[data-level='critical'],
+.this-computer__tile[data-level='paused'] {
+  box-shadow:
+    var(--card-edge),
+    inset 3px 0 0 color-mix(in srgb, var(--fail) 70%, transparent);
+}
+.this-computer__state {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.this-computer__strays {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.this-computer__stray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.this-computer__stray > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.this-computer__recent {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+  font-size: var(--t-small);
+  color: var(--mute);
+}
+
+/* The Pro slots under Rules: one quiet line each. */
+.compute__slots {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+  color: var(--mute);
+}
+.rule-wins {
+  margin: 2px 0 0;
+  font-size: var(--t-small);
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}

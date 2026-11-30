@@ -1,0 +1,96 @@
+/* VB1: how a surface answers a hand, and the poses its marks grow from.
+   Nothing here animates by itself: arrival, draw-in and settle are played by surfaces/motion.ts through
+   playIntent. This file holds only (a) the colour change under a pointer, on the Respond intent's time
+   (--mi-respond-ms follows the world, the motion form and the fidelity mode), (b) the press dip, which is
+   travel and so is only in full motion outside Performance, and (c) where a mark grows from. */
+
+.sf-hbars__bar {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+
+.sf-vbar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.sf-option,
+.sf-fig,
+.sf-hbars__row,
+.sf-tl__row,
+.sf-chg__row,
+.sf-input,
+.sf-plan__skip,
+.sf-table--data td {
+  transition:
+    background-color var(--mi-respond-ms, 120ms) ease,
+    border-color var(--mi-respond-ms, 120ms) ease;
+}
+
+.sf-hbars__bar,
+.sf-vbar {
+  transition: opacity var(--mi-respond-ms, 120ms) ease;
+}
+
+/* The plan's bar glides to its new share when a step is done, on the Transform intent's time. */
+.sf-plan__fill {
+  transition:
+    transform var(--mi-transform-ms, 260ms) ease-out,
+    background-color var(--mi-respond-ms, 120ms) ease;
+}
+
+.sf-option:hover,
+.sf-fig:hover {
+  border-color: color-mix(in oklab, var(--ink) 28%, var(--hair));
+}
+
+.sf-option:hover:not([data-picked]) {
+  background: color-mix(in oklab, var(--ink) 4%, var(--well));
+}
+
+.sf-hbars__row:hover,
+.sf-tl__row:hover,
+.sf-chg__row:hover {
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
+}
+
+.sf-chg__row:active,
+.sf-hbars__row:active,
+.sf-tl__row:active {
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+}
+
+/* The mark you point at stays; the others step back a little. */
+.sf-hbars:has([data-active]) .sf-hbars__row:not([data-active]) .sf-hbars__bar,
+.sf-chart__plot:has([data-active]) g:not([data-active]) > .sf-vbar {
+  opacity: 0.55;
+}
+
+/* The press dip: travel, so only in full motion and never in Performance. */
+:root:not([data-motion='reduced']):not([data-fid='performance']) .sf-option,
+:root:not([data-motion='reduced']):not([data-fid='performance']) .sf-fig {
+  transition:
+    background-color var(--mi-respond-ms, 120ms) ease,
+    border-color var(--mi-respond-ms, 120ms) ease,
+    transform var(--mi-respond-ms, 120ms) ease;
+}
+
+:root:not([data-motion='reduced']):not([data-fid='performance']) .sf-option:active,
+:root:not([data-motion='reduced']):not([data-fid='performance']) .sf-fig:active {
+  transform: scale(0.992);
+}
+
+/* Reduced motion: the colour changes at once. */
+:root[data-motion='reduced'] .sf-option,
+:root[data-motion='reduced'] .sf-fig,
+:root[data-motion='reduced'] .sf-hbars__row,
+:root[data-motion='reduced'] .sf-tl__row,
+:root[data-motion='reduced'] .sf-chg__row,
+:root[data-motion='reduced'] .sf-input,
+:root[data-motion='reduced'] .sf-plan__skip,
+:root[data-motion='reduced'] .sf-table--data td,
+:root[data-motion='reduced'] .sf-hbars__bar,
+:root[data-motion='reduced'] .sf-vbar,
+:root[data-motion='reduced'] .sf-plan__fill {
+  transition: none;
+}

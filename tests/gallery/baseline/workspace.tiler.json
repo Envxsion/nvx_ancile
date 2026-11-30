@@ -1,0 +1,5 @@
+{
+ "entries": [
+  {"id":"workspace.tiler","state":"narrowSheet","variant":"base","rule":"onscreen","target":"div.ws-sheet.m-glass-thick[role=dialog]","row":"UO1","flaky":true}
+ ]
+}

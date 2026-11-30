@@ -1,0 +1,109 @@
+/* ---------------------------------------------------------------------------
+   Undo (LB5): the run's "What Undo covers" line, Undo this step, and the choice dialog.
+   Tokens only. Quiet by default: the line is meta text, the step control shows on hover or focus.
+   --------------------------------------------------------------------------- */
+
+.undo-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  font-size: var(--t-meta);
+  color: var(--mute);
+  line-height: 1.5;
+}
+.undo-line__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.undo-line[data-off] {
+  color: var(--fg-2);
+}
+.undo-line__act {
+  flex: none;
+}
+
+.step-undo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: var(--t-meta);
+}
+/* On a pointer device the control shows when the step is looked at; touch and keyboard always see it. */
+@media (hover: hover) {
+  .step-undo {
+    opacity: 0;
+  }
+  .tool-step:hover .step-undo,
+  .tool-step:focus-within .step-undo {
+    opacity: 1;
+  }
+}
+
+.undo-dialog {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.undo-dialog__files {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 40vh;
+  overflow: auto;
+}
+.undo-dialog__file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'path pick'
+    'why pick';
+  gap: 2px 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  background: var(--wash);
+}
+.undo-dialog__path {
+  grid-area: path;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-ui);
+}
+.undo-dialog__why {
+  grid-area: why;
+  font-size: var(--t-meta);
+}
+.undo-dialog__file > :last-child {
+  grid-area: pick;
+}
+.undo-dialog__sum {
+  margin: 0;
+  font-size: var(--t-meta);
+}
+.undo-dialog__git {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+}
+.undo-dialog__h {
+  margin: 0;
+  font-size: var(--t-ui);
+  font-weight: 600;
+}
+.undo-dialog__refs {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-ui);
+}

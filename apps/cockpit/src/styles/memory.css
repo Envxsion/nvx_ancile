@@ -1,0 +1,1447 @@
+/* ==========================================================================
+   Memory (Settings → Knowledge and memory, Phase 4)
+
+   A library, not a database: files on the left like spines on a shelf,
+   the open one read as a list of things kept. Gilt marks what NVX Ancile
+   learned and kept (the seal), and the line added in a diff: kept.
+   Violet stays for focus and the primary action only.
+   ========================================================================== */
+
+.mem {
+  display: grid;
+  gap: 18px;
+}
+.mem:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+/* ---- Tabs ------------------------------------------------------------------ */
+
+.mem-tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ---- Browser ------------------------------------------------------------- */
+
+/* The file list sits beside the open file while there is room for both, and above it when there is not.
+   The room is the browser's own width (a container), not the window's, so a narrow pane never runs past its box. */
+.mem-browser {
+  container-type: inline-size;
+  min-width: 0;
+}
+.mem-browser__grid {
+  display: grid;
+  grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+/* Stacked, the list scrolls away with the page: pinned, it would sit on top of the open file. */
+@media (max-width: 860px) {
+  .mem-browser__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mem-browser__grid > .mem-files {
+    position: static;
+  }
+}
+@container (max-width: 640px) {
+  .mem-browser__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mem-browser__grid > .mem-files {
+    position: static;
+  }
+}
+
+.mem-files {
+  display: grid;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+}
+.mem-files__group {
+  display: grid;
+  gap: 2px;
+}
+.mem-files__h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 0 10px;
+  font-size: var(--t-small);
+  font-weight: 620;
+  color: var(--fg-3);
+}
+.mem-files__h .icon {
+  color: var(--gilt);
+  opacity: 0.85;
+}
+
+.mem-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--fg-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--d-micro) var(--ease-out),
+    color var(--d-micro) var(--ease-out);
+}
+.mem-file:hover {
+  background: rgb(var(--fg-rgb) / 0.04);
+  color: var(--fg);
+}
+.mem-file[data-active] {
+  color: var(--fg);
+  background: var(--lift-2);
+  box-shadow:
+    var(--card-edge),
+    inset 2px 0 0 var(--signal);
+}
+.mem-file[data-guide] {
+  opacity: 0.6;
+}
+.mem-file__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-ui);
+}
+.mem-file__path {
+  grid-row: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--t-small);
+  color: var(--mute-2);
+}
+.mem-file__count {
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: var(--t-meta);
+  color: var(--mute);
+}
+
+/* ---- The open file ------------------------------------------------------- */
+
+.mem-pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 20px 20px;
+  border-radius: var(--r-xl);
+  background: var(--sheen, none), var(--lift-2);
+  box-shadow: var(--card-edge-hover);
+  animation: mem-rise var(--d-medium) var(--ease-out);
+}
+@keyframes mem-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.mem-pane__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mem-pane__title {
+  min-width: 0;
+}
+.mem-pane__title h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--t-h3);
+  line-height: 1.2;
+}
+.mem-pane__title p {
+  margin: 4px 0 0;
+  font-size: var(--t-small);
+}
+.mem-pane__modes {
+  margin-left: auto;
+}
+
+.mem-entries {
+  display: grid;
+  gap: 16px;
+}
+.mem-entries__section ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mem-entries__h {
+  margin: 0 0 6px;
+  font-size: var(--t-small);
+  font-weight: 620;
+  color: var(--fg-3);
+}
+.mem-entries__old > .ap-btn--link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--t-small);
+}
+
+.mem-entry {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: var(--r-sm);
+  line-height: var(--lh-read);
+  animation: mem-entry-in var(--d-medium) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 24ms);
+  transition: background var(--d-micro) var(--ease-out);
+}
+.mem-entry:hover {
+  background: rgb(var(--fg-rgb) / 0.03);
+}
+@keyframes mem-entry-in {
+  from {
+    opacity: 0;
+    transform: translateX(-3px);
+  }
+}
+.mem-entry__seal {
+  display: grid;
+  place-items: center;
+  translate: 0 2px;
+  color: var(--gilt);
+  filter: drop-shadow(0 0 6px rgb(var(--gilt-rgb) / 0.35));
+}
+.mem-entry__dot {
+  justify-self: center;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  translate: 0 -2px;
+  background: var(--mute-3);
+}
+.mem-entry__text {
+  color: var(--fg);
+  font-size: var(--t-body);
+}
+.mem-entry[data-superseded] .mem-entry__text {
+  color: var(--mute);
+  text-decoration: line-through;
+  text-decoration-color: rgb(var(--fg-rgb) / 0.25);
+}
+.mem-entry__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-meta);
+  color: var(--mute-2);
+  opacity: 0.7;
+  transition: opacity var(--d-micro) var(--ease-out);
+}
+.mem-entry:hover .mem-entry__meta {
+  opacity: 1;
+}
+
+/* Confidence: a hairline that fills with gilt. */
+.mem-conf {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 3px;
+  border-radius: var(--r-3xs);
+  overflow: hidden;
+  background: var(--chalk-2);
+}
+.mem-conf__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--gilt-sheen, var(--gilt));
+}
+
+/* ---- Editor ---------------------------------------------------------------- */
+
+.mem-editor {
+  display: grid;
+  gap: 12px;
+}
+.mem-editor__field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  height: min(62vh, 640px);
+  border-radius: var(--r-lg);
+  background: var(--void-deep);
+  box-shadow: var(--vault);
+  overflow: hidden;
+  transition: box-shadow var(--d-short) var(--ease-out);
+}
+.mem-editor__field:focus-within {
+  box-shadow:
+    var(--vault),
+    inset 0 0 0 1px var(--signal-ink, var(--signal)),
+    0 0 0 3px rgb(var(--signal-rgb) / 0.14);
+}
+.mem-editor__gutter {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 10px 14px 14px;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  line-height: 1.6;
+  text-align: right;
+  color: var(--mute-2);
+  user-select: none;
+  box-shadow: 1px 0 0 var(--hair);
+}
+.mem-editor__text {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 14px 16px;
+  border: 0;
+  resize: none;
+  outline: none;
+  background: none;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  line-height: 1.6;
+  tab-size: 2;
+  caret-color: var(--signal);
+}
+.mem-editor__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mem-editor__tip {
+  font-size: var(--t-small);
+}
+.mem-editor__actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.mem-review {
+  display: grid;
+  gap: 12px;
+  animation: mem-rise var(--d-medium) var(--ease-out);
+}
+.mem-review__stats {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: var(--t-small);
+}
+.mem-review__add {
+  color: var(--gilt);
+  font-weight: 640;
+}
+.mem-review__del {
+  color: var(--mute);
+  font-weight: 640;
+}
+.mem-review__msg {
+  display: grid;
+  gap: 6px;
+  font-size: var(--t-small);
+  color: var(--fg-3);
+}
+
+.mem-conflict {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: rgb(var(--warn-rgb) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.3);
+  animation: mem-rise var(--d-medium) var(--ease-out);
+}
+.mem-conflict__head {
+  display: flex;
+  gap: 10px;
+}
+.mem-conflict__head > .icon {
+  margin-top: 2px;
+  color: var(--warn);
+}
+.mem-conflict__head p {
+  margin: 2px 0 0;
+  font-size: var(--t-small);
+}
+.mem-conflict__sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 700px) {
+  .mem-conflict__sides {
+    grid-template-columns: 1fr;
+  }
+}
+.mem-conflict__sides h4 {
+  margin: 0 0 6px;
+  font-size: var(--t-small);
+  font-weight: 620;
+  color: var(--fg-3);
+}
+.mem-conflict__text {
+  max-height: 220px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: var(--r-md);
+  background: var(--void-deep);
+  box-shadow: var(--vault);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  color: var(--fg-2);
+}
+
+/* ---- Diff ------------------------------------------------------------------- */
+
+.mem-diff {
+  display: grid;
+  max-height: 420px;
+  overflow: auto;
+  padding: 6px 0;
+  border-radius: var(--r-md);
+  background: var(--void-deep);
+  box-shadow: var(--vault);
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  line-height: 1.6;
+}
+.mem-diff__none {
+  font-size: var(--t-small);
+}
+.mem-diff__file {
+  padding: 6px 12px 4px;
+  font-size: var(--t-meta);
+  color: var(--fg-3);
+}
+.mem-diff__fold {
+  min-height: 8px;
+  padding: 2px 12px 2px 92px;
+  font-family: var(--font-sans);
+  font-size: var(--t-meta);
+  color: var(--mute-2);
+  background: rgb(var(--fg-rgb) / 0.02);
+}
+.mem-diff__line {
+  display: grid;
+  grid-template-columns: 36px 36px 18px minmax(0, 1fr);
+  padding-right: 12px;
+}
+.mem-diff__no {
+  padding-right: 8px;
+  text-align: right;
+  color: var(--mute-2);
+  user-select: none;
+}
+.mem-diff__sign {
+  text-align: center;
+  user-select: none;
+  color: var(--mute-2);
+}
+.mem-diff__text {
+  /* break-spaces: the space at a wrap wraps with the line instead of hanging out past the box. */
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  color: var(--fg-2);
+}
+.mem-diff__line[data-kind='add'] {
+  background: rgb(var(--gilt-rgb) / 0.08);
+  box-shadow: inset 2px 0 0 var(--gilt);
+}
+.mem-diff__line[data-kind='add'] .mem-diff__sign,
+.mem-diff__line[data-kind='add'] .mem-diff__text {
+  color: var(--fg);
+}
+.mem-diff__line[data-kind='add'] .mem-diff__sign {
+  color: var(--gilt);
+}
+.mem-diff__line[data-kind='del'] {
+  background: rgb(var(--fg-rgb) / 0.03);
+}
+.mem-diff__line[data-kind='del'] .mem-diff__text {
+  color: var(--mute);
+  text-decoration: line-through;
+  text-decoration-color: rgb(var(--fg-rgb) / 0.22);
+}
+
+/* ---- Inbox ------------------------------------------------------------------ */
+
+.mem-inbox {
+  display: grid;
+  gap: 22px;
+}
+.mem-inbox__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mem-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: var(--sheen, none), var(--lift-2);
+  box-shadow: var(--card-edge);
+  outline: none;
+  animation: mem-rise var(--d-medium) var(--ease-out) both;
+  transition:
+    box-shadow var(--d-short) var(--ease-out),
+    transform var(--d-short) var(--ease-out),
+    opacity var(--d-medium) var(--ease-out);
+}
+.mem-card:hover {
+  box-shadow: var(--card-edge-hover);
+}
+.mem-card:focus-visible {
+  outline: none;
+  box-shadow: var(--card-edge-hover), var(--focus-ring);
+}
+.mem-card[data-untrusted] {
+  box-shadow:
+    var(--card-edge),
+    inset 2px 0 0 rgb(var(--warn-rgb) / 0.6);
+}
+.mem-card[data-leaving='kept'] {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.99);
+  box-shadow: var(--card-edge), var(--gilt-glow);
+}
+.mem-card[data-leaving='dropped'] {
+  opacity: 0;
+  transform: translateX(10px);
+}
+.mem-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--t-small);
+}
+.mem-card__kind {
+  font-weight: 620;
+  color: var(--fg-3);
+}
+.mem-card__where {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  color: var(--fg-2);
+}
+.mem-card__where .icon {
+  color: var(--gilt);
+}
+.mem-card__text {
+  margin: 0;
+  font-size: var(--t-read, var(--t-body));
+  line-height: var(--lh-read);
+  color: var(--fg);
+}
+.mem-card__edit {
+  font-size: var(--t-body);
+  line-height: var(--lh-read);
+}
+.mem-card__was {
+  margin: -4px 0 0;
+  font-size: var(--t-small);
+}
+.mem-card__was s {
+  color: var(--mute);
+}
+.mem-card__why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--t-small);
+}
+.mem-card__flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-meta);
+  color: var(--warn);
+  background: rgb(var(--warn-rgb) / 0.08);
+}
+.mem-card__quote {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-small);
+  color: var(--fg-3);
+  background: rgb(var(--fg-rgb) / 0.03);
+  box-shadow: inset 2px 0 0 var(--hair-2);
+  white-space: pre-wrap;
+  max-height: 6.5em;
+  overflow: hidden;
+}
+.mem-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mem-card__buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mem-card__buttons kbd {
+  margin-left: 4px;
+  opacity: 0.6;
+}
+
+.mem-inbox__done ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mem-kept {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-small);
+}
+.mem-kept:hover {
+  background: rgb(var(--fg-rgb) / 0.03);
+}
+.mem-kept__icon {
+  color: var(--gilt);
+}
+.mem-kept[data-status='undone'] .mem-kept__icon,
+.mem-kept[data-status='rejected'] .mem-kept__icon {
+  color: var(--mute-2);
+}
+.mem-kept[data-status='undone'] .mem-kept__text,
+.mem-kept[data-status='rejected'] .mem-kept__text {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+.mem-kept__text {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-2);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mem-kept__text:hover {
+  color: var(--fg);
+}
+@media (max-width: 700px) {
+  .mem-kept {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+  }
+  .mem-kept__where,
+  .mem-kept time {
+    display: none;
+  }
+}
+
+/* ---- History ---------------------------------------------------------------- */
+
+.mem-commit__actions .ap-btn:where(:not(.ap-btn--icon, .ap-btn--link)) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@keyframes mem-arm {
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+/* ---- Import and export (track E) --------------------------------------------
+   Two cards side by side; an import's preview reads like a diff of what
+   would be added (the gilt "+" is the family's "kept" mark). */
+
+.mem-move {
+  display: grid;
+  gap: 16px;
+}
+.mem-move__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.mem-move__card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--hair),
+    var(--card-edge);
+}
+.mem-move__review {
+  box-shadow:
+    inset 0 0 0 1px var(--gilt-hair),
+    var(--card-edge-hover);
+}
+.mem-move__head {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+.mem-move__glyph {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-md);
+  color: var(--gilt);
+  background: var(--gilt-wash);
+  box-shadow: inset 0 0 0 1px var(--gilt-hair);
+}
+.mem-move__title {
+  margin: 0;
+  font-size: var(--t-h3);
+}
+.mem-move__lede,
+.mem-move__hint {
+  margin: 2px 0 0;
+  font-size: var(--t-small);
+  line-height: var(--lh-read);
+}
+.mem-move__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--t-ui);
+}
+.mem-move__row select {
+  max-width: 60%;
+}
+.mem-move__source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--t-small);
+}
+.mem-move__picked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--wash);
+  font-family: var(--font-mono);
+  font-size: var(--t-meta);
+}
+.mem-move__paste {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+}
+.mem-move__note,
+.mem-move__problem {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  font-size: var(--t-small);
+}
+.mem-move__note {
+  color: var(--fg-2);
+  background: rgb(var(--warn-rgb) / 0.08);
+}
+.mem-move__problem {
+  color: var(--fail);
+  background: rgb(var(--fail-rgb) / 0.08);
+}
+.mem-move__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.mem-move__preview {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  box-shadow: 0 -1px 0 var(--hair);
+}
+.mem-move__count,
+.mem-move__empty {
+  margin: 0;
+  font-size: var(--t-small);
+}
+.mem-move__notes {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--mute);
+  font-size: var(--t-small);
+}
+.mem-move__file {
+  display: grid;
+  gap: 4px;
+}
+.mem-move__path {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: var(--t-meta);
+  font-weight: 500;
+}
+.mem-move__items {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 360px;
+  overflow: auto;
+}
+.mem-move__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-ui);
+  transition: background var(--d-micro) var(--ease-out);
+}
+.mem-move__item:hover {
+  background: rgb(var(--fg-rgb) / 0.03);
+}
+.mem-move__item[data-status='duplicate'],
+.mem-move__item[data-status='repeated'],
+.mem-move__item[data-status='rejected'],
+.mem-move__item[data-status='undone'] {
+  color: var(--mute);
+}
+.mem-move__text {
+  overflow-wrap: anywhere;
+}
+.mem-move__diff {
+  margin-right: 6px;
+  color: var(--gilt);
+  font-family: var(--font-mono);
+}
+.mem-move__section {
+  font-size: var(--t-small);
+}
+.mem-move__state {
+  min-width: 56px;
+  color: var(--mute);
+  font-size: var(--t-micro);
+}
+.mem-move__item .tag {
+  margin-left: 6px;
+}
+.mem-move__flag {
+  display: block;
+  margin-top: 2px;
+  color: var(--warn);
+  font-size: var(--t-small);
+}
+@media (max-width: 900px) {
+  .mem-move__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Why it was learned, and where to keep it (M1, M3) --------------------- */
+
+.mem-evidence {
+  display: grid;
+  gap: 6px;
+}
+.mem-evidence__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-small);
+}
+.mem-evidence__conf {
+  color: var(--fg-3);
+}
+.mem-card__watch {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-small);
+  color: var(--fg-2);
+  background: rgb(var(--fg-rgb) / 0.03);
+  box-shadow: inset 2px 0 0 rgb(var(--warn-rgb) / 0.5);
+}
+.mem-inbox__watch {
+  display: grid;
+  gap: 8px;
+}
+.mem-inbox__watch-note {
+  margin: -4px 0 0;
+  font-size: var(--t-small);
+}
+
+.mem-keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mem-keep__legend {
+  float: left;
+  margin: 0 8px 0 0;
+  padding: 0;
+  font-size: var(--t-small);
+  color: var(--mute);
+}
+.mem-keep__scopes {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: rgb(var(--void-rgb) / 0.45);
+  box-shadow: var(--vault);
+}
+[data-theme='light'] .mem-keep__scopes {
+  background: var(--chalk);
+}
+.mem-keep__scope {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: calc(var(--r-sm) - 2px);
+  font-size: var(--t-small);
+  color: var(--mute);
+  white-space: nowrap;
+  transition:
+    color var(--d-micro) var(--ease-out),
+    background var(--d-micro) var(--ease-out);
+}
+.mem-keep__scope:hover:not(:disabled) {
+  color: var(--fg);
+}
+.mem-keep__scope[data-on] {
+  color: var(--fg);
+  background: var(--sheen), var(--lift-3);
+  box-shadow: var(--card-edge);
+}
+.mem-keep__scope:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.mem-keep__scope:focus-visible,
+.mem-keep__select:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.mem-keep__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--t-small);
+}
+.mem-keep__select {
+  height: 26px;
+  max-width: 220px;
+  padding: 0 8px;
+  font-size: var(--t-small);
+}
+.mem-keep__note {
+  font-size: var(--t-small);
+}
+.mem-tray__why {
+  display: grid;
+  flex-basis: 100%;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+/* ---- Saved to memory, under your message (M2) ------------------------------ */
+
+.msg__saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  font-size: var(--t-small);
+  color: var(--fg-3);
+}
+.msg__saved .icon {
+  color: var(--gilt);
+}
+.msg__saved-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Tidy storage (MT1) ----------------------------------------------------- */
+
+.tidy {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+}
+.tidy__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tidy__title {
+  margin: 0;
+  font-size: var(--t-body);
+  font-weight: 620;
+}
+.tidy__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tidy__result {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+
+/* Selecting suggestions (ROADMAP TC4): a neutral wash and edge like the rail's, never violet. */
+.mem-card[data-selected] {
+  background: var(--chalk-2);
+  box-shadow:
+    var(--card-edge),
+    inset 0 0 0 1px var(--edge-2);
+}
+.mem-inbox__bar {
+  position: sticky;
+  left: auto;
+  right: auto;
+  bottom: 12px;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+/* ==========================================================================
+   One entry, by hand (ROADMAP 0.2.0 M6): edit, move or remove in place.
+   Quiet by default: the pencil and the menu take the date's place on hover
+   or focus, in the same box, so the row never changes height or wraps.
+   ========================================================================== */
+.mem-entry {
+  position: relative;
+}
+.mem-entry:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--signal-ink, var(--signal));
+}
+.mem-entry[data-busy] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.mem-entry__body {
+  min-width: 0;
+}
+.mem-entry__text {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+/* A long entry reads as four lines; "Show more" appears only then. */
+.mem-entry__text[data-clamp] {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mem-entry__more {
+  max-width: 100%;
+  margin-top: 2px;
+  font-size: var(--t-meta);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+/* M10: how sure, how current. Confirmed shows nothing; any other state is a shape, then a line of why. */
+.mem-state {
+  display: inline-block;
+  vertical-align: -1px;
+  margin-right: 6px;
+  width: 12px;
+  height: 12px;
+  line-height: 0;
+  color: var(--mute);
+}
+.mem-state svg {
+  display: block;
+}
+.mem-state[data-state='disputed'],
+.mem-state[data-state='stale'] {
+  color: var(--warn);
+}
+.mem-state[data-state='refuted'] {
+  color: var(--fail);
+}
+.mem-entry[data-state='refuted'] .mem-entry__text,
+.mem-entry[data-state='stale'] .mem-entry__text {
+  color: var(--mute);
+}
+/* Spans the text and the trail under it. It adds nothing to their widths: it wraps to whatever they leave. */
+.mem-entry > .mem-state-note {
+  grid-column: 2 / -1;
+  contain: inline-size;
+}
+.mem-state-note {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 6px 0 2px 10px;
+  box-shadow: inset 2px 0 0 var(--hairline, rgb(var(--fg-rgb) / 0.12));
+  font-size: var(--t-small);
+  color: var(--mute);
+}
+.mem-state-note[data-state='disputed'],
+.mem-state-note[data-state='stale'] {
+  box-shadow: inset 2px 0 0 rgb(var(--warn-rgb) / 0.6);
+}
+.mem-state-note[data-state='refuted'] {
+  box-shadow: inset 2px 0 0 rgb(var(--fail-rgb) / 0.5);
+}
+.mem-state-note p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mem-state-note__why strong {
+  color: var(--fg);
+  font-weight: 500;
+}
+.mem-state-note__other {
+  color: var(--fg);
+}
+.mem-state-note__pair {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.mem-state-note code {
+  font-size: inherit;
+}
+.mem-state-note__actions {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mem-look {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  font-size: var(--t-small);
+}
+
+/* The date and the tools share one cell; the wider of the two sets its width. */
+.mem-entry__trail {
+  display: grid;
+  align-items: center;
+  justify-items: end;
+}
+.mem-entry__trail > * {
+  grid-area: 1 / 1;
+}
+.mem-entry__tools {
+  display: inline-flex;
+  align-items: center;
+  /* Wide enough that each button's 32 px hit area (below) does not take the next one's. */
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--d-micro) var(--ease-out);
+}
+.mem-entry:is(:hover, :focus-within, :has([aria-expanded='true'])) .mem-entry__tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+.mem-entry:is(:hover, :focus-within, :has([aria-expanded='true'])) .mem-entry__trail .mem-entry__meta {
+  opacity: 0;
+}
+/* Touch has no hover: the menu is always there beside the date, and the pencil is in it. */
+@media (hover: none) {
+  .mem-entry__trail {
+    display: flex;
+    gap: 8px;
+  }
+  .mem-entry__tools {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .mem-entry__tools .mem-entry__pencil {
+    display: none;
+  }
+  .mem-entry:is(:hover, :focus-within) .mem-entry__trail .mem-entry__meta {
+    opacity: 0.7;
+  }
+}
+/* The pencil and the menu button are 26 px: their hit area is 32 px, which is 24 px on screen at the smallest zoom. */
+.mem-entry__tools .ap-btn--icon {
+  position: relative;
+}
+.mem-entry__tools .ap-btn--icon::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+@media (pointer: coarse) {
+  .mem-entry__tools .ap-btn--icon {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Editing and the two-wordings view take the row's whole width beside the dot. */
+.mem-entry[data-mode] {
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+}
+.mem-entry__edit,
+.mem-entry__clash {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.mem-entry__box {
+  width: 100%;
+  min-height: 2.6em;
+  max-height: 40vh;
+  resize: none;
+  overflow: auto;
+  font: inherit;
+  font-size: var(--t-body);
+  line-height: var(--lh-read);
+  overflow-wrap: anywhere;
+}
+.mem-entry__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mem-entry__tip {
+  font-size: var(--t-meta);
+}
+.mem-entry__tip kbd {
+  font-size: inherit;
+}
+.mem-entry__count[data-over] {
+  color: var(--warn);
+}
+.mem-entry__actions {
+  display: inline-flex;
+  gap: 8px;
+}
+.mem-entry__note {
+  margin: 0;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+.mem-entry__clash {
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgb(var(--warn-rgb) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.3);
+}
+.mem-entry__clash > p {
+  margin: 0;
+  font-size: var(--t-small);
+}
+.mem-entry__sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+.mem-entry__sides h4 {
+  margin: 0 0 4px;
+  font-size: var(--t-small);
+  font-weight: 620;
+  color: var(--fg-3);
+}
+.mem-entry__sides p {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--void-deep);
+  box-shadow: var(--vault);
+  font-size: var(--t-small);
+  line-height: var(--lh-read);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--fg-2);
+}
+
+/* Words typed into an entry that has since left the file. */
+.mem-orphans {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgb(var(--warn-rgb) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--warn-rgb) / 0.3);
+}
+.mem-orphans p {
+  margin: 0;
+  font-size: var(--t-small);
+  overflow-wrap: anywhere;
+}
+.mem-orphans__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mem-orphans__item > p {
+  flex: 1 1 220px;
+  min-width: 0;
+  color: var(--fg-2);
+  white-space: pre-line;
+}
+.mem-orphans__actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+/* The picker that moves an entry to another file. */
+.mem-pick {
+  z-index: 50;
+  width: min(360px, calc(100vw - 24px));
+  overflow: hidden;
+}
+.mem-pick__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--mute);
+}
+.mem-pick__search input {
+  flex: 1;
+  min-width: 0;
+  /* 24 on screen at the smallest interface zoom (0.8). */
+  min-height: 30px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--t-ui);
+  outline: none;
+}
+.mem-pick__list {
+  max-height: 320px;
+  overflow: auto;
+  padding: 4px;
+}
+.mem-pick__group [cmdk-group-heading] {
+  padding: 8px 10px 4px;
+  font-size: var(--t-meta);
+  font-weight: 650;
+  color: var(--mute);
+}
+.mem-pick__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.mem-pick__item[data-selected='true'] {
+  background: var(--chalk-2);
+  box-shadow: inset 2px 0 0 var(--signal);
+}
+.mem-pick__item[data-disabled='true'] {
+  cursor: default;
+  opacity: 0.55;
+}
+.mem-pick__name {
+  min-width: 0;
+  font-size: var(--t-ui);
+  overflow-wrap: anywhere;
+}
+.mem-pick__path {
+  min-width: 0;
+  font-size: var(--t-meta);
+  overflow-wrap: anywhere;
+}
+.mem-pick__note {
+  margin-left: auto;
+  font-size: var(--t-meta);
+}
+.mem-pick__empty {
+  padding: 18px 12px;
+  font-size: var(--t-small);
+  color: var(--mute);
+}

@@ -1,0 +1,415 @@
+/* ------------------------------------------------------------------
+   Artifact windows (docs/artifacts.md, Windows): the layer in the main area,
+   a window in each mode (docked, floating, maximised, a tab), its edges,
+   the strip of tabs, the tray of chips, and the outline a held window offers.
+   Tokens only. Only a floating window and the chips are raised layers and cast
+   a shadow; docked and tabbed windows separate by a hairline and a tint.
+   Signal violet marks focus and the outline of where a held window will land.
+   ------------------------------------------------------------------ */
+
+/* --- The layer: bound by the main area, so a window never leaves it ---------- */
+
+.art-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  isolation: isolate;
+  /* The layer takes no press itself; what is drawn in it does. */
+  pointer-events: none;
+}
+.art-layer > * {
+  pointer-events: auto;
+}
+.art-layer > .sr-only,
+.art-layer > .art-outline {
+  pointer-events: none;
+}
+
+/* What the docks and the tab strip take from the conversation (set on <main> by the host). */
+.ws {
+  inset: var(--art-t, 0px) var(--art-r, 0px) var(--art-b, 0px) var(--art-l, 0px);
+}
+.shell__main[data-art-tab] .ws {
+  visibility: hidden;
+}
+
+/* --- A window ---------------------------------------------------------------- */
+
+.art-win {
+  position: absolute;
+  animation: art-in var(--d-short) var(--ease-out);
+}
+.art-win[hidden] {
+  display: none;
+}
+@keyframes art-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+:root[data-motion='reduced'] .art-win {
+  animation: none;
+}
+
+/* Floating: the one raised mode. */
+.art-win[data-mode='float'] {
+  box-shadow:
+    var(--shadow-modal),
+    inset 0 0 0 1px var(--hair-2);
+}
+.art-win[data-mode='float'][data-focused] {
+  box-shadow:
+    var(--shadow-modal),
+    inset 0 0 0 1px var(--edge-2);
+}
+/* Docked, maximised and tabbed: part of the main area, flat. */
+.art-win:is([data-mode='max'], [data-mode='tab']) {
+  border-radius: 0;
+  box-shadow: none;
+}
+.art-win[data-mode='dock-left'] {
+  border-radius: 0 var(--r-lg) var(--r-lg) 0;
+}
+.art-win[data-mode='dock-right'] {
+  border-radius: var(--r-lg) 0 0 var(--r-lg);
+}
+.art-win[data-mode='dock-bottom'] {
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+
+/* --- The head: the part you hold --------------------------------------------- */
+
+.art-win__head {
+  container: art-head / inline-size;
+  flex: none;
+  user-select: none;
+}
+.art-win__head[data-movable] {
+  cursor: grab;
+  touch-action: none;
+}
+.art-win[data-holding] .art-win__head {
+  cursor: grabbing;
+}
+.art-win__grip {
+  cursor: inherit;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  /* The tile is the keyboard's and the finger's handle: it grows to the press target of the device. */
+  min-width: var(--hit, 30px);
+  min-height: var(--hit, 30px);
+}
+.art-win__controls {
+  flex: none;
+  align-items: center;
+}
+/* A narrow window keeps what only it can do in the head; copy and download are in the Place menu then. */
+@container art-head (max-width: 440px) {
+  .art-win__controls > .artifact-panel__tools[data-inline] {
+    display: none;
+  }
+}
+.art-win .artifact-panel__titles {
+  /* A long title shortens; it never pushes the controls out of the head. */
+  min-width: 0;
+}
+
+/* --- Edges: size from any side or corner of a floating window ---------------- */
+
+.art-win__edge {
+  position: absolute;
+  z-index: 4;
+  touch-action: none;
+}
+.art-win__edge[data-h='n'],
+.art-win__edge[data-h='s'] {
+  left: 14px;
+  right: 14px;
+  height: 6px;
+  cursor: ns-resize;
+}
+.art-win__edge[data-h='e'],
+.art-win__edge[data-h='w'] {
+  top: 14px;
+  bottom: 14px;
+  width: 6px;
+  cursor: ew-resize;
+}
+.art-win__edge[data-h='n'] {
+  top: 0;
+}
+.art-win__edge[data-h='s'] {
+  bottom: 0;
+}
+.art-win__edge[data-h='e'] {
+  right: 0;
+}
+.art-win__edge[data-h='w'] {
+  left: 0;
+}
+.art-win__edge[data-h='ne'],
+.art-win__edge[data-h='nw'],
+.art-win__edge[data-h='se'],
+.art-win__edge[data-h='sw'] {
+  width: 14px;
+  height: 14px;
+}
+.art-win__edge[data-h='ne'] {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+.art-win__edge[data-h='sw'] {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+.art-win__edge[data-h='nw'] {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+.art-win__edge[data-h='se'] {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+/* A finger needs more to hold than a mouse does; the edges stay inside the window. */
+@media (pointer: coarse) {
+  .art-win__edge[data-h='n'],
+  .art-win__edge[data-h='s'] {
+    height: 14px;
+    left: 28px;
+    right: 28px;
+  }
+  .art-win__edge[data-h='e'],
+  .art-win__edge[data-h='w'] {
+    width: 14px;
+    top: 28px;
+    bottom: 28px;
+  }
+  .art-win__edge[data-h='ne'],
+  .art-win__edge[data-h='nw'],
+  .art-win__edge[data-h='se'],
+  .art-win__edge[data-h='sw'] {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* A dock's inner edge: drag it, or focus it and use the arrow keys. */
+.art-win__dock-edge {
+  position: absolute;
+  z-index: 4;
+  touch-action: none;
+  transition: background-color var(--d-micro) var(--ease-out);
+}
+.art-win__dock-edge[data-edge='right'] {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+.art-win__dock-edge[data-edge='left'] {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+.art-win__dock-edge[data-edge='bottom'] {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 8px;
+  cursor: ns-resize;
+}
+.art-win__dock-edge:hover {
+  background: var(--wash-2);
+}
+.art-win__dock-edge:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+@media (pointer: coarse) {
+  .art-win__dock-edge[data-edge='right'],
+  .art-win__dock-edge[data-edge='left'] {
+    width: 16px;
+  }
+  .art-win__dock-edge[data-edge='bottom'] {
+    height: 16px;
+  }
+}
+
+/* While a window is held, no frame takes the pointer: a clear layer sits over each preview. */
+html[data-art-hold] {
+  user-select: none;
+}
+html[data-art-hold] .art-win .artifact-panel__body::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+/* --- The outline a held window offers at an edge ------------------------------ */
+
+.art-outline {
+  position: absolute;
+  z-index: 50;
+  border-radius: var(--r-lg);
+  background: rgb(var(--signal-rgb) / 0.1);
+  box-shadow: inset 0 0 0 2px rgb(var(--signal-rgb) / 0.55);
+}
+
+/* --- Tabs over the main area -------------------------------------------------- */
+
+.art-tabs {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  /* As tall as the layout's inset for it (winLayout.ts TAB_H): 36 px, 48 for a finger or large targets. */
+  height: var(--art-t, 36px);
+  padding: 4px 6px 0;
+  overflow-x: auto;
+  background: var(--lift-2);
+  box-shadow: inset 0 -1px 0 var(--hair);
+}
+.art-tab-wrap {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 240px;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+}
+.art-tab-wrap[data-selected] {
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.art-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 10px;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  color: var(--fg-3);
+  font-size: var(--t-small);
+  white-space: nowrap;
+}
+.art-tab[aria-selected='true'] {
+  color: var(--fg);
+}
+/* The strip scrolls sideways and so clips: the focus ring is drawn inside the tab and its close button. */
+.art-tab:focus-visible,
+.art-tab__close:focus-visible {
+  outline: var(--focus-w, 2px) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w, 2px));
+}
+/* The conversation's tab never shortens: it is the way back, and it is short. */
+.art-tabs > .art-tab {
+  flex: none;
+}
+.art-tabs > .art-tab[aria-selected='true'] {
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.art-tab:hover {
+  color: var(--fg);
+}
+.art-tab__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.art-tab__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: max(24px, var(--hit, 24px));
+  color: var(--mute);
+  border-radius: var(--r-xs);
+}
+.art-tab__close:hover {
+  color: var(--fg);
+  background: var(--wash-2);
+}
+
+/* --- The tray: windows put away, one chip each --------------------------------- */
+
+.art-tray {
+  position: absolute;
+  left: 8px;
+  bottom: calc(var(--art-b, 0px) + 8px);
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+}
+.art-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 240px;
+  border-radius: var(--r-pill);
+  background: var(--lift-2);
+  box-shadow:
+    var(--card-edge-hover),
+    inset 0 0 0 1px var(--hair-2);
+}
+.art-chip__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: max(28px, var(--hit, 24px));
+  padding: 0 4px 0 12px;
+  border-radius: var(--r-pill) 0 0 var(--r-pill);
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}
+.art-chip__name {
+  min-width: 0;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.art-chip__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: max(28px, var(--hit, 24px));
+  height: max(28px, var(--hit, 24px));
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+  color: var(--mute);
+}
+.art-chip__open:hover,
+.art-chip__close:hover {
+  color: var(--fg);
+  background: var(--wash-2);
+}
+
+/* --- A browser window of its own ------------------------------------------------ */
+
+.art-popout {
+  display: flex;
+  height: calc(100dvh / var(--ui-zoom, 1));
+  padding: var(--gap, 6px);
+  background: var(--chrome);
+}
+.art-popout__frame {
+  flex: 1;
+}
+.art-popout--empty {
+  display: grid;
+  place-items: center;
+}

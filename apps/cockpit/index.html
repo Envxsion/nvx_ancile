@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <!-- The Cockpit's Content Security Policy. vite.config.ts writes the policy from
+         packages/contracts/src/csp.ts here, with the hash of each inline script below
+         (docs/desktop.md). Frames load only the frame host (public/frame.html). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'" />
+    <meta name="description" content="NVX Ancile: a private AI workspace for serious knowledge work." />
+    <title>NVX Ancile</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icon-128.svg" />
+    <!-- Theme before first paint. Must equal BOOT_SCRIPT in packages/aperture/src/theme.ts
+         (test/boot/shell.boot.test.ts fails if they drift). -->
+    <script>(function(){var r=document.documentElement;try{var d,k,p=null;try{p=JSON.parse(localStorage.getItem('nvx.ancile.world')||'null')}catch(e){}if(p&&p.v===1){var m=new Date();m=m.getHours()*60+m.getMinutes();d=p.mode==='day'?'light':p.mode==='night'?'dark':p.by==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):(p.from<=p.to?m>=p.from&&m<p.to:m>=p.from||m<p.to)?'light':'dark';k=d==='light'?p.day:p.night}else{var c=localStorage.getItem('nvx.ancile.theme')||'system';d=c==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):c}r.dataset.theme=d;r.dataset.look=k||(d==='light'?'lime':'basalt');var f=null;try{var z=JSON.parse(localStorage.getItem('nvx.ancile.fid')||'null');if(z&&z.v===1&&(z.fid==='performance'||z.fid==='balanced'||z.fid==='beautiful'))f=z.fid}catch(e){}if(!f){var n=navigator;f=(n.deviceMemory||8)<=2||(n.hardwareConcurrency||4)<=2?'performance':'balanced'}r.dataset.fid=f;if(localStorage.getItem('nvx.ancile.edition')==='pro')r.dataset.edition='pro';var l=JSON.parse(localStorage.getItem('nvx.ancile.look')||'null');if(l){for(var a in l.attrs)r.dataset[a]=l.attrs[a];for(var v in l.vars)r.style.setProperty(v,l.vars[v])}r.dataset.fx=f==='performance'?'lite':'full';var h=JSON.parse(localStorage.getItem('nvx.ancile.light')||'null');if(h&&h.side===d&&Date.now()-h.at<900000)for(var u in h.vars)r.style.setProperty(u,h.vars[u])}catch(e){r.dataset.theme=r.dataset.theme||'dark'}try{var q=JSON.parse(localStorage.getItem('nvx.ancile.lookcss')||'null'),n=r.dataset.look;if(q&&n&&q[n]){var t=document.createElement('style');t.setAttribute('data-look-css',n);t.textContent=q[n];document.head.appendChild(t)}}catch(e){}})();</script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>NVX Ancile needs JavaScript to run.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

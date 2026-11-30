@@ -1,0 +1,301 @@
+/* ---------------------------------------------------------------------------
+   Diagrams (DI1): the one viewer. A kind is a glyph and a line weight, never
+   a hue. Violet is only the node you picked, or focus, and a link whose run is
+   live. Tokens only; both worlds; high contrast raises every line; Reduced
+   motion (data-motion) stops the one thing that moves. Only the detail card is a
+   raised layer, so only it casts a shadow.
+   ------------------------------------------------------------------------ */
+
+.dgm {
+  position: relative;
+  min-width: 0;
+  margin: 8px 0;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  container-type: inline-size;
+}
+
+.dgm__title {
+  margin: 0;
+  padding: 8px 12px 0;
+  padding-inline-end: 160px;
+  font-size: var(--t-ui);
+  color: var(--ink-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The controls wait for hover or focus; on a touch screen they are always there. */
+.dgm__bar {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 6px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--d-micro) var(--ease);
+}
+.dgm:hover .dgm__bar,
+.dgm:focus-within .dgm__bar {
+  opacity: 1;
+}
+@media (hover: none) {
+  .dgm__bar {
+    opacity: 1;
+  }
+}
+
+.dgm__btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.dgm__btn--word {
+  padding: 0 8px;
+  font-size: var(--t-ui);
+}
+.dgm__btn:hover {
+  background: var(--well);
+  color: var(--ink);
+}
+.dgm__btn:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+:root[data-targets='large'] .dgm__btn {
+  min-width: 44px;
+  height: auto;
+  min-height: 44px;
+}
+:root[data-targets='large'] .dgm__title {
+  padding-inline-end: 260px;
+}
+/* The list a screen reader reads: every item is hidden on its own (.sr-only), so the list holds no box. */
+.dgm__sr {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (pointer: coarse) {
+  .dgm__btn {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+
+.dgm__svg {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.dgm__svg:active {
+  cursor: grabbing;
+}
+
+/* Groups hold their members with a surface tint and a hairline. */
+.dgm__group rect {
+  fill: var(--well);
+  stroke: var(--hair);
+  stroke-width: 1;
+}
+.dgm__group-label {
+  fill: var(--ink-2);
+  font-size: var(--t-ui);
+  font-weight: 600;
+}
+.dgm__chev {
+  cursor: pointer;
+  outline: none;
+}
+.dgm__chev:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.dgm__chev rect {
+  fill: transparent;
+  stroke: none;
+}
+.dgm__chev:hover rect,
+.dgm__chev:focus-visible rect {
+  fill: var(--surface);
+}
+.dgm__chev path {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dgm__link path {
+  fill: none;
+  stroke: var(--ink-3);
+}
+.dgm__link[data-hot] path {
+  stroke: var(--ink);
+}
+.dgm__head {
+  fill: var(--ink-3);
+}
+.dgm__link-label rect {
+  fill: var(--surface);
+  stroke: var(--hair);
+  stroke-width: 1;
+}
+.dgm__link-label text {
+  fill: var(--ink-2);
+  font-size: var(--t-meta);
+}
+
+/* A link moves only while the run behind it is live. */
+.dgm__link[data-live] path {
+  stroke: var(--signal);
+  stroke-dasharray: 7 6;
+  animation: dgm-flow 0.9s linear infinite;
+}
+@keyframes dgm-flow {
+  to {
+    stroke-dashoffset: -13;
+  }
+}
+:root[data-motion='reduced'] .dgm__link[data-live] path {
+  animation: none;
+  stroke-dasharray: none;
+  stroke-width: 3px;
+}
+:root[data-motion='reduced'] .dgm__bar {
+  transition: none;
+}
+
+.dgm__node {
+  cursor: pointer;
+  outline: none;
+}
+.dgm__box {
+  fill: var(--raise);
+  stroke: var(--ink-2);
+}
+.dgm__stack {
+  fill: var(--well);
+  stroke: var(--hair);
+  stroke-width: 1;
+}
+.dgm__node text {
+  fill: var(--ink);
+  font-size: var(--t-ui);
+}
+.dgm__glyph path {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dgm__node:hover .dgm__box {
+  stroke: var(--ink);
+}
+.dgm__node:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(var(--focus-w) * -1);
+}
+.dgm__node[data-selected] .dgm__box,
+.dgm__node:focus-visible .dgm__box {
+  stroke: var(--signal);
+}
+
+/* The detail card is a raised layer. */
+.dgm__card {
+  position: absolute;
+  inset-inline-start: 10px;
+  bottom: 10px;
+  z-index: 3;
+  display: grid;
+  gap: 4px;
+  box-sizing: border-box;
+  max-width: min(320px, calc(100% - 20px));
+  padding: 10px 12px;
+  border-radius: var(--r-lg);
+  background: var(--raise);
+  box-shadow: var(--elev-2);
+  font-size: var(--t-ui);
+}
+.dgm__card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dgm__card-kind {
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+.dgm__card-name {
+  margin: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.dgm__card-detail {
+  margin: 0;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dgm__card-evidence,
+.dgm__card-meta {
+  margin: 0;
+  font-size: var(--t-meta);
+  overflow-wrap: anywhere;
+}
+
+.dgm__note {
+  margin: 0;
+  padding: 6px 12px 8px;
+  font-size: var(--t-ui);
+}
+.dgm__problems {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 4px 12px 10px 28px;
+  font-size: var(--t-ui);
+  color: var(--ink-2);
+}
+
+/* Higher contrast draws every line in full ink. */
+:root[data-contrast='high'] .dgm {
+  border-color: var(--ink-2);
+}
+:root[data-contrast='high'] .dgm__box,
+:root[data-contrast='high'] .dgm__stack,
+:root[data-contrast='high'] .dgm__group rect {
+  stroke: var(--ink);
+}
+:root[data-contrast='high'] .dgm__link path {
+  stroke: var(--ink);
+}
+:root[data-contrast='high'] .dgm__head {
+  fill: var(--ink);
+}
+:root[data-contrast='high'] .dgm__glyph path,
+:root[data-contrast='high'] .dgm__chev path {
+  stroke: var(--ink);
+}
+:root[data-contrast='high'] .dgm__title,
+:root[data-contrast='high'] .dgm__link-label text {
+  color: var(--ink);
+  fill: var(--ink);
+}

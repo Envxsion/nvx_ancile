@@ -1,0 +1,6 @@
+{
+ "entries": [
+  {"id":"runtime.attention-ledger","state":"sixClaims","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"},
+  {"id":"runtime.attention-ledger","state":"afterApproval","variant":"base","rule":"scroll-chain","target":".g-tile > div","row":"UO1"}
+ ]
+}

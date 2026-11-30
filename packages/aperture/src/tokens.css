@@ -1,0 +1,336 @@
+@import './tokens/world-night.css';
+@import './tokens/world-day.css';
+@import './tokens/semantic.css';
+@import './tokens/legacy.css';
+@import './tokens/depth.css';
+
+/* ==========================================================================
+   APERTURE tokens, as carried by NVX Ancile
+
+   This file is the entry. The colour lives in tokens/ (one file per world,
+   the semantic contract, and the legacy aliases); what stays here is what no
+   look changes: type, radii, spacing, motion, focus and the base styles.
+
+   The NVX family shares one design language: hairline edges, Martian Mono
+   for data, one expo-out ease. Ancile's own material language (DX1, DX3)
+   sits on top: a warm Day world and a basalt Night world, lit from one
+   direction, tiles with thickness, corners cut rather than rounded, and
+   Anek Latin for words.
+
+   Components read only these tokens, never a literal colour. Alpha is
+   always written rgb(var(--x-rgb) / a).
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   Type
+   One family for everything read (Anek Latin, width axis 75–125), Martian Mono
+   only for data: ids, hashes, token counts, costs, timestamps. Upright
+   throughout, sentence case, tracking never past 0.08em.
+   --------------------------------------------------------------------------- */
+
+/* Anek Latin: OFL, a Latin and Latin-1 subset of the variable font (fonts/OFL.txt) */
+@font-face {
+  font-family: 'Anek Latin';
+  src: url('./fonts/anek-latin.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: block;
+}
+
+/* Atkinson Hyperlegible: OFL, Latin subset, regular and bold (fonts/LICENSE.txt). Used only when Settings, Accessibility,
+   Readable font is on (prefs.css), so a browser never fetches it otherwise. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  src: url('./fonts/atkinson-hyperlegible-400.woff2') format('woff2');
+  font-weight: 100 599;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  src: url('./fonts/atkinson-hyperlegible-700.woff2') format('woff2');
+  font-weight: 600 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'NVX Martian';
+  src: url('./fonts/martianmono.woff2') format('woff2');
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  font-display: block;
+}
+
+/* Status shapes (AC1): a status is a shape as well as a colour. Used as clip-path. */
+:root {
+  --shape-triangle: polygon(50% 0, 100% 100%, 0 100%);
+  --shape-diamond: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+:root {
+  --font-display: 'Anek Latin', system-ui, 'Segoe UI', sans-serif;
+  --font-sans: 'Anek Latin', system-ui, 'Segoe UI', sans-serif;
+  --font-mono: 'NVX Martian', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* The app scale. Quiet by default: nothing a person reads sits under 12px.
+     micro is for badges and counters only; meta is for timestamps and
+     secondary meta; small is everyday rows, sidebar items, drawers, lists. */
+  --t-micro: 10.5px;
+  /* A help mark or badge that must meet the gallery's badge floor (11px). */
+  --t-badge: 11px;
+  --t-meta: 12px;
+  /* Retired step: kept only so older sheets resolve; it is the meta size. */
+  --t-caption: var(--t-meta);
+  --t-small: 13px;
+  --t-ui: 13px;
+  --t-body: 14.5px;
+  --t-read: 15.5px; /* assistant prose */
+  --t-h3: 17px;
+  --t-h2: 22px;
+  /* 26px: the one big figure on a cost band; h2 would shrink it, h1 would shout. */
+  --t-stat: 26px;
+  --t-h1: 30px;
+  --lh-ui: 1.4;
+  --lh-read: 1.65;
+  --measure: 72ch;
+
+  /* Body sits at width 100. Headings are set wider (112 to 118 in the
+     studies): the person's width choice shifts both together. */
+  --wdth: 100;
+  --wdth-display: calc(var(--wdth) + 14);
+
+  /* Radii carry hierarchy: controls are tight, surfaces are soft, pills
+     are for state. One radius on everything is the SaaS-card tell. */
+  --r-k: 1; /* corner style: rounded 1, sharp 0.5 (Settings → Appearance) */
+  /* 2px: hairline bars, scrollbar thumbs and tick marks; 2xs would round them into pills. */
+  --r-3xs: calc(2px * var(--r-k));
+  --r-2xs: calc(3px * var(--r-k));
+  --r-xs: calc(5px * var(--r-k));
+  --r-sm: calc(7px * var(--r-k));
+  --r-md: calc(10px * var(--r-k));
+  --r-lg: calc(14px * var(--r-k));
+  --r-xl: calc(18px * var(--r-k));
+  --r-2xl: calc(24px * var(--r-k));
+  --r-pill: 999px;
+  /* Channels for fixed highlights and shadows on raised buttons: they do not follow the theme. */
+  --c-black: 0 0 0;
+  --c-white: 255 255 255;
+  --sheen-hi: #ffffff;
+  --sheen-lo: #e8e9ed;
+
+  /* Density (Settings → Layout): rows and gaps scale together */
+  --dens: 1;
+  --row: calc(32px * var(--dens));
+  --row-sm: calc(30px * var(--dens)); /* menu items, tree rows */
+  --gap: calc(8px * var(--dens));
+
+  /* Spacing on a 4px grid */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  /* Motion. The family's expo-out for views; a stronger ease-out for UI
+     that answers a hand; short ease-in for exits. Durations by distance
+     travelled, exits at 70% of entries. Nothing a person does many times
+     a minute (palette, menus, j/k) animates beyond a fade. */
+  --ease: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-inout: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141 4.4%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017 19.4%,
+    1.067,
+    1.089 24.6%,
+    1.088 27.2%,
+    1.043 33.7%,
+    1.01 40.4%,
+    0.996 49%,
+    1
+  );
+  --ease-shake: cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  --d-instant: 80ms;
+  --d-micro: 140ms;
+  --d-short: 200ms;
+  --d-medium: 280ms;
+  --d-view: 400ms;
+  --d-theme: 500ms;
+  --press: 0.97;
+  /* Rows, cards, chips and menu items give less than a button does (ROADMAP TC2). */
+  --press-soft: 0.985;
+  --press-shade: color-mix(in srgb, var(--fg) 9%, transparent);
+  --pop-from: 0.96;
+
+  /* Reading (Settings → Reading): the answer's prose and its code */
+  --read-size: var(--t-read);
+  --code-size: 13px;
+
+  /* Focus (Settings → Accessibility). Every focus ring in the app reads
+     these: an outline, or one of the two box-shadow rings where an outline
+     would be clipped. Thick only changes --focus-w. */
+  --focus-w: 2px;
+  --focus-color: var(--signal-ink);
+  --focus-ring: 0 0 0 var(--focus-w) var(--focus-color);
+  --focus-ring-inset: inset 0 0 0 var(--focus-w) var(--focus-color);
+}
+
+[data-display] {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' var(--wdth-display);
+  font-weight: 560;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+[data-label] {
+  font-family: var(--font-sans);
+  font-variation-settings: 'wdth' 88;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+[data-data],
+[data-num] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--void);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--t-ui);
+  line-height: var(--lh-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--signal-dim);
+  color: var(--fg);
+}
+
+:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: 3px;
+  border-radius: var(--r-xs);
+}
+
+::placeholder {
+  color: var(--placeholder);
+}
+
+/* Theme swaps animate colour only, only during the swap. */
+html[data-theme-switching] *,
+html[data-theme-switching] *::before {
+  transition:
+    background-color var(--d-theme) var(--ease),
+    border-color var(--d-theme) var(--ease),
+    color var(--d-theme) var(--ease) !important;
+}
+
+/* The family's thin inset rail that warms to signal on hover */
+/* DX5: a control points, and a layer or an inner scroll area keeps its flick to itself. Zero specificity (:where):
+   a component's own cursor or overscroll still wins. */
+:where(button, [role='button'], [role='tab'], summary, input[type='checkbox'], input[type='radio']):not(
+  :disabled,
+  [aria-disabled='true']
+) {
+  cursor: pointer;
+}
+:where([role='dialog'], [role='alertdialog'], [role='listbox'], [role='menu'], [role='region'], pre) {
+  overscroll-behavior: contain;
+}
+
+[data-scrollable] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hair-2) transparent;
+}
+[data-scrollable]::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+[data-scrollable]::-webkit-scrollbar-thumb {
+  background: var(--hair-2);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+[data-scrollable]::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--signal-rgb) / 0.5);
+  background-clip: content-box;
+}
+
+/* ---------------------------------------------------------------------------
+   Motion vocabulary (family keyframes)
+   --------------------------------------------------------------------------- */
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.972) translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+/* Skeletons: a wipe of chalk across a placeholder, never a spinner */
+@keyframes wipe {
+  from {
+    transform: translateX(-130%);
+  }
+  to {
+    transform: translateX(130%);
+  }
+}
+
+/* Reduced motion lives in prefs.css, keyed on the resolved data-motion, so
+   the in-app setting and the OS agree and short fades survive. */

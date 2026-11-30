@@ -1,0 +1,146 @@
+/* ==========================================================================
+   Obsidian (Night): cool, glassy black with sharp, small highlights. Raised layers catch a faint reflection.
+
+   One of the six themes TT1 adds. It defines every semantic token
+   (tokens/semantic.css) for its own ground and light, so every screen and
+   extension reads it unchanged. The file is a lazy chunk: the Cockpit loads
+   it when the theme is chosen or the schedule needs it, and caches the text
+   so the next start paints it before the first frame (aperture/looks.ts).
+
+   The selector is [data-theme][data-look], two attributes, so the theme
+   beats the world block it sits on and still loses to a person's own
+   choices (accent, ground tint, contrast, motion), which load later.
+   Top-level rules only: no @layer, no nesting (test/tokenCss.ts).
+   ========================================================================== */
+
+[data-theme='dark'][data-look='obsidian'] {
+  color-scheme: dark;
+  --ground: #030304;
+  --ground-rgb: 3 3 4;
+  --ground-a: #0f1018;
+  --ground-b: #000000;
+  --surface: #08080a;
+  --surface-a: #0f0f13;
+  --surface-2: #141419;
+  --raise: #17171d;
+  --well: #050506;
+  --side: #000000;
+  --ink: #f2f2f4;
+  --ink-rgb: 242 242 244;
+  --ink-2: #c6c6cc;
+  --ink-3: #9a9aa3;
+  --hair: rgb(240 240 255 / 0.07);
+  --hair-2: rgb(240 240 255 / 0.15);
+  --light-rgb: 206 214 255;
+  --shade-rgb: 0 0 0;
+  --glow-1-rgb: 80 210 240;
+  --glow-2-rgb: 249 38 114;
+  --lx: -0.35;
+  --ly: -0.94;
+  --sun-warmth: 0;
+  --signal: #a592ff;
+  --signal-rgb: 165 146 255;
+  --signal-fill: #7e65f5;
+  --gold: #dcbb6a;
+  --gold-rgb: 220 187 106;
+  --glint: #f3dc9c;
+  --glint-1: #f3d37a;
+  --glint-2: #f08a2c;
+  --saffron: #f5953f;
+  --ok: #a6e22e;
+  --ok-rgb: 166 226 46;
+  --fail: #ff6a6a;
+  --fail-rgb: 255 106 106;
+  --warn: #f59e2c;
+  --warn-rgb: 245 158 44;
+  --info: #66d9ef;
+  --info-rgb: 102 217 239;
+  --code-ground: #1b1c1a;
+  --dot: #f4f4f6;
+  --s-coral: #ef6f52;
+  --s-amber: #eca93a;
+  --s-jade: #3fcf8e;
+  --s-cyan: #4fd6ea;
+  --s-azure: #5a8cf0;
+  --s-violet: #9a7bf5;
+  --s-magenta: #e56ec4;
+  --s-chalk: #dfe4ec;
+  --ramp-ink: 100%;
+  --c-kw: #f92672;
+  --c-str: #e6db74;
+  --c-num: #ae81ff;
+  --c-fn: #a6e22e;
+  --c-com: #8f8b78;
+  --c-ty: #66d9ef;
+  --hi: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --hi-2: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  --vault: inset 0 1px 2px rgb(0 0 0 / 0.5), inset 0 0 0 1px var(--hair);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%);
+  --glass: rgb(20 20 25 / 0.56);
+  --glass-thick: rgb(20 20 25 / 0.7);
+  --glass-sheen: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.07),
+    rgb(255 255 255 / 0.015) 28%,
+    transparent 60%
+  );
+  --glass-scrim: rgb(2 2 3 / 0.36);
+  --scrim: rgb(2 2 3 / 0.62);
+  --glow: 1;
+  --grain-opacity: 0.05;
+  --gilt: #e0c58a;
+  --gilt-rgb: 224 197 138;
+  --gilt-hi: #f3e2b8;
+  --gilt-lo: #8a6a33;
+  --gilt-hair: linear-gradient(
+    135deg,
+    rgb(243 226 184 / 0.55),
+    rgb(185 143 78 / 0.25) 40%,
+    rgb(243 226 184 / 0.08) 60%,
+    rgb(201 163 98 / 0.4)
+  );
+  --gilt-sheen: linear-gradient(
+    100deg,
+    #b98f4e 0%,
+    #e8ce96 22%,
+    #f3e2b8 32%,
+    #c9a362 48%,
+    #8a6a33 70%,
+    #d2ac6c 100%
+  );
+  --gilt-glow: 0 0 0 1px rgb(224 197 138 / 0.22), 0 8px 24px -12px rgb(224 197 138 / 0.35);
+  --gilt-wash: rgb(var(--gilt-rgb) / 0.12);
+  --gilt-line: rgb(var(--gilt-rgb) / 0.6);
+  --gilt-1: #f3e2b8;
+  --gilt-shine-rgb: 243 226 184;
+  --gilt-2: #e0c58a;
+  --gilt-3: #c9a362;
+  --gilt-4: #8a6a33;
+  --gilt-fill: linear-gradient(100deg, #f3e2b8 0%, #e8ce96 35%, #d9b871 70%, #e8ce96 100%);
+  --on-gilt: #1a1306;
+  --gilt-frame: linear-gradient(
+    135deg,
+    rgb(243 226 184 / 0.75),
+    rgb(185 143 78 / 0.35) 42%,
+    rgb(243 226 184 / 0.18) 62%,
+    rgb(201 163 98 / 0.65)
+  );
+  --gilt-glow-strong: 0 0 0 1px rgb(224 197 138 / 0.32), 0 14px 34px -16px rgb(224 197 138 / 0.5);
+
+  /* Depth */
+  --rim-alpha: 0.32;
+}
+
+/* Touch. Decorations on a face are dropped in Performance, where a texture is not drawn. */
+:root[data-look='obsidian']:not([data-fid='performance'])
+  .slab:is([data-depth='3'], [data-depth='4'], [data-mat='raise'])
+  .slab__face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(36px 10px at calc(50% + var(--lx) * 42%) 0, rgb(255 255 255 / 0.42), transparent 100%),
+    linear-gradient(112deg, transparent 0 40%, rgb(var(--light-rgb) / 0.075) 48%, transparent 58%);
+}
