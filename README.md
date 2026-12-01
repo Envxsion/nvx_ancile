@@ -1,226 +1,148 @@
 <p align="center">
-  <img src="packages/aperture/src/icons/icon-128.svg" width="112" height="112" alt="NVX Ancile">
+  <img src="packages/aperture/src/icons/icon-128.svg" width="88" height="88" alt="NVX Ancile">
 </p>
 
 <h1 align="center">NVX Ancile</h1>
 
 <p align="center">
-  <b>The AI workspace that works for you, and answers to you.</b><br>
-  Every model, your sources, a memory you own and agents you can trust,<br>
-  running on your own machine.
+  <b>Everything you do here teaches everything else.</b><br>
+  Threads, sources, memory, agents and flows share what they learn.<br>
+  It runs on your machine, and it asks before it acts.
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-7C5CFF?style=flat-square"></a>
-  <img alt="Runs on Windows, macOS and Linux" src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-1F1D2B?style=flat-square">
-  <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-your%20data%20stays%20home-1F1D2B?style=flat-square">
-  <img alt="No Docker needed" src="https://img.shields.io/badge/no%20Docker-one%20command-1F1D2B?style=flat-square">
+  <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-9D86FF?style=for-the-badge&labelColor=161A22"></a>
+  <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/runs%20on-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-9D86FF?style=for-the-badge&labelColor=161A22">
+  <img alt="Your data stays home" src="https://img.shields.io/badge/your%20data-stays%20home-4FD1A0?style=for-the-badge&labelColor=161A22">
 </p>
 
 <p align="center">
-  <a href="#why-ancile">Why Ancile</a> ·
-  <a href="#what-you-can-do">What you can do</a> ·
-  <a href="#how-an-answer-is-made">How it works</a> ·
-  <a href="#get-started">Get started</a> ·
-  <a href="#open-core">Open core</a> ·
+  <a href="#built-as-one">Built as one</a> &nbsp;·&nbsp;
+  <a href="#what-that-feels-like">What that feels like</a> &nbsp;·&nbsp;
+  <a href="#it-asks-before-it-acts">It asks first</a> &nbsp;·&nbsp;
+  <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="docs/">Docs</a>
 </p>
 
-<br>
+<p align="center">
+  <img src="docs/media/shared-mind.svg" width="100%" alt="Threads, sources, memory, agents, flows and your rules all feed one shared mind, and learn from each other">
+</p>
 
-## Why Ancile
+## Built as one
 
-Most AI apps are a chat box on someone else's server. You can't see what the model was told, what it remembered, which sources it leaned on or what it was allowed to do. Ancile is the opposite: a workspace you run yourself, where every answer shows its working and nothing acts without your say-so.
+Most tools put features side by side and leave you to connect them. In Ancile every part is made to feed the others. What a run gets wrong becomes memory. What you keep shapes which model is trusted next. Your privacy follows your work into every helper. Nothing here is a feature on its own.
+
+## What that feels like
 
 <table>
   <tr>
-    <td width="33%" valign="top">
-      <h3>Private by default</h3>
-      Your notebooks, threads and memory live on your machine. Mark a notebook private and every model call for it, down to titles and summaries, stays on a model on this computer. If Ancile can't tell, it treats the work as private.
+    <td width="50%" valign="top">
+      <b>It learns from its mistakes</b><br>
+      When a run goes wrong, the lesson is saved with the run that taught it, so the next one starts wiser.
     </td>
-    <td width="33%" valign="top">
-      <h3>Grounded, not guessed</h3>
-      Files, links and past threads become sources. Answers cite the exact passage they came from, and a second model can check any claim before you rely on it.
-    </td>
-    <td width="33%" valign="top">
-      <h3>A guardian, not a gamble</h3>
-      Every tool call is checked against your rules on its real arguments, at the moment it runs. Choose Manual, Balanced or Auto. When something needs you, one plain card says what and why.
+    <td width="50%" valign="top">
+      <b>It keeps score for you</b><br>
+      Each model's cost, speed and how often you kept its answers are tracked from your own history, and routing learns from them.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <h3>Any model, any time</h3>
-      Cloud models, local models and free tiers side by side. Switch mid-conversation without losing context. Ancile routes each task to the right tier and falls back when a provider stumbles.
+      <b>It asks before it remembers</b><br>
+      Memory is proposed, never forced, and kept as plain text under version control that you can read, edit and roll back.
     </td>
     <td valign="top">
-      <h3>Memory you can read</h3>
-      Ancile remembers your preferences and its own past mistakes. It proposes what to keep and asks first, and it stores memory as plain markdown under git, so you can read, edit and roll back every line.
+      <b>Privacy travels with your work</b><br>
+      Mark a notebook private and everything about it, down to titles and summaries, stays on a model on this computer.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <b>Answers bring receipts</b><br>
+      Every claim points to its passage, a second model can check it, and each answer shows the memory, sources and models behind it.
     </td>
     <td valign="top">
-      <h3>Nothing is lost</h3>
-      Undo, a recently deleted list and backups cover your work. What you mark to keep is kept, and every answer has a receipt: the memory, sources, models and decisions behind it.
+      <b>Work hands itself on</b><br>
+      Threads can message each other, and when you switch model or engine mid-task, a handoff carries the context across.
     </td>
   </tr>
 </table>
 
-## What you can do
+## It asks before it acts
 
-| | |
-|---|---|
-| **Think in notebooks** | Threads, notes and sources together, per project. Branch any message and see the branches as a tree. |
-| **Ask from anywhere** | <kbd>Ctrl</kbd> <kbd>K</kbd> opens a bar that finds anything and answers questions in place. |
-| **Get more than text** | Answers can draw cards, forms, tables and diagrams right in the thread, and you can answer them there. |
-| **Search the web properly** | Use a model's own built-in search or Ancile's, with the sources listed and cited. |
-| **Bring your coding agents** | Claude Code, Codex and other ACP engines run inside a thread, under the same permissions. A run that changes a project gets its own copy, and you merge when you are happy. |
-| **Build flows** | Draw how a question travels: a router, specialists, a reviewer. Each step uses the model that suits it. |
-| **Run your own GPUs** | Start a GPU node when you need one and stop it when you don't. Costs are shown before anything is spent. |
-| **Learn as you go** | A built-in guide and short tours walk over the real screen, and wait for you to try each step. |
+<p align="center">
+  <img src="docs/media/asks-first.svg" width="100%" alt="When an agent wants to act, your rules are checked on the real call: it runs, it asks you with one card, or it stops and says why">
+</p>
 
-## How an answer is made
+Choose how much it may do alone: **Manual**, **Balanced** or **Auto**. Say yes once, or remember it for as long as you choose. Undo and a recently deleted list cover the rest.
 
-```mermaid
-flowchart LR
-    Q([Your question]) --> C[Context<br/>thread, notebook, files]
-    C --> M[Memory<br/>what you taught it]
-    C --> S[Sources<br/>passages that match]
-    M --> R{Router<br/>right model for the task}
-    S --> R
-    R --> L[Model<br/>cloud, local or your GPU]
-    L -->|wants to use a tool| G{{Permission gate<br/>checked on the real call}}
-    G -->|allowed| T[Tool runs]
-    G -->|needs you| A[One plain card<br/>Approve once or Decline]
-    T --> L
-    L --> F[Fact-check<br/>optional second model]
-    F --> Ans([Answer with citations<br/>and a receipt])
-```
+## Bring your own everything
 
-Every step lands in the answer's receipt, so you can always see why you got the answer you got.
-
-## How it fits together
-
-```mermaid
-flowchart TB
-    subgraph You[On your machine]
-      Cockpit[Cockpit<br/>the app]
-      Core[Core<br/>conductor, gateway, permissions, memory]
-      Knowledge[Knowledge<br/>sources, search, evidence]
-      Engine[Agent engine<br/>shell, code edits, undo]
-      DB[(Postgres + pgvector)]
-    end
-    Cloud[Cloud models]
-    Local[Local models]
-    GPU[Your GPU nodes]
-    Cockpit <--> Core
-    Core <--> Knowledge
-    Core <--> Engine
-    Core --- DB
-    Knowledge --- DB
-    Core --> Cloud
-    Core --> Local
-    Core --> GPU
-```
-
-| Part | What it does | Where |
+| Models | Agents | Knowledge |
 |---|---|---|
-| **Cockpit** | The app you use: keyboard first, streaming everything, a Day and a Night world. | `apps/cockpit` |
-| **Core** | Assembles context, injects memory, routes to models with fallbacks, enforces permissions, pauses and resumes agents, and traces it all. | `services/core` |
-| **Knowledge** | Notebooks, sources, extraction, hybrid search, reranking and evidence for fact-checks. | `services/knowledge` |
-| **Agent engine** | Shell, code edits, language servers and undo, under Core's permissions and models. | `vendor/opencode` |
-| **Controller** | Optional. Starts and stops your GPU nodes, routes to the models on them and enforces cost caps. | `services/controller` |
-| **Desktop app** | One installer that runs every service for you. | `apps/desktop` |
+| Cloud, local and free tiers side by side. Your own GPU nodes, with the cost shown before anything is spent. | Claude Code, Codex and ACP engines inside a thread. A run that changes code gets its own copy, and you merge it when you are happy. | Files, links, notes and the web. <kbd>Ctrl</kbd>&nbsp;<kbd>K</kbd> finds and answers from all of it. |
 
 ## Get started
 
-### The desktop app
+**Desktop app.** Installers for Windows, macOS and Linux come with each [release](https://github.com/Envxsion/nvx_ancile/releases). It runs every service for you: no Node, Python or Docker.
 
-Installers for Windows, macOS and Linux are published with each [release](https://github.com/Envxsion/nvx_ancile/releases). Open it and NVX Ancile runs every service for you: no Node, Python or Docker. Your data stays in your user folder and its secrets in your system keychain. More in [the desktop app](docs/desktop.md).
-
-### From source
-
-You need Node 22.12 or later, pnpm 11, [uv](https://docs.astral.sh/uv/) and git. **No Docker and no `.env`.**
+**From source.** You need Node 22.12+, pnpm 11, [uv](https://docs.astral.sh/uv/) and git.
 
 ```bash
 git clone https://github.com/Envxsion/nvx_ancile.git && cd nvx_ancile
-pnpm i
-pnpm start
+pnpm i && pnpm start
 ```
 
-Then open **http://localhost:7701**. A short setup walks you through models, permissions and your first notebook.
+Then open **http://localhost:7701** and a short setup takes you to your first notebook.
 
 <details>
-<summary><b>What <code>pnpm start</code> does</b></summary>
+<summary>What <code>pnpm start</code> does, and the repository layout</summary>
+<br>
 
-1. Fetches a pinned, checksum-verified embedded Postgres with pgvector, on first run only.
-2. Generates this machine's secrets into `.ancile/secrets.json`.
-3. Runs every service's migrations and boot tests. If one fails, start-up stops and tells you what is wrong and how to fix it.
-4. Starts everything with hot reload.
-
-Postgres keeps running between sessions; `pnpm stop` stops it and keeps your data in `data/`. Anything you put in a `.env` wins over the generated values. NVX Ancile answers only browsers you have connected: the first start connects yours, and `pnpm pair` connects another. `pnpm doctor` checks prerequisites, ports and disk space and suggests fixes.
-
-</details>
-
-<details>
-<summary><b>Repository layout</b></summary>
+`pnpm start` fetches a pinned, checksum-verified Postgres with pgvector on first run, generates this machine's secrets, runs every migration and boot test (and stops with a plain fix if one fails), then starts everything with hot reload. `pnpm stop` stops Postgres and keeps your data. `pnpm doctor` checks prerequisites, ports and disk space.
 
 ```
-apps/cockpit            the app (Vite, React 19)
-apps/desktop            the desktop app: a Tauri shell that runs every service (Rust)
-services/core           conductor, gateway, permissions, memory, runs, traces (Node 22, Hono)
-services/knowledge      sources, ingestion, retrieval, evidence (Python 3.12, FastAPI)
-services/controller     remote compute lifecycle and routing (Node 22, Hono)
-vendor/opencode         agent engine (an opencode fork), run as a sidecar
-packages/aperture       the design system: tokens, the mark, themes
-packages/contracts      API, events and config schemas (zod), the single source of truth
-packages/resilience     retries, circuit breakers, timeouts, fallback chains
-packages/plugin-sdk     tools as MCP servers, memory providers and panels
-plugins/                worked examples
-config/                 models, routing, tools, memory, policies (all optional to edit)
-prompts/                every prompt Ancile uses, versioned
-docs/                   guides, reference and runbooks
-tests/                  end-to-end, evals and chaos
+apps/cockpit          the app (React 19)
+apps/desktop          the desktop shell that runs every service (Tauri, Rust)
+services/core         context, memory, routing, permissions, runs (Node 22)
+services/knowledge    sources, retrieval, evidence (Python 3.12)
+services/controller   your GPU nodes (optional)
+vendor/opencode       the agent engine
+packages/             design system, contracts, resilience, plugin SDK
+docs/                 guides, reference and runbooks
 ```
 
 </details>
 
-## Open core
+## Free, with Pro for scale
 
-This repository is the free product, and it is complete on its own: notebooks, grounded answers, branching, memory, flows, coding agents, GPU nodes and self-healing all work without a licence.
+This repository is the whole free product: notebooks, grounded answers, branching, memory, flows, coding agents and GPU nodes, with no licence needed. Pro is a separate module that appears in the same places once it is turned on.
 
-Pro adds more for people who want scale. It lives in a separate module and appears in the same places once it is turned on:
+<details>
+<summary>What Pro adds</summary>
+<br>
 
 | | |
 |---|---|
-| **Ask several models at once** | One question fanned out to several models, then one fused answer. |
+| **Ask several models at once** | One question, several models, one fused answer. |
 | **Teams** | Shared workspaces with sign-in through your identity provider. |
-| **Encrypted sync** | Your notebooks, threads and memory on every computer, encrypted before they leave. |
-| **GPU fleet** | More than one GPU node, new pods from the app, schedules that start and stop them. |
+| **Encrypted sync** | Your work on every computer, encrypted before it leaves. |
+| **GPU fleet** | Several GPU nodes, new pods from the app, start and stop schedules. |
 | **Flow lab** | Test a flow against past threads before it goes live. |
-| **Insights** | Where your time, money and models go, from your own history. |
+| **Insights** | Where your time, money and models go. |
 
-Pro is turned on with a key from [ancile.nvx.sh](https://ancile.nvx.sh) and checked offline on every start. Usage statistics are anonymous and off until you turn them on: see [telemetry](docs/telemetry.md).
+Keys come from [ancile.nvx.sh](https://ancile.nvx.sh) and are checked offline. Usage statistics are anonymous and off until you turn them on ([telemetry](docs/telemetry.md)).
 
-## Documentation
+</details>
 
-Start with [getting started](docs/getting-started.md), then dive in:
-[architecture](docs/architecture.md) ·
-[configuration](docs/configuration.md) ·
-[permissions](docs/permissions.md) ·
-[memory](docs/memory.md) ·
-[branching](docs/branching.md) ·
-[fact-checking](docs/factcheck.md) ·
-[self-healing](docs/self-healing.md) ·
-[remote compute](docs/compute.md) ·
-[plugins](docs/plugins.md) ·
-[API](docs/api.md) ·
-[keyboard and UX](docs/ux.md) ·
-[runbooks](docs/runbooks/)
+---
 
-## Credits and licence
-
-Ancile stands on excellent open source, credited in [docs/upstream.md](docs/upstream.md). Each bundled project keeps its own licence beside its code.
-
-NVX Ancile is free software under the [GNU General Public License v3.0](LICENSE). Please report security issues privately through this repository's security advisories, not in public issues.
-
-<br>
-
-<p align="center"><sub>An <a href="https://nvx.sh">nvx.sh</a> product</sub></p>
+<p align="center">
+  <a href="docs/getting-started.md">Getting started</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/permissions.md">Permissions</a> ·
+  <a href="docs/memory.md">Memory</a> ·
+  <a href="docs/api.md">API</a> ·
+  <a href="docs/upstream.md">Credits</a>
+  <br><br>
+  <sub>Free software under the <a href="LICENSE">GPL-3.0</a>. Report security issues through this repository's security advisories.<br>An <a href="https://nvx.sh">nvx.sh</a> product.</sub>
+</p>

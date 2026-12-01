@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" role="img" aria-label="When an agent wants to act, your rules are checked on the real call: it runs, it asks you with one card, or it stops and says why">
+  <style>
+    .label { font: 600 22px "Segoe UI", "SF Pro Text", "Helvetica Neue", Arial, sans-serif; fill: #eef0f2; }
+    .note { font: 400 16px "Segoe UI", "SF Pro Text", "Helvetica Neue", Arial, sans-serif; fill: #a9aeb6; }
+    .tag { font: 600 13px "Segoe UI", "SF Pro Text", "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.12em; }
+    .card { fill: #161a22; stroke-width: 1.5; }
+    .wire { fill: none; stroke-width: 2; stroke-linecap: round; }
+    .pulse { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 5 22; animation: flow 2.4s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -54; } }
+    @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a26"/><stop offset="1" stop-color="#05060a"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#9d86ff" stop-opacity="0.26"/><stop offset="1" stop-color="#9d86ff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1000" height="300" rx="28" fill="url(#ground)"/>
+  <circle cx="455" cy="150" r="150" fill="url(#glow)"/>
+
+  <!-- wires -->
+  <path class="wire" stroke="#9d86ff" stroke-opacity="0.45" d="M262 150 H340"/>
+  <path class="pulse" stroke="#cdc1ff" d="M262 150 H340"/>
+  <path class="wire" stroke="#4fd1a0" stroke-opacity="0.5" d="M572 150 C 610 150, 610 62, 660 62"/>
+  <path class="wire" stroke="#9d86ff" stroke-opacity="0.6" d="M572 150 H660"/>
+  <path class="pulse" stroke="#cdc1ff" d="M572 150 H660" style="animation-delay:-1.2s"/>
+  <path class="wire" stroke="#ff6b5e" stroke-opacity="0.5" d="M572 150 C 610 150, 610 238, 660 238"/>
+
+  <!-- an agent wants to act -->
+  <rect class="card" stroke="#9d86ff" stroke-opacity="0.45" x="40" y="108" width="222" height="84" rx="18"/>
+  <text class="label" x="151" y="144" text-anchor="middle">An agent acts</text>
+  <text class="note" x="151" y="170" text-anchor="middle">a command, a file, a send</text>
+
+  <!-- the gate -->
+  <rect x="340" y="92" width="232" height="116" rx="22" fill="#1b1f28" stroke="#9d86ff" stroke-width="2"/>
+  <text class="tag" x="456" y="124" text-anchor="middle" fill="#c9bdff">THE GATE</text>
+  <text class="label" x="456" y="156" text-anchor="middle">Your rules</text>
+  <text class="note" x="456" y="182" text-anchor="middle">checked on the real call</text>
+
+  <!-- outcomes -->
+  <rect class="card" stroke="#4fd1a0" stroke-opacity="0.6" x="660" y="28" width="300" height="68" rx="16"/>
+  <text class="label" x="684" y="58">Runs</text>
+  <text class="note" x="684" y="82">inside what you allowed</text>
+
+  <rect class="card" stroke="#9d86ff" stroke-width="2" x="660" y="116" width="300" height="68" rx="16"/>
+  <text class="label" x="684" y="146">Asks you, once</text>
+  <text class="note" x="684" y="170">one card: Approve once or Decline</text>
+
+  <rect class="card" stroke="#ff6b5e" stroke-opacity="0.6" x="660" y="204" width="300" height="68" rx="16"/>
+  <text class="label" x="684" y="234">Stops</text>
+  <text class="note" x="684" y="258">and says why, in plain words</text>
+</svg>

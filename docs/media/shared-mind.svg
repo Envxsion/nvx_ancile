@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="440" viewBox="0 0 1000 440" role="img" aria-label="Threads, sources, memory, agents, flows and your rules all feed one shared mind, and learn from each other">
+  <style>
+    .label { font: 600 24px "Segoe UI", "SF Pro Text", "Helvetica Neue", Arial, sans-serif; fill: #eef0f2; }
+    .note { font: 400 16px "Segoe UI", "SF Pro Text", "Helvetica Neue", Arial, sans-serif; fill: #a9aeb6; }
+    .hub { font: 500 15px "Segoe UI", "SF Pro Text", "Helvetica Neue", Arial, sans-serif; fill: #c9bdff; letter-spacing: 0.12em; }
+    .spoke { stroke: #9d86ff; stroke-opacity: 0.38; stroke-width: 2; fill: none; }
+    .flow { stroke: #cdc1ff; stroke-width: 2.4; fill: none; stroke-dasharray: 6 26; stroke-linecap: round; animation: flow 2.8s linear infinite; }
+    .ring { stroke: #9d86ff; stroke-opacity: 0.22; stroke-width: 1.6; fill: none; stroke-dasharray: 3 9; }
+    .pill { fill: #161a22; stroke: #9d86ff; stroke-opacity: 0.55; stroke-width: 1.5; }
+    @keyframes flow { to { stroke-dashoffset: -64; } }
+    @media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
+  </style>
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a26"/><stop offset="1" stop-color="#05060a"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#9d86ff" stop-opacity="0.34"/><stop offset="0.6" stop-color="#7d63f2" stop-opacity="0.08"/><stop offset="1" stop-color="#7d63f2" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="30" y2="31"><stop offset="0" stop-color="#cdc1ff"/><stop offset="0.55" stop-color="#9d86ff"/><stop offset="1" stop-color="#7a63e6"/></linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <g id="mark" fill="none" stroke="url(#ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.4,3.4 C8.6,3.6 4.8,6.8 4.8,10.8 C4.8,14 9.8,14.4 9.8,17 C9.8,19.6 4.8,20 4.8,23.2 C4.8,27.2 8.6,30.4 14.4,30.6"/>
+      <path d="M19.6,3.4 C25.4,3.6 29.2,6.8 29.2,10.8 C29.2,14 24.2,14.4 24.2,17 C24.2,19.6 29.2,20 29.2,23.2 C29.2,27.2 25.4,30.4 19.6,30.6"/>
+      <path opacity="0.62" d="M17,12.6 A4.4,4.4 0 1 1 13.19,19.2"/>
+      <circle cx="12.67" cy="16.24" r="0.85" fill="url(#ink)" stroke="none"/>
+      <circle cx="14.17" cy="13.63" r="0.85" fill="url(#ink)" stroke="none"/>
+      <circle cx="17" cy="17" r="1.8" fill="url(#ink)" stroke="none"/>
+    </g>
+  </defs>
+
+  <rect width="1000" height="440" rx="28" fill="url(#ground)"/>
+  <circle cx="500" cy="220" r="190" fill="url(#glow)"/>
+
+  <!-- every part also reaches its neighbours -->
+  <ellipse class="ring" cx="500" cy="220" rx="360" ry="121"/>
+
+  <!-- spokes, and what moves along them -->
+  <g>
+    <path class="spoke" d="M560 220 L760 220"/><path class="flow" d="M760 220 L560 220"/>
+    <path class="spoke" d="M530 252 L620 341"/><path class="flow" d="M620 341 L530 252" style="animation-delay:-0.5s"/>
+    <path class="spoke" d="M470 252 L380 341"/><path class="flow" d="M380 341 L470 252" style="animation-delay:-1s"/>
+    <path class="spoke" d="M440 220 L240 220"/><path class="flow" d="M240 220 L440 220" style="animation-delay:-1.5s"/>
+    <path class="spoke" d="M470 188 L380 99"/><path class="flow" d="M380 99 L470 188" style="animation-delay:-2s"/>
+    <path class="spoke" d="M530 188 L620 99"/><path class="flow" d="M620 99 L530 188" style="animation-delay:-2.4s"/>
+  </g>
+
+  <!-- the shared mind -->
+  <circle cx="500" cy="220" r="66" fill="#0b0d11" stroke="#9d86ff" stroke-opacity="0.7" stroke-width="2"/>
+  <g transform="translate(500 214) scale(2.6) translate(-17 -17)">
+    <use href="#mark" filter="url(#soft)" opacity="0.6"/>
+    <use href="#mark"/>
+  </g>
+
+  <!-- the parts: name, and what each one teaches the rest -->
+  <g>
+    <rect class="pill" x="760" y="182" width="200" height="76" rx="18"/>
+    <text class="label" x="860" y="214" text-anchor="middle">Memory</text>
+    <text class="note" x="860" y="240" text-anchor="middle">what you prefer</text>
+
+    <rect class="pill" x="580" y="303" width="200" height="76" rx="18"/>
+    <text class="label" x="680" y="335" text-anchor="middle">Agents</text>
+    <text class="note" x="680" y="361" text-anchor="middle">what worked, what failed</text>
+
+    <rect class="pill" x="220" y="303" width="200" height="76" rx="18"/>
+    <text class="label" x="320" y="335" text-anchor="middle">Flows</text>
+    <text class="note" x="320" y="361" text-anchor="middle">which model does what</text>
+
+    <rect class="pill" x="40" y="182" width="200" height="76" rx="18"/>
+    <text class="label" x="140" y="214" text-anchor="middle">Your rules</text>
+    <text class="note" x="140" y="240" text-anchor="middle">what may happen</text>
+
+    <rect class="pill" x="220" y="61" width="200" height="76" rx="18"/>
+    <text class="label" x="320" y="93" text-anchor="middle">Threads</text>
+    <text class="note" x="320" y="119" text-anchor="middle">what you asked</text>
+
+    <rect class="pill" x="580" y="61" width="200" height="76" rx="18"/>
+    <text class="label" x="680" y="93" text-anchor="middle">Sources</text>
+    <text class="note" x="680" y="119" text-anchor="middle">what is true</text>
+  </g>
+</svg>
