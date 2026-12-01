@@ -1,7 +1,7 @@
 /**
  * ------------------------------------------------------------------
  *  Title    |  The light cycle on a page
- *  Ref      |  ST1 §13 (ST1e) · ST1e A3 to A6, D
+ *  Ref      |  ST1 Â§13 (ST1e) Â· ST1e A3 to A6, D
  *  ID       |  cockpit
  * ------------------------------------------------------------------
  *  Purpose  |  Drive the engine with a clock of the test's own, on the
@@ -17,10 +17,13 @@
  *           |  browser.
  * ------------------------------------------------------------------
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { LIGHT_KEY } from '@nvx/aperture';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Engine, type EngineHooks } from '../src/light/engine';
-import { Layers } from '../src/light/layers';
+import { FILLS } from '../src/light/guard';
+import { HOLD_HUE, Layers } from '../src/light/layers';
 import { buildCurves } from '../src/light/phases';
 import { type EngineConfig, engineConfig } from '../src/light/plan';
 import { addTarget } from '../src/light/targets';
@@ -221,7 +224,7 @@ describe('the handover at dusk', () => {
     r.engine.stop();
   });
 
-  it('runs the dawn the other way, Night to Day at the schedule’s start', () => {
+  it('runs the dawn the other way, Night to Day at the scheduleâ€™s start', () => {
     const r = rig();
     r.at(5, 0);
     r.engine.start();
@@ -235,7 +238,7 @@ describe('the handover at dusk', () => {
     r.engine.stop();
   });
 
-  it('puts the new side’s ink on at the flip minute, whichever way it comes (dark by Day, light by Night)', () => {
+  it('puts the new sideâ€™s ink on at the flip minute, whichever way it comes (dark by Day, light by Night)', () => {
     const lightness = (prop: string) => {
       const m = /rgb\((\d+) (\d+) (\d+)/.exec(root().style.getPropertyValue(prop));
       return m ? (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3 : -1;
@@ -549,6 +552,127 @@ describe('what a frame changes', () => {
       expect((document.querySelector('.lc-stars') as HTMLElement).style.display === '', fid).toBe(shown);
       layers.dispose();
     }
+  });
+});
+
+describe('the ground follows the world, not only the hour', () => {
+  const plan = { mode: 'two' as const, s: 7, e: 18.5, tr: 60 };
+  const room = (
+    fid: 'performance' | 'balanced' | 'beautiful' = 'beautiful',
+    by?: 'system' | 'times' | 'sun',
+  ) => {
+    const layers = new Layers({
+      TD,
+      TN,
+      plan,
+      curves: buildCurves(plan),
+      fid,
+      dayLook: 'lime',
+      nightLook: 'basalt',
+      ...(by ? { by } : {}),
+    });
+    document.body.append(layers.back, layers.front);
+    layers.setBoxes(
+      [{ x: 254, y: 44, w: 900, h: 800, radius: '14px', clip: '' }],
+      [{ x: 0, y: 0, w: 1400, h: 44, top: true }],
+    );
+    return layers;
+  };
+  const hold = () => document.querySelector('.lc-hold') as HTMLElement;
+  const shown = (el: Element) => (el as HTMLElement).style.display !== 'none';
+  const opacityOf = (el: Element) => Number((el as HTMLElement).style.opacity || 1);
+  /** The most of the hour's own ground any shown phase layer keeps. */
+  const phasesKept = () =>
+    Math.max(0, ...[...document.querySelectorAll('.lc-ph')].filter(shown).map((el) => opacityOf(el)));
+
+  it('holds the Night ground at 5 pm (golden hour on this plan) when the world is Night, as the system can make it: the hour is a hue of 5%', () => {
+    const layers = room();
+    layers.frame(17, 'night');
+    expect(shown(hold())).toBe(true);
+    expect(phasesKept()).toBeLessThanOrEqual(HOLD_HUE + 1e-9);
+    expect(phasesKept()).toBeGreaterThan(0);
+    // The hour's sky is left out: no warm cloud, pool or mote on the Night ground, and Night's own texture shows.
+    for (const sel of ['.lc-cl', '.lc-pool', '.lc-motes', '.lc-stars'])
+      for (const el of document.querySelectorAll(sel)) expect(shown(el), sel).toBe(false);
+    expect(shown(document.querySelector('.lc-tex--night') as HTMLElement)).toBe(true);
+    expect(shown(document.querySelector('.lc-tex--day') as HTMLElement)).toBe(false);
+    // The bars take a hue of the light, not its tint.
+    for (const bt of document.querySelectorAll('.lc-bt'))
+      if (shown(bt)) expect(opacityOf(bt)).toBeLessThan(0.1);
+    layers.dispose();
+  });
+
+  it('holds the Day ground at midnight when the world is Day, and with no stars on it', () => {
+    const layers = room();
+    layers.frame(0.5, 'day');
+    expect(shown(hold())).toBe(true);
+    expect(phasesKept()).toBeLessThanOrEqual(HOLD_HUE + 1e-9);
+    expect(shown(document.querySelector('.lc-stars') as HTMLElement)).toBe(false);
+    expect(shown(document.querySelector('.lc-tex--day') as HTMLElement)).toBe(true);
+    layers.dispose();
+  });
+
+  it('draws the hour whole when the world and the clock agree, and in a handover window', () => {
+    const layers = room();
+    for (const [t, world] of [
+      [12, 'day'],
+      [19.75, 'night'],
+      [2, 'night'],
+      [18.5, 'night'],
+      [7, 'day'],
+    ] as const) {
+      layers.frame(t, world);
+      expect(shown(hold()), `${t} ${world}`).toBe(false);
+      expect(phasesKept(), `${t} ${world}`).toBe(1);
+    }
+    // Inside a window the phases are the matched midpoint of the two themes: neither world is held.
+    layers.frame(18.4, 'day');
+    expect(shown(hold())).toBe(false);
+    layers.dispose();
+  });
+
+  it('by the system, holds the world inside a window too: the world never follows the clock there, and the dusk midpoint is a mid tone', () => {
+    for (const world of ['day', 'night'] as const) {
+      const layers = room('balanced', 'system');
+      layers.frame(18.6, world);
+      expect(shown(hold()), world).toBe(true);
+      expect(phasesKept(), world).toBeLessThanOrEqual(HOLD_HUE + 1e-9);
+      layers.dispose();
+    }
+    // By set times or the sun the window is the world's own handover, and the phases are drawn whole.
+    for (const by of ['times', 'sun'] as const) {
+      const layers = room('balanced', by);
+      layers.frame(18.6, 'night');
+      expect(shown(hold()), by).toBe(false);
+      layers.dispose();
+    }
+  });
+
+  it('is held back to the hour with one theme all day: those phases already draw from that theme', () => {
+    for (const mode of ['night', 'day'] as const) {
+      const p = { mode, s: 7, e: 18.5, tr: 60 };
+      const layers = new Layers({
+        TD,
+        TN,
+        plan: p,
+        curves: buildCurves(p),
+        fid: 'balanced',
+        dayLook: 'lime',
+        nightLook: 'basalt',
+      });
+      document.body.append(layers.back);
+      layers.frame(19.75, mode);
+      expect(shown(hold()), mode).toBe(false);
+      layers.dispose();
+    }
+  });
+
+  it('reads the page tokens: the world ground is the ground and --ground-a, which the ink guard holds ink to', () => {
+    const css = readFileSync(join(__dirname, '..', 'src', 'styles', 'light.css'), 'utf8');
+    expect(css).toMatch(
+      /\.lc-hold\s*\{[^}]*linear-gradient\(180deg,\s*var\(--ground-a\),\s*var\(--ground\)\)/,
+    );
+    expect(FILLS).toEqual(expect.arrayContaining(['ground', 'gA']));
   });
 });
 

@@ -172,6 +172,29 @@ describe('this computer, on the Compute screen', () => {
         count: null,
       }),
     ).toBe('Disk space is very low on space');
+    // What the lab's guards notice reads as plainly as the rest.
+    expect(
+      eventLine({
+        id: 'd',
+        at: '',
+        resource: 'lab',
+        kind: 'foreign_answer',
+        level: null,
+        label: 'once: bash',
+        count: 1,
+      }),
+    ).toBe('The lab was answered by something else (once: bash) and was stopped');
+    expect(
+      eventLine({
+        id: 'e',
+        at: '',
+        resource: 'lab',
+        kind: 'unmatched_call',
+        level: null,
+        label: null,
+        count: 1,
+      }),
+    ).toBe('Refused a model call that matched no lab run');
     render(
       <ThisComputerView
         state={state()}

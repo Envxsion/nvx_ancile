@@ -85,7 +85,6 @@ export function ShareStatsCard({ place }: { place: 'setup' | 'home' }) {
       <div className="share-stats__actions">
         <Button
           type="button"
-          variant="primary"
           size="sm"
           onClick={() => consent.mutate(true)}
           data-busy={consent.isPending || undefined}

@@ -499,18 +499,18 @@ mod tests {
             actions: vec![
                 Action {
                     id: "approve".into(),
-                    label: "Approve".into(),
+                    label: "Approve once".into(),
                 },
                 Action {
                     id: "deny".into(),
-                    label: "Deny".into(),
+                    label: "Decline".into(),
                 },
             ],
         };
         let args = button_args(&with);
         assert_eq!(
             args[0],
-            ("approve:apr_1".to_string(), "Approve".to_string())
+            ("approve:apr_1".to_string(), "Approve once".to_string())
         );
         assert_eq!(args[1].0, "deny:apr_1");
         let without = Toast {

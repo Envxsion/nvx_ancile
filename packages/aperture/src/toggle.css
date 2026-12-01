@@ -274,7 +274,10 @@ button.ap-radio__dot:focus-visible {
    clarityControls.test.tsx measures it for every look), its words are --ink at weight 500, and the others are
    --ink-2 at 400. Two cues that do not depend on colour (the edge and the weight), no tick, and no signal violet:
    violet is focus, the primary action and live state, never a choice. The edge is the plate's own shape, drawn as
-   two cut layers so it follows the chamfer instead of being clipped by it. */
+   two cut layers so it follows the chamfer instead of being clipped by it. Both layers are pseudo-elements and the
+   plate itself paints nothing: a checker that reads the colour behind the words (axe, a screenshot probe) then sees
+   the well the plate sits on, which the words hold 4.5:1 against, and not the 1 px edge colour it would otherwise
+   take for the ground of the chosen label. */
 .ap-seg {
   --seg-cut: 6px;
   position: relative;
@@ -300,12 +303,23 @@ button.ap-radio__dot:focus-visible {
 .ap-seg__plate,
 .ap-seg__opt[data-plate],
 .ap-seg__opt[data-state='checked'] {
-  background: var(--ink-3);
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
 }
+/* The edge: --ink-3, the plate's whole cut shape, at the back. */
 .ap-seg__plate::before,
 .ap-seg__opt[data-plate]::before,
 .ap-seg__opt[data-state='checked']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--ink-3);
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+/* The face: a cut layer 1 px inside it, so the edge shows all round, the chamfers too. */
+.ap-seg__plate::after,
+.ap-seg__opt[data-plate]::after,
+.ap-seg__opt[data-state='checked']::after {
   content: '';
   position: absolute;
   inset: 1px;
@@ -520,7 +534,9 @@ label:has(> input:is([type='checkbox'], [type='radio']):not([class])) {
     border: 1px solid CanvasText;
   }
   .ap-seg__plate::before,
-  .ap-seg__opt:is([data-plate], [data-state='checked'])::before {
+  .ap-seg__plate::after,
+  .ap-seg__opt:is([data-plate], [data-state='checked'])::before,
+  .ap-seg__opt:is([data-plate], [data-state='checked'])::after {
     display: none;
   }
   /* The choice is marked by an edge and weight, never a Highlight fill: the focus line is Highlight (access.css). */

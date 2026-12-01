@@ -32,8 +32,9 @@ import mimetypes
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from ..errors import AncileError
 from .ocr import OcrPlan
@@ -290,6 +291,11 @@ def _clean_pdf_text(raw: str) -> str:
     return text.strip()
 
 
+def _render_for_ocr(page: Any) -> Any:
+    """The page as an image for OCR (bound to its page with partial, so a loop never reuses the last one)."""
+    return page.render(scale=_OCR_SCALE).to_pil()
+
+
 def extract_pdf(
     path: Path, on_page: OnProgressT | None = None, ocr: OcrPlan | None = None
 ) -> ExtractedDocument:
@@ -334,7 +340,7 @@ def extract_pdf(
                 if ocr is not None and len(re.sub(r"\s", "", text)) < _EMPTY_PAGE_CHARS:
                     if on_page:
                         on_page(i, total, f"Reading page {i + 1:,} of {total:,} with OCR")
-                    text = ocr.read_page(i + 1, lambda page=page: page.render(scale=_OCR_SCALE).to_pil())
+                    text = ocr.read_page(i + 1, partial(_render_for_ocr, page))
                     by_ocr += 1
             finally:
                 page.close()

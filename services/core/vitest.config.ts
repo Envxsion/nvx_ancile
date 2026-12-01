@@ -30,6 +30,8 @@ export default defineConfig({
           exclude: ['test/boot/**'],
           // Store contract tests also run against Postgres when CORE_TEST_DATABASE_URL is set.
           globalSetup: ['test/support/pg-setup.ts'],
+          // A file that sets its own timeout (vi.setConfig) gets the same three times as long in CI.
+          setupFiles: ['test/support/ci-timeouts.ts'],
           // The memory tests make real git commits; under a full parallel run on Windows
           // several pass the 5 s default and fail as flakes, hiding real failures.
           // Hooks that make a repository (repos, memory) get the same room. The hosted

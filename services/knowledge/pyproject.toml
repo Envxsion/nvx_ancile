@@ -78,6 +78,12 @@ plugins = ["pydantic.mypy"]
 module = ["datasketch", "datasketch.*", "pypdfium2", "pypdfium2.*", "readability", "readability.*", "py3langid", "py3langid.*"]
 ignore_missing_imports = true
 
+# Optional extras and OCR engines. The lint job installs none of them, a developer's machine may install some,
+# and the result of the type check must not depend on which: a library that is missing is not an error.
+[[tool.mypy.overrides]]
+module = ["fastembed", "fastembed.*", "markitdown", "markitdown.*", "rapidocr_onnxruntime", "rapidocr_onnxruntime.*", "pytesseract", "pytesseract.*"]
+ignore_missing_imports = true
+
 [tool.uv]
 # Security floors carried over from the upstream notebook engine.
 constraint-dependencies = [

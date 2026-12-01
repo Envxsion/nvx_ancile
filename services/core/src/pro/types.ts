@@ -558,6 +558,12 @@ export interface ProRequest {
   body: unknown;
   principal: Principal | null;
   headers: Record<string, string>;
+  /**
+   * The person's own capability, present only when this request proved the paired browser session
+   * (http/guard.ts minted it). A credential the person gives (a client secret, a token) is saved with
+   * it; without it the secret store refuses, as it does for Core's own routes (SC3a).
+   */
+  owner?: OwnerAction;
 }
 
 export interface ProResponse {

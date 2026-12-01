@@ -74,7 +74,8 @@ describe('Settings → Reading, control by control', () => {
   it('reading width applies to --measure, full meaning the whole column', () => {
     render(<ReadingPage />);
     pick('Reading width', 'Narrow');
-    expect(cssVar('--measure')).toBe('60ch');
+    // 60 characters, drawn as 0.8 ch each (the width of a zero is wider than an average letter).
+    expect(cssVar('--measure')).toBe('48ch');
     pick('Reading width', 'Full');
     expect(cssVar('--measure')).toBe('100%');
   });
@@ -157,6 +158,6 @@ describe('reading choices survive a restart', () => {
     await usePrefs.persist.rehydrate();
     expect(reading()).toMatchObject({ size: 17.5, lineHeight: 'loose', width: 'wide', codeSize: 14 });
     expect(cssVar('--read-size')).toBe('17.5px');
-    expect(cssVar('--measure')).toBe('80ch');
+    expect(cssVar('--measure')).toBe('64ch');
   });
 });

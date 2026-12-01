@@ -151,7 +151,7 @@ Add `--with-models` to include the search models, so the first source needs no d
 
 Core is not a Node single-executable application: that format takes one CommonJS file and cannot load Core's WebAssembly policy engine from disk, so the app ships the Node runtime next to an esbuild bundle instead. The lab and the Controller are optional: if either is missing or fails to start, the rest of the app still starts.
 
-The lab runs commands a model chose, so the desktop gives it an environment built from nothing, as `agentEnv()` does in development: system basics, its own server password, a gateway token that can only ask Core for model calls, and its injected config. It never sees the service token, the database or any provider key (`lab_env_for` in `supervisor.rs`, with a test).
+The lab runs commands a model chose, so the desktop gives it an environment built from nothing, as `agentEnv()` does in development: system basics, its own server password, a gateway token that can only ask Core for model calls, and its injected config. It never sees the service token, the database or any provider key (`lab_env_for` and `isolated_env` in `supervisor.rs`, with tests). The commands the lab starts get less again: the lab's own server password and gateway token are removed from their environment (patch 6 in `vendor/opencode/PATCHES.md`).
 
 The Controller starts with RunPod and no key. Once a RunPod key is saved in Settings → Models → Accounts and keys, Core gives it to the Controller each time it starts, so Settings → Models manages your pods from the first minute of every launch.
 

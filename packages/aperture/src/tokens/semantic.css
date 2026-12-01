@@ -9,7 +9,7 @@
 
    Ground       --ground  --ground-rgb  --ground-a  --ground-b
    Surfaces     --surface  --surface-a  --surface-2  --raise  --well  --side
-   Ink          --ink  --ink-rgb  --ink-2  --ink-3
+   Ink          --ink  --ink-rgb  --ink-2  --ink-3   (--ink-mid, below, is drawn from the two between)
    Edges        --hair  --hair-2
    Light        --light-rgb  --shade-rgb  --glow-1-rgb  --glow-2-rgb
                 --lx  --ly  --sun-warmth
@@ -33,4 +33,10 @@
   --sp-8: 64px;
   --sp-9: 96px;
   --sp-10: 128px;
+
+  /* The third step of the ink ladder (--ink, --ink-2, --ink-mid, --ink-3): the tertiary text, a little over halfway
+     from secondary to quiet. It is drawn from the two it sits between, not stored per look, so every look has it,
+     the light cycle's ink guard (which holds --ink-2 and --ink-3) carries it through a handover, and High contrast
+     (which lifts --ink-3 to --ink-2) lifts it too. Between two colours that each hold 4.5:1 it holds 4.5:1. */
+  --ink-mid: color-mix(in oklab, var(--ink-3) 55%, var(--ink-2));
 }

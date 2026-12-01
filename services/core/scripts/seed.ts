@@ -299,6 +299,31 @@ async function reset(): Promise<void> {
       await tx`delete from core.approvals where run_id = any(${allRuns})`;
       await tx`delete from core.run_events where run_id = any(${allRuns})`;
       await tx`delete from core.run_steps where run_id = any(${allRuns})`;
+      // A sample thread that has been used gains rows elsewhere (its prompt epochs, engine
+      // sessions, fact-check extractions, and tables added later). Every row that points at one
+      // of these threads, messages or runs without cascading goes too, read from the database's
+      // own foreign keys so a new table cannot break the reset again.
+      const ids: Record<string, string[]> = {
+        'core.threads': threadIds,
+        'core.messages': msgIds,
+        'core.runs': allRuns,
+      };
+      const blockers = await tx<{ schema: string; tbl: string; col: string; target: string }[]>`
+        select n.nspname as schema, r.relname as tbl, a.attname as col, fn.nspname || '.' || f.relname as target
+        from pg_constraint c
+        join pg_class r on r.oid = c.conrelid
+        join pg_namespace n on n.oid = r.relnamespace
+        join pg_class f on f.oid = c.confrelid
+        join pg_namespace fn on fn.oid = f.relnamespace
+        join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+        where c.contype = 'f' and array_length(c.conkey, 1) = 1 and c.confdeltype in ('a', 'r')
+          and c.confrelid in ('core.threads'::regclass, 'core.messages'::regclass, 'core.runs'::regclass)
+          and c.conrelid not in ('core.threads'::regclass, 'core.messages'::regclass, 'core.runs'::regclass)`;
+      for (const b of blockers) {
+        const list = ids[b.target] ?? [];
+        if (list.length)
+          await tx`delete from ${tx(`${b.schema}.${b.tbl}`)} where ${tx(b.col)} = any(${list})`;
+      }
       await tx`update core.threads set root_message_id = null, active_head_id = null where id = any(${threadIds})`;
       await tx`delete from core.messages where thread_id = any(${threadIds})`;
       await tx`delete from core.runs where id = any(${allRuns})`;

@@ -36,7 +36,8 @@
   border: 0;
   font: inherit;
   font-size: var(--t-ui);
-  font-weight: 650;
+  /* 500, never bold: a screen of buttons, tabs and chips at 650 left nothing to lead. The primary alone is 600. */
+  font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.005em;
   text-align: center;
@@ -200,6 +201,7 @@
 
 /* ---- Primary: the signal, lit along the top and thick along the bottom ---- */
 .ap-btn--primary {
+  font-weight: 600;
   background: linear-gradient(180deg, rgb(var(--c-white) / 0.18), transparent 55%), var(--signal);
   color: var(--on-signal);
   box-shadow:

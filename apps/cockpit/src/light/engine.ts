@@ -21,7 +21,12 @@
  *           |  (rails.ts); until then the surfaces wait at the edge of
  *           |  the band, still readable. It is one batch of property
  *           |  writes and two attributes in one task.
- *  Note     |  Never loaded in the first download: world.ts imports it
+ *  Note     |  The ground the layers draw follows the world in force
+ *           |  as well as the hour: when they disagree (by the system,
+ *           |  the Night theme at golden hour) the world's own ground
+ *           |  shows and the hour is a hue of it (layers.ts held), so
+ *           |  the ink the guard holds is held on whatever is behind.
+ *           |  Never loaded in the first download: world.ts imports it
  *           |  when the page is idle. All the time it takes comes from
  *           |  hooks.now(), so a test or a preview drives it. At rest
  *           |  nothing here has a timer: the minute tick is the ambient
@@ -138,6 +143,7 @@ export class Engine {
       fid: this.fid,
       dayLook: this.cfg.dayLook,
       nightLook: this.cfg.nightLook,
+      by: this.cfg.by,
       doc: this.doc,
     });
     this.layers = layers;

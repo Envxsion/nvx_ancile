@@ -112,7 +112,9 @@ describe('hiddenList: one list for every way a pane goes away', () => {
 });
 
 describe('closing a pane', () => {
-  const close = () => fireEvent.click(screen.getByRole('button', { name: 'Close panel:sources' }));
+  // The tab's close button is for the pointer: it is out of the accessibility tree (Delete on the tab is the key),
+  // so it is found by its tooltip.
+  const close = () => fireEvent.click(screen.getByTitle('Close panel:sources'));
 
   it('says so, offers Undo for a few seconds, and lists the pane as hidden with Show', async () => {
     expect(screen.queryByRole('button', { name: /hidden pane/ })).toBeNull();

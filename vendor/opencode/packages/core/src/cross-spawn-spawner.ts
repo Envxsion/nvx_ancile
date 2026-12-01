@@ -26,6 +26,7 @@ import { PassThrough } from "node:stream"
 import launch from "cross-spawn"
 import { makeGlobalNode } from "./effect/app-node"
 import { filesystem, path } from "./effect/app-node-platform"
+import { childEnv, scrub } from "./child-env"
 
 const toError = (err: unknown): Error => (err instanceof globalThis.Error ? err : new globalThis.Error(String(err)))
 
@@ -106,8 +107,10 @@ export const make = Effect.gen(function* () {
     return path.resolve(opts.cwd)
   })
 
+  // NVX Ancile patch 6: a command never gets the engine's own environment as it stands (its server password and
+  // gateway token are in it). Node would hand it over whole when no env is given, so this is always explicit.
   const env = (opts: ChildProcess.CommandOptions) =>
-    opts.extendEnv ? { ...globalThis.process.env, ...opts.env } : opts.env
+    opts.extendEnv ? childEnv(opts.env) : opts.env ? scrub(opts.env) : childEnv()
 
   const input = (x: ChildProcess.CommandInput | undefined): NodeChildProcess.IOType | undefined =>
     Stream.isStream(x) ? "pipe" : x

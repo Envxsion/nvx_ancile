@@ -179,12 +179,15 @@ export function proRoutes(deps: {
           });
         }
       }
+      const owner = c.get('owner');
       const res = await route.handler({
         params: c.req.param() as Record<string, string>,
         query: c.req.query(),
         body,
         principal,
         headers: headersOf(c),
+        // The same object the guard minted (a copy would not be honoured), and only when it did.
+        ...(owner ? { owner } : {}),
       });
       for (const [k, v] of Object.entries(res.headers ?? {})) c.header(k, v);
       const status = (res.status ?? 200) as 200;

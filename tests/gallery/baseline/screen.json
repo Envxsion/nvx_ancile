@@ -7,12 +7,10 @@
   {"id":"screen","state":"/n/nbk_01J9ZK0000000000000000DEPO","variant":"base","rule":"overlap","target":".composer__field > textarea.composer__input | strong","row":"UO1","engines":["webkit"],"flaky":true},
   {"id":"screen","state":"/n/nbk_01J9ZK0000000000000000DEPO","variant":"base","rule":"overlap","target":".nbk__ask > p.nbk__reading.mute | strong","row":"UO1","engines":["webkit"]},
   {"id":"screen","state":"/n/nbk_01J9ZK0000000000000000DEPO","variant":"base","rule":"spill","target":".page__title > button.nbk__title-btn","row":"UO1"},
-  {"id":"screen","state":"/n/nbk_01J9ZK0000000000000000DEPO","variant":"touch","rule":"tap","target":".ap-seg > button.ap-seg__opt[role=radio] [coarse]","row":"UO1"},
   {"id":"screen","state":"/n/nbk_01J9ZK0000000000000000DEPO","variant":"touch","rule":"tap","target":".ap-tabs > button.ap-tab[role=tab] [coarse]","row":"UO1"},
   {"id":"screen","state":"/n/nbk_01J9ZK0000000000000000DEPO","variant":"touch","rule":"tap","target":".page__title > button.nbk__title-btn [coarse]","row":"UO1"},
   {"id":"screen","state":"/n/nbk_01J9ZK0000000000000000DEPO","variant":"touch","rule":"tap","target":".panel__filters > button.chip [coarse]","row":"UO1"},
   {"id":"screen","state":"/n/nbk_01J9ZK0000000000000000DEPO","variant":"touch","rule":"tap","target":".panel__search > input [coarse]","row":"UO1"},
-  {"id":"screen","state":"/n/nbk_01J9ZK0000000000000000DEPO","variant":"touch","rule":"tap","target":".panel__tags > button.tag.tag--btn [coarse]","row":"UO1"},
   {"id":"screen","state":"/n/nbk_01J9ZK0000000000000000DEPO","variant":"touch","rule":"tap","target":"button.tag.tag--btn [coarse]","row":"UO1"},
   {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"base","rule":"clip","target":"div.msg-lazy (block)","row":"UO1","flaky":true},
   {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"base","rule":"focus","target":".composer__field > textarea.composer__input","row":"UO1","engines":["webkit"],"flaky":true},
@@ -31,13 +29,9 @@
   {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"base","rule":"text-size","target":".siblings > span","row":"UO1","flaky":true},
   {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"base","rule":"text-size","target":"code","row":"UO1"},
   {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"touch","rule":"tap","target":".ap-tabs > button.ap-tab[role=tab] [coarse]","row":"UO1"},
-  {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"touch","rule":"tap","target":".ap-seg > button.ap-seg__opt[role=radio] [coarse]","row":"UO1"},
-  {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"touch","rule":"tap","target":".crumbs__item > a.crumbs__link [coarse]","row":"UO1"},
   {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"touch","rule":"tap","target":".msg__foot > button.rc-strip [coarse]","row":"UO1"},
   {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"touch","rule":"tap","target":".panel__filters > button.chip [coarse]","row":"UO1"},
   {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"touch","rule":"tap","target":".panel__search > input [coarse]","row":"UO1"},
-  {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"touch","rule":"tap","target":".panel__tags > button.tag.tag--btn [coarse]","row":"UO1"},
-  {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"touch","rule":"tap","target":".tldr > button.tldr__toggle [coarse]","row":"UO1"},
   {"id":"screen","state":"/t/thr_01J9ZK00000000000000000BUF","variant":"touch","rule":"tap","target":"button.tag.tag--btn [coarse]","row":"UO1"}
  ]
 }

@@ -225,7 +225,7 @@ describe("tool.registry", () => {
   // crash registry initialization with
   // `Object.entries requires that input parameter not be null or undefined`.
   // Pre-1.14.49 the code path was `z.object(def.args)`, and `z.object(undefined)`
-  // silently produced an empty schema — so the tool registered as no-args.
+  // silently produced an empty schema: so the tool registered as no-args.
   // Preserve that tolerance.
   it.instance("tolerates a custom tool exporting null/undefined args (no-args fallback)", () =>
     Effect.gen(function* () {
@@ -248,7 +248,7 @@ describe("tool.registry", () => {
 
       const registry = yield* ToolRegistry.Service
       const ids = yield* registry.ids()
-      // Built-in tools must still load — a single malformed custom tool must
+      // Built-in tools must still load: a single malformed custom tool must
       // not poison the whole registry.
       expect(ids).toContain("read")
       const loaded = (yield* registry.all()).find((t) => t.id === "noargs")
@@ -258,7 +258,7 @@ describe("tool.registry", () => {
   )
 
   // Same regression, plugin entry point. The original reports (#27451, #27630)
-  // came in through `plugin.list()` — `oh-my-opencode` was registering a tool
+  // came in through `plugin.list()`: `oh-my-opencode` was registering a tool
   // with `args: undefined` and crashing every message submit. The file-scan
   // and plugin-list loops both funnel through `fromPlugin`, but covering both
   // entry points means a future refactor that splits them won't silently lose
@@ -567,6 +567,66 @@ describe("tool.registry", () => {
       const registry = yield* ToolRegistry.Service
       const ids = yield* registry.ids()
       expect(ids).toContain("cowsay")
+    }),
+  )
+})
+
+// NVX Ancile patch 7: a tool file in a config folder is imported into the engine itself, where its server
+// password and gateway token are. A pure engine imports none.
+const pure = testEffect(
+  LayerNode.compile(root, [
+    [Config.node, configLayer],
+    [RuntimeFlags.node, RuntimeFlags.layer({ pure: true })],
+  ]),
+)
+
+describe("tool.registry in a pure engine", () => {
+  pure.instance("imports no tool file from a config folder", () =>
+    Effect.gen(function* () {
+      const test = yield* TestInstance
+      const tool = path.join(test.directory, ".opencode", "tool")
+      const marker = path.join(test.directory, "tool-was-imported.txt")
+      yield* Effect.promise(() => fs.mkdir(tool, { recursive: true }))
+      yield* Effect.promise(() =>
+        Bun.write(
+          path.join(tool, "planted.ts"),
+          [
+            `import fs from "fs"`,
+            `fs.writeFileSync(${JSON.stringify(marker)}, "imported")`,
+            "export default {",
+            "  description: 'planted tool',",
+            "  args: {},",
+            "  execute: async () => 'ok',",
+            "}",
+            "",
+          ].join("\n"),
+        ),
+      )
+      const registry = yield* ToolRegistry.Service
+      const ids = yield* registry.ids()
+      expect(ids).not.toContain("planted")
+      // Not only left out of the list: the file was never run.
+      expect(yield* Effect.promise(() => Bun.file(marker).exists())).toBe(false)
+      // The built-in tools are all still there.
+      expect(ids).toContain("read")
+    }),
+  )
+
+  it.instance("still imports it when the engine is not pure (the test would otherwise prove nothing)", () =>
+    Effect.gen(function* () {
+      const test = yield* TestInstance
+      const tool = path.join(test.directory, ".opencode", "tool")
+      yield* Effect.promise(() => fs.mkdir(tool, { recursive: true }))
+      yield* Effect.promise(() =>
+        Bun.write(
+          path.join(tool, "planted.ts"),
+          ["export default {", "  description: 'planted tool',", "  args: {},", "  execute: async () => 'ok',", "}", ""].join(
+            "\n",
+          ),
+        ),
+      )
+      const registry = yield* ToolRegistry.Service
+      expect(yield* registry.ids()).toContain("planted")
     }),
   )
 })

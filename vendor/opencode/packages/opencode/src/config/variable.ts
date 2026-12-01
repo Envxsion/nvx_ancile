@@ -3,6 +3,7 @@ export * as ConfigVariable from "./variable"
 import path from "path"
 import os from "os"
 import { Filesystem } from "@/util/filesystem"
+import { Flag } from "@opencode-ai/core/flag/flag"
 import { InvalidError } from "@opencode-ai/core/v1/config/error"
 
 type ParseSource =
@@ -33,6 +34,10 @@ function dir(input: ParseSource) {
 /** Apply {env:VAR} and {file:path} substitutions to config text. */
 export async function substitute(input: SubstituteInput) {
   const missing = input.missing ?? "error"
+  // NVX Ancile patch 8: a locked engine substitutes nothing in any text but OPENCODE_CONFIG_CONTENT. A config file an
+  // agent wrote must not be able to name {env:ANCILE_GATEWAY_TOKEN} or {file:...} and have the engine fill it in.
+  if (Flag.OPENCODE_CONFIG_LOCKED && source(input) !== "OPENCODE_CONFIG_CONTENT")
+    return input.text.replace(/\{env:([^}]+)\}/g, "").replace(/\{file:[^}]+\}/g, "")
   let text = input.text.replace(/\{env:([^}]+)\}/g, (_, varName) => {
     return (input.env?.[varName] ?? process.env[varName]) || ""
   })

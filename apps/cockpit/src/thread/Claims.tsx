@@ -94,7 +94,8 @@ export function Cite({ marker, citation }: { marker: number; citation: CitationV
   return (
     <button
       type="button"
-      className="cite"
+      // Drawn 20 by 17 px; the place to press is 24 (--hit, 44 on touch), outside the layout (.hit-area).
+      className="cite hit-area"
       onClick={() => openDrawer('sources')}
       aria-label={citation ? `Source ${marker}: ${citation.title}, ${citation.location}` : `Source ${marker}`}
       title={citation ? `${citation.title} · ${citation.location}\n“${citation.quote}”` : undefined}

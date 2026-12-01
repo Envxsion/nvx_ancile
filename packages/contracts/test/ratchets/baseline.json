@@ -6,7 +6,7 @@
   "long-files": {
     "apps/cockpit/src/credentials/ApiKeys.tsx": 900,
     "apps/cockpit/src/fixtures/demo.ts": 1350,
-    "apps/cockpit/src/flows/FlowEditor.tsx": 1300,
+    "apps/cockpit/src/flows/FlowEditor.tsx": 1400,
     "apps/cockpit/src/flows/NodePanel.tsx": 1400,
     "apps/cockpit/src/help/coreGuide.ts": 2500,
     "apps/cockpit/src/help/providersGuide.ts": 2500,
@@ -27,7 +27,7 @@
     "packages/contracts/src/knowledge.ts": 850,
     "packages/contracts/src/settings-registry.ts": 3800,
     "scripts/seed/world.mjs": 1550,
-    "services/core/scripts/seed.ts": 1150,
+    "services/core/scripts/seed.ts": 1200,
     "services/core/src/acp/live.ts": 2050,
     "services/core/src/automations/runner.ts": 1150,
     "services/core/src/claudecode/live.ts": 2600,
@@ -44,6 +44,7 @@
     "services/core/src/gateway/profiles.ts": 1600,
     "services/core/src/gateway/providers.ts": 850,
     "services/core/src/gateway/registry.ts": 1650,
+    "services/core/src/lab/event-mirror.ts": 900,
     "services/core/src/main.ts": 4650,
     "services/core/src/memory/service.ts": 3050,
     "services/core/src/models/watch/service.ts": 1150,
@@ -67,7 +68,7 @@
     "services/core/test/http/local-auth.test.ts": 950,
     "services/core/test/memory/entries.test.ts": 850,
     "services/core/test/outbox/outbox.pg.test.ts": 850,
-    "services/core/test/support/harness.ts": 950,
+    "services/core/test/support/harness.ts": 1000,
     "tests/gallery/inpage/rules.mjs": 1300
   },
   "raw-colours-ts": {

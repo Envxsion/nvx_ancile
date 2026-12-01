@@ -389,6 +389,10 @@ export function agentEnv(env) {
     ANCILE_GATEWAY_TOKEN: env.AGENT_GATEWAY_TOKEN,
     OPENCODE_CONFIG_CONTENT: JSON.stringify(agentConfig(env)),
     OPENCODE_DISABLE_PROJECT_CONFIG: '1',
+    // Patch 7 (vendor/opencode/PATCHES.md): no plugin or tool file from a config folder runs inside the engine.
+    OPENCODE_PURE: '1',
+    // Patch 8: config comes from OPENCODE_CONFIG_CONTENT alone, never from a file an agent could write.
+    OPENCODE_CONFIG_LOCKED: '1',
     XDG_DATA_HOME: join(base, 'data'),
     XDG_CONFIG_HOME: join(base, 'config'),
     XDG_CACHE_HOME: join(base, 'cache'),

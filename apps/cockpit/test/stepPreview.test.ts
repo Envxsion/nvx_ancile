@@ -10,7 +10,11 @@ const BEL = String.fromCharCode(7);
 
 describe('plainLine', () => {
   it('drops rules drawn around a heading', () => {
-    expect(plainLine('\u2014\u2014 indexing workspace \u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014')).toBe('indexing workspace');
+    expect(
+      plainLine(
+        '\u2014\u2014 indexing workspace \u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014',
+      ),
+    ).toBe('indexing workspace');
     expect(plainLine('=== RUN tests ===')).toBe('RUN tests');
     expect(plainLine('----- migration ledger -----')).toBe('migration ledger');
   });

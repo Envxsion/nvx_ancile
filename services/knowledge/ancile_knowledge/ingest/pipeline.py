@@ -775,7 +775,8 @@ def drop_vector_index(model_key: str) -> None:
 
 def _finish(db: Session, row: dict[str, Any], worker_id: str, version: int, message: str) -> None:
     held = repo.version_dir(row["id"], version) / EDIT_TEXT_NAME
-    if row["kind"] == "text" and (row.get("pending_file") or {}).get("origin") in ("edit", "restore") and held.exists():
+    origin = (row.get("pending_file") or {}).get("origin")
+    if row["kind"] == "text" and origin in ("edit", "restore") and held.exists():
         # The edited text is now the one a re-read starts from; the held copy is no longer needed.
         repo.write_atomic(repo.input_path(row["id"]), repo.read_markdown(held))
         shutil.rmtree(repo.version_dir(row["id"], version), ignore_errors=True)

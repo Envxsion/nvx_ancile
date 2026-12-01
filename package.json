@@ -18,7 +18,7 @@
     "format": "biome format --write .",
     "test": "pnpm -r run test && pnpm test:py",
     "test:py": "node scripts/test-py.mjs",
-    "test:scripts": "node --test scripts/test/lt2.test.mjs scripts/test/registries.test.mjs scripts/test/pg-password.test.mjs scripts/test/ptyhelper.test.mjs scripts/test/built.test.mjs scripts/test/reap.test.mjs scripts/test/gate.test.mjs",
+    "test:scripts": "node --test scripts/test/lt2.test.mjs scripts/test/registries.test.mjs scripts/test/pg-password.test.mjs scripts/test/ptyhelper.test.mjs scripts/test/built.test.mjs scripts/test/reap.test.mjs scripts/test/gate.test.mjs scripts/test/agent-env.test.mjs",
     "gate": "node scripts/gate.mjs",
     "docs:compile": "node scripts/docs-compile.mjs",
     "test:boot": "pnpm -r run test:boot",

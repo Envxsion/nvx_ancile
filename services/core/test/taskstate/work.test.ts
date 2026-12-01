@@ -163,7 +163,7 @@ describe('approvals and files, through the recorder', () => {
       ok: true,
     });
     const v = (await h.call<TaskStateView>('GET', `/threads/${t}/task-state`)).body;
-    expect(v.state?.decisions.filter((d) => /Allowed: fs_write/.test(d.what))).toHaveLength(1);
+    expect(v.state?.decisions.filter((d) => /Approved: fs_write/.test(d.what))).toHaveLength(1);
     expect(v.state?.files.map((f) => f.path)).toEqual(['notes/plan.md']);
   });
 });

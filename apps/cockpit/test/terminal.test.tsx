@@ -296,7 +296,9 @@ describe('the tile', () => {
       activeId: 'term_shell',
       onClose,
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Close Your shell' }));
+    // The tab's close button is for the pointer: it is out of the accessibility tree (Delete on the tab is the key),
+    // so it is found by its tooltip.
+    fireEvent.click(screen.getByTitle('Close Your shell'));
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByText('Stop pnpm dev?')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Stop it and close' }));

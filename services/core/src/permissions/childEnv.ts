@@ -247,6 +247,13 @@ const EXACT = new Set(
 const PREFIXES = ['LC_', 'GIT_'].map((p) => p.toLowerCase());
 
 /**
+ * The two lists, lower case, for a test: the lab engine runs commands an agent chose and keeps its own copy of
+ * this allow-list (vendor/opencode/packages/core/src/child-env.ts); a test holds the two equal.
+ */
+export const CHILD_ENV_EXACT: ReadonlySet<string> = EXACT;
+export const CHILD_ENV_PREFIXES: readonly string[] = PREFIXES;
+
+/**
  * What Claude Code reads from its environment, from its public settings page: its configuration directory
  * and its own switches. No `ANTHROPIC_*` name at all (CR1): `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and
  * `CLAUDE_CODE_OAUTH_TOKEN` would move a plan session off the plan login, and `ANTHROPIC_BASE_URL` would

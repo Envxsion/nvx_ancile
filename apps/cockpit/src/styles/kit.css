@@ -363,11 +363,12 @@ html[data-resizing] .shell {
   color: var(--fail);
 }
 
-/* Connection banner */
+/* Connection banner. It floats over the workspace, but under the panes' heads (a head is 32 px, or the drawn
+   control size on touch), so the tabs and the pane menu stay in reach while Core is away. */
 .conn-banner {
   position: absolute;
   z-index: 20;
-  top: 10px;
+  top: calc(max(32px, var(--ctl, 24px)) + var(--sp-2));
   left: 50%;
   translate: -50% 0;
   display: flex;
@@ -1316,6 +1317,8 @@ html[data-resizing] .shell {
 }
 .panel__search input {
   flex: 1;
+  /* The box is the whole height of the field (28 px), so the place to press is not a 20 px strip inside it. */
+  align-self: stretch;
   min-width: 0;
   border: 0;
   background: none;
@@ -1915,11 +1918,14 @@ html[data-resizing] .shell {
 /* ---- Citations ----------------------------------------------------------- */
 
 /* Inline (not inline-block) so a word joiner keeps it on the line with its
-   punctuation: an atomic inline lets Chrome break after it regardless. */
+   punctuation: an atomic inline lets Chrome break after it regardless.
+   The chip is drawn small and its place to press is 24 px (.hit-area, --hit). Two chips side by side (a claim
+   with two sources) must each keep the whole 24 px, so the pitch from one to the next is padding plus margin
+   and never less than 24 px: 7 + 7 of padding round a digit and 2 + 2 of margin. */
 .cite-chip {
   display: inline;
-  margin: 0 1px;
-  padding: 2px 5px;
+  margin: 0 2px;
+  padding: 2px 7px;
   border-radius: var(--r-xs);
   white-space: nowrap;
   vertical-align: 0.12em;
@@ -1935,13 +1941,15 @@ html[data-resizing] .shell {
     color var(--d-micro) var(--ease-out),
     transform var(--d-short) var(--ease-spring);
 }
+/* Ink on the well while it rests: a source mark is a reference, and violet is for focus, the primary action and live
+   state. It turns violet when reached or open. */
 .cite-chip[data-live] {
   cursor: pointer;
-  color: var(--signal-ink);
-  background: rgb(var(--signal-rgb) / 0.1);
-  box-shadow: inset 0 0 0 1px rgb(var(--signal-rgb) / 0.3);
+  color: var(--ink-2);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
 }
-.cite-chip[data-live]:hover,
+.cite-chip[data-live]:is(:hover, :focus-visible),
 .cite-chip[data-state='open'] {
   color: var(--on-signal);
   background: var(--signal);
@@ -1967,7 +1975,8 @@ html[data-resizing] .shell {
   background: var(--chalk-2);
 }
 .cite-chip[data-style='superscript'] {
-  padding: 1px 3px;
+  padding: 1px 5px;
+  margin: 0 4px;
   font-size: var(--t-badge);
   vertical-align: super;
 }
@@ -1982,7 +1991,7 @@ html[data-resizing] .shell {
 .msg:hover .cite-chip[data-style='hover'] {
   opacity: 1;
   width: auto;
-  min-width: 18px;
+  min-width: 20px;
   padding: 0 4px;
 }
 .cite-card {

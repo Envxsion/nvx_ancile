@@ -29,10 +29,11 @@
   --well: #e9e5dd;
   --side: #d9d2c4;
 
-  /* Ink */
+  /* Ink: four steps, widely spaced (semantic.css draws the third from the second and fourth). On --surface they
+     read 15.2, 10.2, 6.9 and 5.1 to 1; on the well (the darkest ground text sits on) 13.8, 9.3, 6.2 and 4.7. */
   --ink: #1b1a1f;
   --ink-rgb: 27 26 31;
-  --ink-2: #4a4752;
+  --ink-2: #3a3742;
   --ink-3: #67636f;
 
   /* Edges: warm, never grey */

@@ -21,6 +21,8 @@ export const files = Effect.fn("ConfigPaths.projectFiles")(function* (
 })
 
 export const directories = Effect.fn("ConfigPaths.directories")(function* (directory: string, worktree?: string) {
+  // NVX Ancile patch 8: a locked engine searches no folder for tools, commands, agents, skills or plugins.
+  if (Flag.OPENCODE_CONFIG_LOCKED) return []
   const afs = yield* FSUtil.Service
   return unique([
     Global.Path.config,

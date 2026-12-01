@@ -127,6 +127,15 @@ describe('the CSS', () => {
     expect(forced).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(/i);
   });
 
+  it('keeps the gold fill on a folding Section header, which clears its own background at the same weight', () => {
+    // The header (section.css) is `background: none` with a tint on hover; the fill lost to it, and the dark ink of
+    // --on-pro-fill then sat on the dark ground (1.05:1 by Night, the axe failure on the Pro settings pages).
+    const section = readFileSync(join(__dirname, '../../../packages/aperture/src/section.css'), 'utf8');
+    expect(section).toMatch(/\.ap-section__toggle\s*\{[^}]*background:\s*none/);
+    expect(css).toMatch(/\.ap-section__toggle\.pro-gilt-fill\s*\{[^}]*background:\s*var\(--pro-fill-flat\)/);
+    expect(css).toMatch(/\.ap-section__toggle\.pro-gilt-fill:hover\s*\{[^}]*background:/);
+  });
+
   it('never uses gold as the focus colour', () => {
     const focus = css.match(/\.pro-gilt-send:focus-visible\s*\{[^}]*\}/)?.[0] ?? '';
     expect(focus).toContain('--focus-color');

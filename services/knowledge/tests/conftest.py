@@ -65,7 +65,12 @@ def kdb(_migrated: None):  # type: ignore[no-untyped-def]
     with sessions().begin() as db:
         db.execute(text("TRUNCATE knowledge.sources CASCADE"))
         db.execute(text("DELETE FROM knowledge.automation_settings"))
-        db.execute(text("TRUNCATE knowledge.bus_outbox, knowledge.bus_inbox, knowledge.bus_parked, knowledge.bus_cursor, knowledge.bus_counters"))
+        db.execute(
+            text(
+                "TRUNCATE knowledge.bus_outbox, knowledge.bus_inbox, knowledge.bus_parked, "
+                "knowledge.bus_cursor, knowledge.bus_counters"
+            )
+        )
     automations.forget()
     embed.reset_for_tests()  # no override, no pushed configuration, no fake Core
     bus.reset_for_tests()

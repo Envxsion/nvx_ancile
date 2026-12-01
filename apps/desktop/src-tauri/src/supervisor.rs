@@ -229,6 +229,63 @@ const SYSTEM_ENV: &[&str] = &[
     "OS",
 ];
 
+/// Does this name look like a credential, or is it one of Ancile's own? The same rule as `ALWAYS_OUT` in
+/// services/core/src/permissions/childEnv.ts, with a bare `_KEY` ending as well (the lab engine's copy in
+/// vendor/opencode/packages/core/src/child-env.ts). No such name is ever taken from the app's own environment
+/// for the lab, and the lab's environment holds exactly the two the engine needs itself.
+fn looks_like_secret(name: &str) -> bool {
+    const PREFIXES: &[&str] = &["ANCILE_", "NVX_", "POSTGRES_", "OPENCODE_SERVER_"];
+    const EXACT: &[&str] = &[
+        "DATABASE_URL",
+        "CONTROLLER_TOKEN",
+        "CONTROLLER_NODE_TOKEN",
+        "AGENT_ENGINE_TOKEN",
+        "AGENT_GATEWAY_TOKEN",
+    ];
+    const ENDINGS: &[&str] = &[
+        "APIKEY",
+        "API_KEY",
+        "ACCESS_KEY",
+        "ACCESS_KEY_ID",
+        "SECRET",
+        "SECRET_KEY",
+        "AUTHTOKEN",
+        "AUTH_TOKEN",
+        "_TOKEN",
+        "PASSWORD",
+        "PASSWD",
+        "CREDENTIAL",
+        "CREDENTIALS",
+        "PRIVATE_KEY",
+        "CLIENT_SECRET",
+        "_KEY",
+    ];
+    let n = name.to_ascii_uppercase();
+    (n.starts_with("PG") && n.chars().all(|c| c.is_ascii_uppercase() || c == '_'))
+        || PREFIXES.iter().any(|p| n.starts_with(p))
+        || EXACT.contains(&n.as_str())
+        || ENDINGS.iter().any(|e| n.ends_with(e))
+}
+
+/// A process built from nothing (the lab): the basics from `source` (the app's own environment), then `own`.
+/// A name that looks like a secret is never taken from `source`, even if someone adds it to SYSTEM_ENV.
+fn isolated_env(
+    source: impl Fn(&str) -> Option<String>,
+    own: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for k in SYSTEM_ENV {
+        if looks_like_secret(k) {
+            continue;
+        }
+        if let Some(v) = source(k) {
+            out.insert((*k).to_string(), v);
+        }
+    }
+    out.extend(own.iter().map(|(k, v)| (k.clone(), v.clone())));
+    out
+}
+
 pub struct Supervisor {
     app: AppHandle,
     layout: Layout,
@@ -990,12 +1047,7 @@ impl Supervisor {
         }
         if let Some(own) = &spec.isolated {
             cmd.env_clear();
-            for k in SYSTEM_ENV {
-                if let Ok(v) = std::env::var(k) {
-                    cmd.env(k, v);
-                }
-            }
-            cmd.envs(own);
+            cmd.envs(isolated_env(|k| std::env::var(k).ok(), own));
         }
         let child = cmd
             .spawn()
@@ -1441,6 +1493,10 @@ fn lab_env_for(
         "OPENCODE_DISABLE_DEFAULT_PLUGINS",
         "OPENCODE_DISABLE_EMBEDDED_WEB_UI",
         "OPENCODE_DISABLE_LSP_DOWNLOAD",
+        // Patch 7 (vendor/opencode/PATCHES.md): no plugin or tool file from a config folder runs inside the engine.
+        "OPENCODE_PURE",
+        // Patch 8: config comes from OPENCODE_CONFIG_CONTENT alone, never from a file an agent could write.
+        "OPENCODE_CONFIG_LOCKED",
     ] {
         e.insert(flag.into(), "1".into());
     }
@@ -1615,6 +1671,129 @@ mod lab_tests {
             "token inlined in config"
         );
         assert_eq!(lab["OPENCODE_DISABLE_AUTOUPDATE"], "1");
+        assert_eq!(lab["OPENCODE_PURE"], "1");
+        assert_eq!(lab["OPENCODE_CONFIG_LOCKED"], "1");
+    }
+
+    #[test]
+    fn the_lab_holds_exactly_two_secrets_the_engine_needs_itself() {
+        let mut env = BTreeMap::new();
+        env.insert("AGENT_ENGINE_TOKEN".to_string(), "engine".to_string());
+        env.insert("AGENT_GATEWAY_TOKEN".to_string(), "gateway".to_string());
+        let lab = lab_env_for(&env, std::path::Path::new("/data"), 7700);
+        let mut secret_shaped: Vec<&str> = lab
+            .keys()
+            .map(|k| k.as_str())
+            .filter(|k| looks_like_secret(k))
+            .collect();
+        secret_shaped.sort();
+        // Its own server password and the gateway token: nothing else in its environment may look like a
+        // credential, so a new name has to be a deliberate change to this test.
+        assert_eq!(
+            secret_shaped,
+            vec!["ANCILE_GATEWAY_TOKEN", "OPENCODE_SERVER_PASSWORD"]
+        );
+    }
+
+    #[test]
+    fn the_lab_is_built_from_nothing_and_takes_no_secret_from_the_apps_environment() {
+        // What the app's own environment holds: the basics, and every secret the services have.
+        let app: BTreeMap<&str, &str> = [
+            ("PATH", "/bin"),
+            ("USERPROFILE", "/home/t"),
+            ("TEMP", "/tmp"),
+            ("ANCILE_SERVICE_TOKEN", "svc"),
+            ("ANCILE_SECRET_KEY", "key"),
+            ("DATABASE_URL", "postgres://x"),
+            ("CONTROLLER_TOKEN", "ctl"),
+            ("POSTGRES_PASSWORD", "pg"),
+            ("OPENAI_API_KEY", "provider"),
+            ("GITHUB_TOKEN", "forge"),
+            ("OPENCODE_SERVER_PASSWORD", "from-the-app"),
+        ]
+        .into_iter()
+        .collect();
+        let mut own = BTreeMap::new();
+        own.insert("OPENCODE_SERVER_PASSWORD".to_string(), "engine".to_string());
+        own.insert("ANCILE_GATEWAY_TOKEN".to_string(), "gateway".to_string());
+        let env = isolated_env(|k| app.get(k).map(|v| v.to_string()), &own);
+        assert_eq!(env["PATH"], "/bin");
+        assert_eq!(env["USERPROFILE"], "/home/t");
+        assert_eq!(env["TEMP"], "/tmp");
+        // Only the lab's own two, with the lab's own values.
+        assert_eq!(env["OPENCODE_SERVER_PASSWORD"], "engine");
+        assert_eq!(env["ANCILE_GATEWAY_TOKEN"], "gateway");
+        for k in [
+            "ANCILE_SERVICE_TOKEN",
+            "ANCILE_SECRET_KEY",
+            "DATABASE_URL",
+            "CONTROLLER_TOKEN",
+            "POSTGRES_PASSWORD",
+            "OPENAI_API_KEY",
+            "GITHUB_TOKEN",
+        ] {
+            assert!(!env.contains_key(k), "{k} reached the lab");
+        }
+        for leaked in [
+            "svc",
+            "key",
+            "postgres://x",
+            "ctl",
+            "pg",
+            "provider",
+            "forge",
+            "from-the-app",
+        ] {
+            assert!(
+                !env.values().any(|v| v == leaked),
+                "{leaked} reached the lab"
+            );
+        }
+    }
+
+    #[test]
+    fn no_name_the_lab_may_take_from_the_app_looks_like_a_secret() {
+        for k in SYSTEM_ENV {
+            assert!(!looks_like_secret(k), "{k} looks like a secret");
+        }
+    }
+
+    #[test]
+    fn what_looks_like_a_secret_matches_core() {
+        for k in [
+            "ANCILE_SERVICE_TOKEN",
+            "NVX_TIER",
+            "DATABASE_URL",
+            "PGPASSWORD",
+            "PGHOST",
+            "POSTGRES_USER",
+            "CONTROLLER_NODE_TOKEN",
+            "AGENT_GATEWAY_TOKEN",
+            "OPENCODE_SERVER_PASSWORD",
+            "OPENCODE_SERVER_USERNAME",
+            "OPENAI_API_KEY",
+            "anthropic_auth_token",
+            "GITHUB_TOKEN",
+            "AWS_SECRET_ACCESS_KEY",
+            "MY_SERVICE_KEY",
+            "GIT_SSH_PASSWORD",
+        ] {
+            assert!(looks_like_secret(k), "{k} should look like a secret");
+        }
+        for k in [
+            "PATH",
+            "Path",
+            "USERPROFILE",
+            "TEMP",
+            "LANG",
+            "NODE_EXTRA_CA_CERTS",
+            "OPENCODE_CONFIG_CONTENT",
+            "OPENCODE_DISABLE_AUTOUPDATE",
+            "XDG_DATA_HOME",
+            "HTTPS_PROXY",
+        ] {
+            assert!(!looks_like_secret(k), "{k} should not look like a secret");
+        }
     }
 }
 

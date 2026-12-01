@@ -56,6 +56,9 @@
 .edge--status {
   position: relative;
   grid-area: status;
+  /* Under the main area only, so the strip never lies over the sidebar's foot (Settings, Archive): its place to press
+     reaches up into whatever is above, and at 834 px it sat on the Settings button and took its clicks. */
+  grid-column: main;
   z-index: 34;
   align-self: end;
   justify-self: start;

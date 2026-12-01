@@ -220,6 +220,9 @@ export type RGBA = [number, number, number, number];
 
 export function parse(s: string | undefined): RGBA {
   const v = (s ?? '').trim();
+  // color-mix(in oklab, A p%, B): a token drawn from two others (--ink-mid, semantic.css).
+  const mix = v.match(/^color-mix\(\s*in oklab\s*,\s*(.+?)\s+([\d.]+)%\s*,\s*(.+?)\s*\)$/);
+  if (mix?.[1] && mix[2] && mix[3]) return mixOklab(parse(mix[1]), parse(mix[3]), Number(mix[2]) / 100);
   const hex = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (hex?.[1]) {
     const h = hex[1].length === 3 ? [...hex[1]].map((x) => x + x).join('') : hex[1];

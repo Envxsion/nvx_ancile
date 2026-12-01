@@ -10,6 +10,8 @@
 .feditor {
   position: relative;
   display: grid;
+  /* One column that may shrink: a toolbar wider than the editor must never make the canvas wider than it. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
   min-height: 0;
@@ -27,10 +29,17 @@
   min-height: 0;
 }
 
+/* The toolbar answers to the editor's own width (data-tools, from FlowEditor.tsx: runtime/sizeClass.ts), not the
+   window's, so a side pane narrows it as a small window does:
+     full  900 px and up: every tool in one row.
+     more  560 to 899: the way back, the name, undo, Add, the check, Try and Save stay; tidy, fit, the diagram, the
+           close calls, the versions and the shortcuts are behind "More".
+     wrap  under 560, a phone: every tool, in two rows. */
 .ftool {
   z-index: 6;
   display: flex;
   align-items: center;
+  min-width: 0;
   gap: 4px;
   margin: 10px 10px 0;
   padding: 6px 8px;
@@ -41,6 +50,8 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
+  /* The name gives way first as the row fills: it is cut with an ellipsis, never the buttons after it. */
+  min-width: 0;
   max-width: 340px;
   padding: 4px 8px;
   border-radius: var(--r-sm);
@@ -74,6 +85,14 @@
   border-radius: 50%;
   background: currentColor;
   animation: pulse 1.8s var(--ease) infinite;
+}
+/* Wrap rather than scroll: Try and Save stay in sight on a phone. */
+.feditor[data-tools='wrap'] .ftool {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.feditor[data-tools='wrap'] .ftool__name {
+  max-width: 160px;
 }
 .ftool__sep {
   width: 1px;
@@ -2071,14 +2090,6 @@
     width: auto;
     max-height: 62%;
     margin: 0;
-  }
-  /* Wrap rather than scroll: Try and Save stay in sight on a phone. */
-  .ftool {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-  .ftool__name {
-    max-width: 160px;
   }
   .fsel__txt {
     display: none;

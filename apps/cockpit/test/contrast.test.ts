@@ -136,7 +136,8 @@ describe('the resolver reads the token CSS as the browser would', () => {
       expect(t({ theme, edition: 'pro', contrast: 'high' }), theme).toEqual(t({ theme, contrast: 'high' }));
     }
     expect(t({ theme: 'light', gilt: 'subtle' })['--gilt']).toBe('#735e3a');
-    expect(t({ theme: 'dark', gilt: 'off' })['--gilt']).toBe('#c3c7cd');
+    // Off draws gilt in plain ink: the tertiary step, which is drawn from the secondary and the quiet ink.
+    expect(t({ theme: 'dark', gilt: 'off' })['--gilt']).toBe(t({ theme: 'dark' })['--fg-3']);
     expect(t({ theme: 'dark', gilt: 'subtle' })['--gilt-wash']).toBe('rgb(179 160 124 / 0.06)');
     expect(t({ theme: 'dark', edition: 'pro' })['--gilt-wash']).toBe('rgb(217 184 113 / 0.12)');
   });
@@ -226,6 +227,57 @@ describe('text tokens hold 4.5:1', () => {
         );
       }),
     ).toEqual([]);
+  });
+});
+
+describe('the ink ladder reads as four steps', () => {
+  // --fg-2 and --fg-3 were once one colour, and by Day everything under a title sat in one band (look and feel
+  // review, 30 Nov). Each step must now be seen: a step down is at least 1.5 to 1 less contrast on the tile.
+  const standard = RESOLVED.filter(
+    (r) =>
+      r.look.contrast === 'standard' &&
+      !r.look.vision &&
+      r.look.tint === 'graphite' &&
+      r.look.accent === 'ultraviolet',
+  );
+  const STEPS = ['--fg', '--fg-2', '--fg-3', '--mute'];
+  const on = (t: Record<string, string>, x: string) => contrast(parse(t[x]), parse(t['--lift']));
+
+  it('covers every world and look', () => {
+    // Night and Day as they come, and the six themes that load on demand.
+    expect(new Set(standard.map((r) => `${r.look.theme}/${r.look.look ?? 'default'}`)).size).toBe(8);
+  });
+
+  it('falls at least 1.5:1 from each step to the next, in every look', () => {
+    const bad = new Set<string>();
+    for (const { look, t } of standard)
+      for (let i = 1; i < STEPS.length; i++) {
+        const [a, b] = [on(t, STEPS[i - 1] as string), on(t, STEPS[i] as string)];
+        if (a - b < 1.5)
+          bad.add(`${name(look)}: ${STEPS[i - 1]} ${a.toFixed(2)} to ${STEPS[i]} ${b.toFixed(2)}`);
+      }
+    expect([...bad]).toEqual([]);
+  });
+
+  it('by Day the secondary ink holds 9:1 and the tertiary 6.5:1 on the tile (it was 8:1 for both)', () => {
+    const bad = new Set<string>();
+    for (const { look, t } of standard) {
+      if (look.theme !== 'light') continue;
+      if (on(t, '--fg-2') < 9) bad.add(`${name(look)}: --fg-2 ${on(t, '--fg-2').toFixed(2)}`);
+      if (on(t, '--fg-3') < 6.5) bad.add(`${name(look)}: --fg-3 ${on(t, '--fg-3').toFixed(2)}`);
+    }
+    expect([...bad]).toEqual([]);
+  });
+
+  it('High contrast lifts the tertiary and the quiet ink to the secondary (the steps close up)', () => {
+    for (const theme of ['dark', 'light'] as const) {
+      const t = tokensFor({ theme, contrast: 'high' });
+      expect(contrast(parse(t['--fg-3']), parse(t['--lift']))).toBeCloseTo(
+        contrast(parse(t['--fg-2']), parse(t['--lift'])),
+        2,
+      );
+      expect(t['--mute']).toBe(t['--fg-2']);
+    }
   });
 });
 

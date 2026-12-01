@@ -20,6 +20,10 @@
  *           |  attributes through `buttonRef` and `buttonProps`.
  *  Note     |  The line and notch go violet only while the tile is in
  *           |  use (the Tile's `data-focused`); at rest they are ink.
+ *           |  A tablist may hold only tabs (aria-required-children), so
+ *           |  a tab's close button, which is for the pointer, is hidden
+ *           |  from assistive technology and out of the tab order; Delete
+ *           |  on the tab closes it for everyone else.
  * ------------------------------------------------------------------
  */
 
@@ -204,6 +208,7 @@ export function TileTab({
         role="tab"
         className="ap-ttab__btn"
         aria-selected={active}
+        aria-keyshortcuts={onClose ? 'Delete' : undefined}
         aria-busy={closing || undefined}
         disabled={closing || undefined}
         tabIndex={active ? 0 : -1}
@@ -220,7 +225,9 @@ export function TileTab({
           type="button"
           className="ap-ttab__close"
           data-ttab-close=""
-          aria-label={closeLabel ?? 'Close tab'}
+          // A tablist may hold only tabs, so the pointer's close button is left out of the accessibility tree:
+          // the keyboard has Delete on the tab (above) and the pane's own menu closes it too.
+          aria-hidden="true"
           title={closeLabel ?? 'Close tab'}
           tabIndex={-1}
           disabled={closing || undefined}

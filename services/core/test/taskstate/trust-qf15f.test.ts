@@ -59,7 +59,7 @@ describe('person trust comes only from typed words', () => {
 });
 
 describe('an approval answer is the model wording, not the person', () => {
-  it('records "Allowed: <what>" as person_inferred', async () => {
+  it('records "Approved: <what>" as person_inferred', async () => {
     const backend = new MemoryTaskBackend();
     const log = new TaskStateLog(backend, () => new Date('2026-11-16T09:00:00Z'));
     const ctx = {
@@ -77,6 +77,7 @@ describe('an approval answer is the model wording, not the person', () => {
     const events = await backend.events('run_1');
     const decision = events.find((e) => e.body.kind === 'decision.made');
     expect(decision?.trust).toBe('person_inferred');
+    expect(decision?.body).toMatchObject({ payload: { what: 'Approved: fs_write notes/x.md' } });
   });
   it('is a valid trust, and Auto does not believe it', () => {
     expect(StateTrust.parse('person_inferred')).toBe('person_inferred');

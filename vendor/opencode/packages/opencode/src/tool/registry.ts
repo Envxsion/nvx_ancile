@@ -125,7 +125,7 @@ const layer = Layer.effect(
         function fromPlugin(id: string, def: ToolDefinition): Tool.Def {
           // Plugin tools still expose Zod args publicly; keep that compatibility
           // boxed at the registry boundary and give the LLM the original JSON Schema.
-          // Normalize missing args to `{}` once — pre-1.14.49 the code was
+          // Normalize missing args to `{}` once: pre-1.14.49 the code was
           // `z.object(def.args)` and Zod silently tolerated undefined (#27451, #27630).
           const args = def.args ?? {}
           const entries = Object.entries(args)
@@ -180,7 +180,9 @@ const layer = Layer.effect(
           }
         }
 
-        const dirs = yield* config.directories()
+        // NVX Ancile patch 7: a pure engine runs no code from a config folder, as it loads no plugin. A tool file
+        // there is imported into the engine itself, with its server password and gateway token in reach.
+        const dirs = flags.pure ? [] : yield* config.directories()
         const matches = dirs.flatMap((dir) =>
           Glob.scanSync("{tool,tools}/*.{js,ts}", { cwd: dir, absolute: true, dot: true, symlink: true }),
         )

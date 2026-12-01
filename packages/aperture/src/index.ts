@@ -102,7 +102,7 @@ export {
 export { ease, exit, fade, PRESET_INTENT, type SpringPreset, spring } from './motion';
 export * from './motion/index';
 export { HoverCard, Popover } from './popover';
-export { applyLook, LOOK_KEY, type Look, type ResolvedLook, resolveLook } from './prefs';
+export { applyLook, CH_PER_CHAR, LOOK_KEY, type Look, type ResolvedLook, resolveLook } from './prefs';
 export { Section, type SectionProps, Sections } from './section';
 export { Slab, type SlabCut, type SlabLayer, type SlabMaterial, type SlabProps } from './slab';
 export {

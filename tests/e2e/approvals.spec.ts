@@ -47,8 +47,11 @@ test.describe('approvals', () => {
     const dir = folder();
     await ask(page, `/tool fs_write {"path":"${dir}/a.md","content":"A"}`, true);
     await lastAnswer(page).getByRole('button', { name: 'Review the request' }).click({ timeout: 15_000 });
-    const dialog = page.getByRole('dialog', { name: /allow the agent/i });
+    const dialog = page.getByRole('dialog', { name: /approve this action/i });
+    // The call and the ways to remember sit in folds, closed until asked for.
+    await dialog.getByRole('button', { name: 'Show the call' }).click();
     await expect(dialog).toContainText(`${dir}/a.md`);
+    await dialog.getByRole('button', { name: 'Remember this' }).click();
     await dialog.getByText(`fs:/workspace/${dir}/**`).click();
     await dialog.getByRole('radio', { name: 'In this thread' }).click();
     await dialog.getByRole('button', { name: 'Approve and remember' }).click();
@@ -87,7 +90,8 @@ test.describe('approvals', () => {
     const dir = folder();
     await ask(page, `/tool fs_write {"path":"${dir}/x.md","content":"x"}`, true);
     await lastAnswer(page).getByRole('button', { name: 'Review the request' }).click({ timeout: 15_000 });
-    const dialog = page.getByRole('dialog', { name: /allow the agent/i });
+    const dialog = page.getByRole('dialog', { name: /approve this action/i });
+    await dialog.getByRole('button', { name: 'Remember this' }).click();
     await dialog.getByText(`fs:/workspace/${dir}/**`).click();
     await dialog.getByRole('radio', { name: 'Always' }).click();
     await dialog.getByRole('button', { name: 'Approve and remember' }).click();

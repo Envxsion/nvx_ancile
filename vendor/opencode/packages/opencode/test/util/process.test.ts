@@ -77,6 +77,53 @@ describe("util.process", () => {
     expect(out.stdout.toString()).toBe("set")
   })
 
+  // NVX Ancile patch 6: the engine's own secrets stay out of every process it starts. Made-up values, built from
+  // two pieces so no whole secret-shaped string sits in the file.
+  const secretNames = ["OPENCODE_SERVER_PASSWORD", "ANCILE_GATEWAY_TOKEN", "ANCILE_SERVICE_TOKEN"] as const
+  const secretValue = (name: string) => [name.toLowerCase(), "value", "0001"].join("-")
+  const seenBy = (script: string) =>
+    node(
+      [
+        "const names = Object.keys(process.env).filter((k) => /^(OPENCODE_SERVER_|ANCILE_)/i.test(k));",
+        "const path = Object.keys(process.env).some((k) => k.toLowerCase() === 'path');",
+        script,
+      ].join(""),
+    )
+
+  test("does not hand the engine's secrets to a process, and keeps PATH", async () => {
+    const before = Object.fromEntries(secretNames.map((k) => [k, process.env[k]]))
+    for (const k of secretNames) process.env[k] = secretValue(k)
+    try {
+      const run = (env?: NodeJS.ProcessEnv) =>
+        Process.run(seenBy("process.stdout.write(JSON.stringify({ names, path }))"), { env }).then((out) =>
+          JSON.parse(out.stdout.toString()),
+        )
+      // No env given, and the engine's own environment copied by the caller (as the language servers do).
+      for (const env of [undefined, { ...process.env }]) {
+        const seen = await run(env)
+        expect(seen.names).toEqual([])
+        expect(seen.path).toBe(true)
+      }
+    } finally {
+      for (const [k, v] of Object.entries(before)) {
+        if (v === undefined) delete process.env[k]
+        else process.env[k] = v
+      }
+    }
+  })
+
+  test("does not hand a secret handed on under another name", async () => {
+    process.env.OPENCODE_SERVER_PASSWORD = secretValue("OPENCODE_SERVER_PASSWORD")
+    try {
+      const out = await Process.run(node("process.stdout.write(process.env.RENAMED_COPY ?? 'absent')"), {
+        env: { RENAMED_COPY: secretValue("OPENCODE_SERVER_PASSWORD") },
+      })
+      expect(out.stdout.toString()).toBe("absent")
+    } finally {
+      delete process.env.OPENCODE_SERVER_PASSWORD
+    }
+  })
+
   test("uses shell in run on Windows", async () => {
     if (process.platform !== "win32") return
 

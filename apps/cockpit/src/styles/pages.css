@@ -283,10 +283,11 @@
 .option__rec {
   padding: 1px 7px;
   border-radius: var(--r-pill);
-  background: rgb(var(--signal-rgb) / 0.12);
-  color: var(--signal-ink);
+  /* Not violet: the word does the recommending, and violet is for the primary action. */
+  background: var(--chalk-2);
+  color: var(--fg-3);
   font-size: var(--t-meta);
-  font-weight: 600;
+  font-weight: 500;
 }
 .option__body {
   color: var(--fg-3);

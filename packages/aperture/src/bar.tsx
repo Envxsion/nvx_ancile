@@ -181,10 +181,15 @@ export interface BarOverflowProps {
   moreLabel?: string;
   /** Show this many, whatever the width (stories and tests, where nothing is measured). */
   limit?: number;
+  /**
+   * Segments that never fold: drawn first in the same run, ahead of the items, and counted before anything else.
+   * The bar keeps their room, so a title bar can promise Search and the bell at every width.
+   */
+  lead?: ReactNode;
 }
 
 /** Segments that give way into a More menu, last first, when the bar is too narrow. */
-export function BarOverflow({ items, pinned = [], moreLabel = 'More', limit }: BarOverflowProps) {
+export function BarOverflow({ items, pinned = [], moreLabel = 'More', limit, lead }: BarOverflowProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const widths = useRef(new Map<string, number>());
@@ -217,8 +222,10 @@ export function BarOverflow({ items, pinned = [], moreLabel = 'More', limit }: B
     if (ws.some((w) => w === 0)) return;
     const gap = Number.parseFloat(getComputedStyle(el).columnGap) || 0;
     const moreW = more.current?.offsetWidth || 56;
-    // The More button is always drawn when there are pinned rows: its room is kept before anything is counted.
-    const reserve = pinnedCount > 0 ? moreW + gap : 0;
+    // The lead segments never fold: their room is kept before anything is counted, and so is the More button's when
+    // there are pinned rows.
+    const leadW = el.querySelector<HTMLElement>('[data-bar-lead]')?.offsetWidth ?? 0;
+    const reserve = (pinnedCount > 0 ? moreW + gap : 0) + (leadW > 0 ? leadW + gap : 0);
     const n = fitCount(ws, el.clientWidth - reserve, gap, moreW);
     // Back to a place in `items`: everything from the first kept item that does not fit is folded.
     const firstOut = n < kept.length ? items.indexOf(kept[n] as BarOverflowItem) : items.length;
@@ -233,13 +240,19 @@ export function BarOverflow({ items, pinned = [], moreLabel = 'More', limit }: B
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     // A segment whose value arrives later changes its own width, not the bar's.
-    for (const c of Array.from(el.querySelectorAll<HTMLElement>('[data-bar-item]'))) ro.observe(c);
+    for (const c of Array.from(el.querySelectorAll<HTMLElement>('[data-bar-item], [data-bar-lead]')))
+      ro.observe(c);
     return () => ro.disconnect();
   }, [measure, ids]);
 
   const hidden = items.slice(shown).filter((i) => !empty.has(i.id));
   return (
     <div ref={wrap} className="ap-bar__flex">
+      {lead ? (
+        <span data-bar-lead className="ap-bar__cell">
+          {lead}
+        </span>
+      ) : null}
       {items.map((it, i) => (
         <span key={it.id} data-bar-item={it.id} className="ap-bar__cell" hidden={i >= shown}>
           {it.node}

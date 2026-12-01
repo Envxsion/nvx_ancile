@@ -170,7 +170,7 @@ export function FirstNotebook() {
         </ul>
       ) : null}
       <div>
-        <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => void make()}>
+        <Button type="button" size="sm" disabled={busy} onClick={() => void make()}>
           {busy ? 'Making it' : files.length ? 'Make the notebook and add the files' : 'Make the notebook'}
         </Button>
       </div>

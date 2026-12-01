@@ -122,7 +122,7 @@ class _Rapid:
     name = "rapidocr"
 
     def __init__(self) -> None:
-        from rapidocr_onnxruntime import RapidOCR  # type: ignore[import-not-found]
+        from rapidocr_onnxruntime import RapidOCR
 
         self._engine = RapidOCR()
 
@@ -155,7 +155,7 @@ class _Tesseract:
     name = "tesseract"
 
     def __init__(self, language: str) -> None:
-        import pytesseract  # type: ignore[import-not-found]
+        import pytesseract
 
         pytesseract.get_tesseract_version()  # raises when the program is not installed
         self._t = pytesseract
@@ -189,7 +189,7 @@ def installed() -> dict[str, bool]:
     """What this computer can do, for Settings → Sources: {rapidocr, tesseract}."""
     rapid = False
     try:
-        import rapidocr_onnxruntime  # type: ignore[import-not-found]  # noqa: F401
+        import rapidocr_onnxruntime  # noqa: F401
 
         rapid = True
     except Exception:

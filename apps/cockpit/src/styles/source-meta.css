@@ -22,9 +22,13 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-/* A tag you can press is a target: 24px (WCAG 2.2 target size). */
+/* A tag you can press is a target: 24px (WCAG 2.2 target size), and the drawn control size on touch (--ctl). The
+   filter row at the top of the Sources pane takes the same (it was 20px). */
 .source-tags .tag--btn {
   height: 24px;
+}
+.panel__tags .tag--btn {
+  height: max(24px, var(--ctl, 24px));
 }
 .tag--btn {
   cursor: pointer;

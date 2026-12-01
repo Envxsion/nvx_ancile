@@ -11,6 +11,10 @@
  *           |  out of reach. The sidebar toggle lives here too, and the
  *           |  More menu always holds the way back (Show sidebar, Show
  *           |  status bar, Reset layout), on any screen, by touch too.
+ *           |  Search and the bell sit outside the More menu and never
+ *           |  fold: the name of where you are gives way first (an
+ *           |  ellipsis), then the other buttons. On a phone the name
+ *           |  stands where the wordmark was (TB2).
  *  Note     |  The mark's state is the AI's state: thinking, streaming,
  *           |  or the shield closed because a decision waits on you.
  *           |  Its label says so for screen readers. Health shows here
@@ -55,6 +59,7 @@ import { TITLEBAR_ICONS } from '../ui/icons/surfaces';
 import { lazyHost, preloadOnIdle } from '../ui/lazyHost';
 import { StatusDot, Tip } from '../ui/primitives';
 import { PanesButton } from '../workspace/BarCards';
+import { useLayoutDialog } from '../workspace/dialogs';
 import { CustomCssChip } from './StatusBar';
 
 const MARK_LABEL: Record<MarkState, string> = {
@@ -178,48 +183,48 @@ export function Titlebar({ crumbs }: { crumbs: { label: string; to?: string }[] 
     }
   }, []);
 
+  // Search and the bell never fold: they are the overflow's lead, a group that holds its room however long the
+  // thread's name is. Everything else gives way into the More menu, last first.
+  const pinGroup = (
+    <div className="titlebar__pin">
+      <Tip label="Search or run a command" binding="palette.open" side="bottom">
+        <button
+          type="button"
+          className="palette-hint"
+          onClick={() => openPalette()}
+          aria-label="Search or run a command"
+          data-tour="palette"
+        >
+          <Icon name={TITLEBAR_ICONS.search} size={14} />
+          <span>Search or run a command</span>
+        </button>
+      </Tip>
+      <Tip label="Notifications" binding="center.open" side="bottom">
+        <IconButton
+          type="button"
+          onClick={() => setCenter(true)}
+          label={`Notifications, ${unread} unread`}
+          tip={false}
+          data-unread={unread > 0 || undefined}
+        >
+          <Icon name={TITLEBAR_ICONS.notices} />
+          {unread > 0 ? (
+            <span className="ap-btn__badge" data-num key={unread}>
+              {unread > 9 ? '9+' : unread}
+            </span>
+          ) : null}
+        </IconButton>
+      </Tip>
+    </div>
+  );
+
   const items: BarOverflowItem[] = [
     {
-      id: 'search',
-      label: 'Search or run a command',
-      onSelect: () => openPalette(),
-      node: (
-        <Tip label="Search or run a command" binding="palette.open" side="bottom">
-          <button
-            type="button"
-            className="palette-hint"
-            onClick={() => openPalette()}
-            aria-label="Search or run a command"
-            data-tour="palette"
-          >
-            <Icon name={TITLEBAR_ICONS.search} size={14} />
-            <span>Search or run a command</span>
-          </button>
-        </Tip>
-      ),
-    },
-    {
-      id: 'notices',
-      label: `Notifications, ${unread} unread`,
-      onSelect: () => setCenter(true),
-      node: (
-        <Tip label="Notifications" binding="center.open" side="bottom">
-          <IconButton
-            type="button"
-            onClick={() => setCenter(true)}
-            label={`Notifications, ${unread} unread`}
-            tip={false}
-            data-unread={unread > 0 || undefined}
-          >
-            <Icon name={TITLEBAR_ICONS.notices} />
-            {unread > 0 ? (
-              <span className="ap-btn__badge" data-num key={unread}>
-                {unread > 9 ? '9+' : unread}
-              </span>
-            ) : null}
-          </IconButton>
-        </Tip>
-      ),
+      // WS1: on a small screen the panes that are not on screen open from here. Drawn only while there are any.
+      id: 'panes',
+      label: 'Panes not on screen',
+      onSelect: () => useLayoutDialog.setState({ sheet: true }),
+      node: <PanesButton sheet={sheetPanes} />,
     },
     {
       // Settings has its home at the foot of the sidebar. While the sidebar is away that foot is too, so Settings
@@ -361,7 +366,7 @@ export function Titlebar({ crumbs }: { crumbs: { label: string; to?: string }[] 
                   {c.label}
                 </a>
               ) : (
-                <span aria-current="page" dir="auto">
+                <span aria-current="page" dir="auto" title={c.label}>
                   {c.label}
                 </span>
               )}
@@ -371,11 +376,9 @@ export function Titlebar({ crumbs }: { crumbs: { label: string; to?: string }[] 
       ) : null}
 
       <div className="titlebar__actions">
-        {/* WS1: on a small screen the panes that are not on screen open from here. */}
-        <PanesButton sheet={sheetPanes} />
         {/* UO1g: search and the bell stay; the rest fold into a More menu, last first, when the bar is narrow. */}
         {/* Nothing can be lost: the More menu is always here, with the way back for the sidebar, the status bar and all. */}
-        <BarOverflow items={items} pinned={layoutRows} moreLabel="More" />
+        <BarOverflow items={items} pinned={layoutRows} moreLabel="More" lead={pinGroup} />
       </div>
     </Bar>
   );

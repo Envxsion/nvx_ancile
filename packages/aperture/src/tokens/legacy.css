@@ -24,11 +24,13 @@
   --lift-3: var(--raise);
   --panel: var(--surface-2);
 
-  /* Text. --mute-3 is not for text: rules, dots, gutters, the offline mark. */
+  /* Text, four steps: --fg primary, --fg-2 secondary, --fg-3 tertiary, --mute quiet (timestamps, hints). --fg-2
+     and --fg-3 were once one colour; --fg-3 is now its own step (--ink-mid, semantic.css). --mute-3 is not for
+     text: rules, dots, gutters, the offline mark. */
   --fg: var(--ink);
   --fg-rgb: var(--ink-rgb);
   --fg-2: var(--ink-2);
-  --fg-3: var(--ink-2);
+  --fg-3: var(--ink-mid);
   --mute: var(--ink-3);
   --mute-2: var(--ink-3);
   --mute-3: color-mix(in oklab, var(--ink-3) 62%, var(--ground));
@@ -68,7 +70,7 @@
   --fg: var(--ink);
   --fg-rgb: var(--ink-rgb);
   --fg-2: var(--ink-2);
-  --fg-3: var(--ink-2);
+  --fg-3: var(--ink-mid);
   --mute: var(--ink-3);
   --mute-2: var(--ink-3);
   --mute-3: color-mix(in oklab, var(--ink-3) 62%, var(--ground));

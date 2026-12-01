@@ -146,7 +146,8 @@ def budget_reached(label: str) -> AncileError:
     return AncileError(
         "embed.budget",
         f"The monthly limit is reached for {label}",
-        "Raise the limit in Settings → Models → Spend and limits, or choose a model that runs on this computer.",
+        "Raise the limit in Settings → Models → Spend and limits, "
+        "or choose a model that runs on this computer.",
         status=402,
         retryable=True,
         error_class="capacity",

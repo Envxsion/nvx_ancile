@@ -130,7 +130,9 @@ export function scaleFor(ctx: MinimumContext): number {
 
 /**
  * The thread's smallest width that still holds the shortest readable measure (60 characters) with its side
- * gutters and tool rail. A character is about 0.55 of the reading size wide; the rest is the column's room.
+ * gutters and tool rail. It counts each character at 0.55 of the reading size, the width of a zero and a little
+ * wider than a letter (state/measure.ts CHAR_EM), so it asks for slightly more than 60 characters need; the rest
+ * is the column's room.
  */
 export function measureMinimum(readSize: number): number {
   // The column is the pane less two gutters (4% each, up to 48 px) and the tool rail.

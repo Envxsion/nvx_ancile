@@ -47,7 +47,14 @@ const LEVEL_WORD: Record<string, string> = {
 
 /** One line of the guard's ledger, in words. */
 export function eventLine(e: GuardEvent): string {
-  const thing = e.resource === 'memory' ? 'Memory' : e.resource === 'disk' ? 'Disk space' : 'Processes';
+  const thing =
+    e.resource === 'memory'
+      ? 'Memory'
+      : e.resource === 'disk'
+        ? 'Disk space'
+        : e.resource === 'lab'
+          ? 'The lab'
+          : 'Processes';
   switch (e.kind) {
     case 'level':
       return `${thing} ${LEVEL_WORD[e.level ?? ''] ?? 'changed'}`;
@@ -61,6 +68,10 @@ export function eventLine(e: GuardEvent): string {
       return `Stopped ${e.label ?? 'a stray process'}`;
     case 'started_anyway':
       return 'You allowed starting anyway';
+    case 'foreign_answer':
+      return `The lab was answered by something else (${e.label ?? 'a request'}) and was stopped`;
+    case 'unmatched_call':
+      return 'Refused a model call that matched no lab run';
   }
 }
 

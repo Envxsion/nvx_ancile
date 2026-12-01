@@ -147,7 +147,7 @@ strong {
 .field > legend,
 .field > span:first-child {
   font-size: var(--t-small);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg-3);
   padding: 0;
   margin-bottom: 8px;

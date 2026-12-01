@@ -107,6 +107,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: max(24px, var(--hit, 24px));
   color: var(--fg-3);
   font-size: var(--t-small);
   font-weight: 600;
@@ -471,23 +472,31 @@
   color: var(--fail);
 }
 
+/* A numbered source mark. Drawn 20 px wide and 17 tall, with a 24 px place to press (.hit-area, --hit): two marks
+   side by side are 24 px apart (20 and 2 + 2 of margin), so each keeps all of its hit area. */
 .cite {
   display: inline-grid;
   place-items: center;
-  min-width: 17px;
+  min-width: 20px;
   height: 17px;
-  margin: 0 1px;
+  margin: 0 2px;
   padding: 0 4px;
   border-radius: var(--r-xs);
   vertical-align: 2px;
   font-size: var(--t-micro);
-  color: var(--signal-ink);
-  background: rgb(var(--signal-rgb) / 0.1);
-  box-shadow: inset 0 0 0 1px rgb(var(--signal-rgb) / 0.25);
-  transition: background-color var(--d-micro) var(--ease);
+  /* Ink on the well: a source mark is a reference, not an action. Violet is for focus, the primary action and live
+     state, so it comes only when the mark is reached (hover, focus). */
+  color: var(--ink-2);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--hair-2);
+  transition:
+    background-color var(--d-micro) var(--ease),
+    color var(--d-micro) var(--ease);
 }
-.cite:hover {
-  background: rgb(var(--signal-rgb) / 0.22);
+.cite:is(:hover, :focus-visible) {
+  color: var(--signal-ink);
+  background: rgb(var(--signal-rgb) / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(var(--signal-rgb) / 0.35);
 }
 
 /* --- Composer -----------------------------------------------------------
@@ -1257,4 +1266,14 @@
 /* The rows of the steps running now, with the overhang the step cards have. */
 .thread__measure[data-wide] .working-now {
   max-width: calc(100% + 12px);
+}
+/* The column is wide for what is wide by nature (tables, code, cards, tool steps, surfaces). Prose is not: its
+   paragraphs, lists, headings and quotes keep the reading measure inside it (Settings, Reading, Reading width: 60 to
+   80 characters, Full for the whole column), so a wide window gives room beside the thread and never longer lines
+   (state/measure.ts, DESIGN 13.13). Without this the line ran to about 150 characters at 1920 px. */
+.thread__measure[data-wide]
+  .msg[data-role='assistant']
+  :is(.msg__body, .msg__body > .md)
+  > :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote) {
+  max-width: var(--measure);
 }

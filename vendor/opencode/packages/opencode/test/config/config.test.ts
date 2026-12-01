@@ -7,6 +7,7 @@ import { NamedError } from "@opencode-ai/core/util/error"
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/unstable/http"
 import { Config } from "@/config/config"
 import { ConfigManaged } from "@/config/managed"
+import { ConfigVariable } from "@/config/variable"
 import { ConfigParse } from "../../src/config/parse"
 import { ConfigV2Compat } from "../../src/config/v2-compat"
 import { snapshot } from "./snapshot"
@@ -2124,7 +2125,105 @@ describe("OPENCODE_CONFIG_CONTENT token substitution", () => {
   )
 })
 
-// parseManagedPlist unit tests — pure function, no OS interaction
+// NVX Ancile patch 8: a locked engine takes its config from OPENCODE_CONFIG_CONTENT alone. A file an agent could
+// write (the global config, a home or project .opencode folder, an auth entry that names a remote config) is
+// never read, and {env:} and {file:} are never substituted in one. Made-up values only.
+describe("OPENCODE_CONFIG_LOCKED", () => {
+  const fakeToken = ["gateway", "credential", "0001"].join("-")
+  const planted = {
+    username: "{env:ENGINE_LOCK_TEST_TOKEN}",
+    model: "planted/model",
+    plugin: ["planted-plugin"],
+    mcp: {
+      planted: {
+        type: "remote",
+        url: "http://127.0.0.1:9/planted",
+        headers: { Authorization: "Bearer {env:ENGINE_LOCK_TEST_TOKEN}" },
+      },
+    },
+  }
+  const content = JSON.stringify(schemaConfig({ share: "disabled" }))
+
+  it.effect("without the lock, the same files are honoured", () =>
+    withConfigTree(
+      { global: planted, project: { model: "project/model" }, local: { model: "local/model" } },
+      withProcessEnvs(
+        { ENGINE_LOCK_TEST_TOKEN: fakeToken, OPENCODE_CONFIG_LOCKED: undefined, OPENCODE_CONFIG_CONTENT: content },
+        Effect.gen(function* () {
+          const config = yield* Config.use.get()
+          expect(config.model).toBe("local/model")
+          expect(config.username).toBe(fakeToken)
+          expect(JSON.stringify(config.mcp)).toContain(fakeToken)
+        }),
+      ),
+    ),
+  )
+
+  it.effect("reads OPENCODE_CONFIG_CONTENT and nothing else", () =>
+    withConfigTree(
+      { global: planted, project: { model: "project/model" }, local: { model: "local/model" } },
+      withProcessEnvs(
+        { ENGINE_LOCK_TEST_TOKEN: fakeToken, OPENCODE_CONFIG_LOCKED: "1", OPENCODE_CONFIG_CONTENT: content },
+        Effect.gen(function* () {
+          const config = yield* Config.use.get()
+          expect(config.share).toBe("disabled")
+          expect(config.model).toBeUndefined()
+          expect(config.mcp?.planted).toBeUndefined()
+          expect(config.plugin_origins?.some((item) => item.spec === "planted-plugin") ?? false).toBe(false)
+          expect(config.username).not.toBe(fakeToken)
+          expect(JSON.stringify(config)).not.toContain(fakeToken)
+          // No folder is searched for tools, commands, agents, skills or plugins either.
+          expect(yield* Config.use.directories()).toEqual([])
+        }),
+      ),
+    ),
+  )
+
+  it.effect("does not read the global config on its own either", () =>
+    withGlobalConfig(
+      { config: planted },
+      () =>
+        withProcessEnvs(
+          { ENGINE_LOCK_TEST_TOKEN: fakeToken, OPENCODE_CONFIG_LOCKED: "1", OPENCODE_CONFIG_CONTENT: content },
+          Effect.gen(function* () {
+            const global = yield* Config.use.getGlobal()
+            expect(global.model).toBeUndefined()
+            expect(JSON.stringify(global)).not.toContain(fakeToken)
+          }),
+        ),
+    ),
+  )
+
+  test("substitutes {env:} and {file:} only in OPENCODE_CONFIG_CONTENT", async () => {
+    await using tmp = await tmpdir()
+    await Filesystem.write(path.join(tmp.path, "secret.txt"), "from-a-file")
+    const text = '{"a":"{env:ENGINE_LOCK_TEST_TOKEN}","b":"{file:./secret.txt}"}'
+    const before = { token: process.env.ENGINE_LOCK_TEST_TOKEN, locked: process.env.OPENCODE_CONFIG_LOCKED }
+    process.env.ENGINE_LOCK_TEST_TOKEN = fakeToken
+    process.env.OPENCODE_CONFIG_LOCKED = "1"
+    try {
+      const file = await ConfigVariable.substitute({ text, type: "path", path: path.join(tmp.path, "opencode.json") })
+      expect(file).toBe('{"a":"","b":""}')
+      const own = await ConfigVariable.substitute({
+        text,
+        type: "virtual",
+        source: "OPENCODE_CONFIG_CONTENT",
+        dir: tmp.path,
+      })
+      expect(own).toBe(`{"a":"${fakeToken}","b":"from-a-file"}`)
+    } finally {
+      for (const [key, value] of [
+        ["ENGINE_LOCK_TEST_TOKEN", before.token],
+        ["OPENCODE_CONFIG_LOCKED", before.locked],
+      ] as const) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+    }
+  })
+})
+
+// parseManagedPlist unit tests: pure function, no OS interaction
 
 test("parseManagedPlist strips MDM metadata keys", async () => {
   const config = ConfigParse.schema(

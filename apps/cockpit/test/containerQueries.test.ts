@@ -26,7 +26,9 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /** The viewport width media rules in apps/cockpit/src/styles and packages/aperture/src. */
-const BUDGET = 33;
+// 34 since 1 Dec: shell.css's phone rule for the title bar (TB2). The bar always spans the window, so the window's
+// width is its own; a container on the bar would also change how its pop-ups stack.
+const BUDGET = 34;
 
 const COCKPIT = resolve(__dirname, '..');
 const FOLDERS = [join(COCKPIT, 'src', 'styles'), join(COCKPIT, '..', '..', 'packages', 'aperture', 'src')];

@@ -411,6 +411,9 @@ describe('a pattern of corrections (MM1)', () => {
       store: new MemorySignalStore(),
       flushMs: 0,
       dailyCap: 100,
+      // A fixed clock: with the real one, a tick between two corrections decays the count a hair below
+      // five and the lesson comes one correction late (a slow machine shows it).
+      now: () => Date.UTC(2026, 10, 8, 3),
       onPattern: (p) => seen.push({ scope: p.scope, corrected: p.corrected }),
     });
     for (let i = 0; i < 11; i++)

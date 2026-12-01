@@ -259,6 +259,8 @@ const layer = Layer.effect(
 
     const loadGlobal = Effect.fnUntraced(function* (env?: Record<string, string>) {
       let result: Info = {}
+      // NVX Ancile patch 8: a locked engine has no global config.
+      if (Flag.OPENCODE_CONFIG_LOCKED) return result
       // Seed the default global config with the schema for editor completion, but avoid writing when the user
       // explicitly routes config through env-provided paths or content.
       if (!Flag.OPENCODE_CONFIG && !Flag.OPENCODE_CONFIG_DIR && !Flag.OPENCODE_CONFIG_CONTENT) {
@@ -327,7 +329,11 @@ const layer = Layer.effect(
 
     const loadInstanceState = Effect.fn("Config.loadInstanceState")(
       function* (ctx: InstanceContext) {
-        const auth = yield* authSvc.all().pipe(Effect.orDie)
+        // NVX Ancile patch 8: a locked engine reads OPENCODE_CONFIG_CONTENT and nothing else. No auth entry names a
+        // remote config, and no global, home, project, custom-path, account or managed config is read, so nothing an
+        // agent could write, and nothing it could point the engine at, ever becomes config.
+        const locked = Flag.OPENCODE_CONFIG_LOCKED
+        const auth = locked ? {} : yield* authSvc.all().pipe(Effect.orDie)
 
         let result: Info = {}
         const authEnv: Record<string, string> = {}
@@ -412,12 +418,12 @@ const layer = Layer.effect(
         const global = Object.keys(authEnv).length ? yield* loadGlobal(authEnv) : yield* getGlobal()
         yield* merge(Global.Path.config, global, "global")
 
-        if (Flag.OPENCODE_CONFIG) {
+        if (!locked && Flag.OPENCODE_CONFIG) {
           yield* merge(Flag.OPENCODE_CONFIG, yield* loadFile(Flag.OPENCODE_CONFIG, authEnv))
           yield* Effect.logDebug("loaded custom config", { path: Flag.OPENCODE_CONFIG })
         }
 
-        if (!Flag.OPENCODE_DISABLE_PROJECT_CONFIG) {
+        if (!locked && !Flag.OPENCODE_DISABLE_PROJECT_CONFIG) {
           for (const file of yield* ConfigPaths.files("opencode", ctx.directory, ctx.worktree).pipe(Effect.orDie)) {
             yield* merge(file, yield* loadFile(file, authEnv), "local")
           }
@@ -489,9 +495,11 @@ const layer = Layer.effect(
           yield* Effect.logDebug("loaded custom config from OPENCODE_CONFIG_CONTENT")
         }
 
-        const activeAccount = Option.getOrUndefined(
-          yield* accountSvc.active().pipe(Effect.catch(() => Effect.succeed(Option.none()))),
-        )
+        const activeAccount = locked
+          ? undefined
+          : Option.getOrUndefined(
+              yield* accountSvc.active().pipe(Effect.catch(() => Effect.succeed(Option.none()))),
+            )
         if (activeAccount?.active_org_id) {
           const accountID = activeAccount.id
           const orgID = activeAccount.active_org_id
@@ -528,7 +536,7 @@ const layer = Layer.effect(
         }
 
         const managedDir = ConfigManaged.managedConfigDir()
-        if (existsSync(managedDir)) {
+        if (!locked && existsSync(managedDir)) {
           for (const file of ["opencode.json", "opencode.jsonc"]) {
             const source = path.join(managedDir, file)
             yield* merge(source, yield* loadFile(source), "global")
@@ -536,7 +544,7 @@ const layer = Layer.effect(
         }
 
         // macOS managed preferences (.mobileconfig deployed via MDM) override everything
-        const managed = yield* Effect.promise(() => ConfigManaged.readManagedPreferences())
+        const managed = locked ? undefined : yield* Effect.promise(() => ConfigManaged.readManagedPreferences())
         if (managed) {
           result = mergeConfigConcatArrays(
             result,

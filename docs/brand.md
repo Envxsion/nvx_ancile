@@ -55,6 +55,8 @@ Every text token holds 4.5:1 on every ground (`--void` to `--panel`), on glass, 
 | `--fail` | `#d87d63` | lift-3 | 5.35 | `#a62f20` | void-deep | 5.40 |
 | `--gilt` | `#d9b871` | lift-3 | 8.40 | `#785514` | void-deep | 5.29 |
 
+The table above is from an earlier palette. Text takes four steps now: `--fg` (`--ink`), `--fg-2` (`--ink-2`), `--fg-3` (`--ink-mid`, drawn from `--ink-2` and `--ink-3` in `tokens/semantic.css`) and `--mute` (`--ink-3`). On the tile they read 15.2, 10.2, 7.0 and 5.1 to 1 by Day (Lime) and 16.3, 11.0, 8.0 and 6.0 to 1 by Night (Basalt), and `contrast.test.ts` fails a look whose steps close up to less than 1.5:1 apart. High contrast lifts the last two to `--fg-2`.
+
 Placeholders are text and are held to the same 4.5:1. `--mute-3` (2.2 to 3.4:1) is for rules, dots, gutters and the offline mark, never for text; quiet text uses `--mute-2`. `--signal` is a fill, never text.
 
 ## Materials: glass, grain and gilt

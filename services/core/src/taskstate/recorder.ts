@@ -219,7 +219,9 @@ export class TaskRecorder {
             {
               kind: 'decision.made',
               payload: {
-                what: `${outcome === 'allowed' ? 'Allowed' : 'Declined'}: ${r.what.replace(/\s+/g, ' ').trim().slice(0, 250)}`,
+                // The person's own answer words (Approve once, Decline). Records from before 1 Dec say
+                // "Allowed:", and permissions/auto/sources.ts still reads them.
+                what: `${outcome === 'allowed' ? 'Approved' : 'Declined'}: ${r.what.replace(/\s+/g, ' ').trim().slice(0, 250)}`,
                 why: 'You answered the approval.',
               },
               // The act is the person's, the wording is a model's: not believed as their words (QF15f).

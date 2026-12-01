@@ -381,7 +381,7 @@ export function FilePicker({
           rules={rules}
           disabled={off}
           aria-describedby={limitsId}
-          className={buttonClass({ variant: 'primary' })}
+          className={buttonClass()}
           onFiles={(files) => take({ files, links: [], folders: 0, unreadable: [], capped: false })}
         >
           {browseLabel ?? (rules.multiple ? 'Browse files' : 'Browse')}

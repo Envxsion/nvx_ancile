@@ -218,8 +218,19 @@ export type GuardStopStraysResult = z.infer<typeof GuardStopStraysResult>;
 export const GuardEvent = z.object({
   id: z.string(),
   at: z.string(),
-  resource: z.enum(['memory', 'disk', 'strays']),
-  kind: z.enum(['level', 'wait', 'resume', 'closed_early', 'stray_stopped', 'started_anyway']),
+  resource: z.enum(['memory', 'disk', 'strays', 'lab']),
+  kind: z.enum([
+    'level',
+    'wait',
+    'resume',
+    'closed_early',
+    'stray_stopped',
+    'started_anyway',
+    // The lab's engine took an answer to a request that Core never sent, or answered differently (label: the reply).
+    'foreign_answer',
+    // A model call carried the lab's key but named no lab session Core is following, and was refused.
+    'unmatched_call',
+  ]),
   /** The level reached, for kind "level". */
   level: z.string().nullable(),
   label: z.string().nullable(),

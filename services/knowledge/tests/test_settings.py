@@ -6,7 +6,10 @@ from ancile_knowledge.settings import Settings
 
 
 def test_binds_to_this_computer_unless_told_otherwise(monkeypatch):
-    """A9 (FB review S4): `python -m ancile_knowledge.main` bound 0.0.0.0; it binds KNOWLEDGE_HOST, 127.0.0.1 by default."""
+    """A9 (FB review S4): `python -m ancile_knowledge.main` bound 0.0.0.0.
+
+    It binds KNOWLEDGE_HOST, 127.0.0.1 by default.
+    """
     import sys
     import types
 

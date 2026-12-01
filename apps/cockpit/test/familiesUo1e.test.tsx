@@ -98,6 +98,18 @@ describe('TileTabs', () => {
     expect(screen.getByRole('tab', { name: 'Three' })).toHaveFocus();
   });
 
+  it('holds only tabs for assistive technology: a close button is for the pointer, Delete is the key', () => {
+    render(<Strip />);
+    const list = screen.getByRole('tablist');
+    const others = [...list.querySelectorAll('button')].filter((b) => b.getAttribute('role') !== 'tab');
+    expect(others).toHaveLength(3);
+    for (const b of others) {
+      expect(b).toHaveAttribute('aria-hidden', 'true');
+      expect(b).toHaveAttribute('tabindex', '-1');
+    }
+    expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute('aria-keyshortcuts', 'Delete');
+  });
+
   it('shows its menu of every tab only when they do not fit', () => {
     const { rerender } = render(<Strip />);
     expect(screen.queryByRole('button', { name: 'All tabs' })).toBeNull();

@@ -17,6 +17,13 @@
 
 export const LOOK_KEY = 'nvx.ancile.look';
 
+/**
+ * The reading width is a number of characters, and CSS measures in `ch`, the width of a zero. Prose in the interface
+ * face holds about 1.25 characters for each `ch` (a zero is a wide glyph: 0.57 em, against 0.45 em for the average
+ * letter and space), so 72 `ch` made lines of about 90 characters. N characters are drawn as N times this many `ch`.
+ */
+export const CH_PER_CHAR = 0.8;
+
 export interface Look {
   contrast: 'standard' | 'high';
   accent: string;
@@ -42,7 +49,7 @@ export interface Look {
   targets: 'standard' | 'large';
   readSize: number;
   lineHeight: number;
-  /** In ch, or 0 for the full column. */
+  /** In characters per line (drawn as CH_PER_CHAR of a `ch` each), or 0 for the full column. */
   readWidth: number;
   codeSize: number;
   fx: 'full' | 'lite';
@@ -90,7 +97,7 @@ export function resolveLook(l: Look): ResolvedLook {
       '--ui-zoom': String(l.zoom),
       '--read-size': `${l.readSize}px`,
       '--lh-read': String(l.lineHeight),
-      '--measure': l.readWidth > 0 ? `${l.readWidth}ch` : '100%',
+      '--measure': l.readWidth > 0 ? `${+(l.readWidth * CH_PER_CHAR).toFixed(1)}ch` : '100%',
       '--code-size': `${l.codeSize}px`,
     },
   };

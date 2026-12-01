@@ -25,6 +25,13 @@
  *  Note     |  Ported from the approved light prototype with its numbers
  *           |  unchanged. Pure: it takes two
  *           |  themes' tokens and gives colours back.
+ *           |  The ground tokens are in FILLS because text can sit on
+ *           |  the ground (a tile that has not painted its face yet).
+ *           |  The guard holds ink to those tokens, so layers.ts draws
+ *           |  the ground of the world in force from the same tokens
+ *           |  whatever the hour (its `held` ground), and only a hue
+ *           |  of the hour's own sky: the Night theme at golden hour
+ *           |  once put light ink on tan (1.2 to 2.6:1).
  * ------------------------------------------------------------------
  */
 

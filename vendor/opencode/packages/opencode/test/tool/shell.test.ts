@@ -155,9 +155,10 @@ const withShell = <A, E, R>(item: { label: string; shell: string }, self: Effect
 const each = (
   name: string,
   fn: (item: { label: string; shell: string }) => Effect.Effect<void, unknown, ShellTestServices>,
+  timeout?: number,
 ) => {
   for (const item of shells) {
-    it.live(`${name} [${item.label}]`, () => withShell(item, fn(item)))
+    it.live(`${name} [${item.label}]`, () => withShell(item, fn(item)), timeout)
   }
 }
 
@@ -216,6 +217,64 @@ describe("tool.shell", () => {
         }),
       )
     }),
+  )
+})
+
+// NVX Ancile patch 6: a command the shell tool runs must not see the engine's own secrets. Made-up values, built
+// from two pieces so no whole secret-shaped string sits in the file.
+const ENGINE_SECRETS: Record<string, string> = {
+  OPENCODE_SERVER_PASSWORD: ["engine", "password", "0001"].join("-"),
+  OPENCODE_SERVER_USERNAME: "opencode",
+  ANCILE_GATEWAY_TOKEN: ["gateway", "credential", "0001"].join("-"),
+}
+
+const ENV_PROBE = [
+  `const secrets = ${JSON.stringify(Object.values(ENGINE_SECRETS))};`,
+  "const seen = Object.entries(process.env)",
+  ".filter(([k, v]) => /^(OPENCODE_SERVER_|ANCILE_)/i.test(k) || secrets.includes(v))",
+  ".map(([k]) => k);",
+  "const path = Object.keys(process.env).some((k) => k.toLowerCase() === 'path');",
+  "process.stdout.write(JSON.stringify({ seen, path }));",
+].join("\n")
+
+const withEngineSecrets = <A, E, R>(self: Effect.Effect<A, E, R>) =>
+  Effect.acquireUseRelease(
+    Effect.sync(() => {
+      const before = Object.fromEntries(Object.keys(ENGINE_SECRETS).map((k) => [k, process.env[k]]))
+      Object.assign(process.env, ENGINE_SECRETS)
+      return before
+    }),
+    () => self,
+    (before) =>
+      Effect.sync(() => {
+        for (const [k, v] of Object.entries(before)) {
+          if (v === undefined) delete process.env[k]
+          else process.env[k] = v
+        }
+      }),
+  )
+
+describe("tool.shell environment", () => {
+  each("does not hand the engine's secrets to a command, and keeps PATH", () =>
+    Effect.gen(function* () {
+      const tmp = yield* tmpdirScoped()
+      const script = path.join(tmp, "probe.js")
+      yield* Effect.promise(() => Bun.write(script, ENV_PROBE))
+      yield* runIn(
+        tmp,
+        withEngineSecrets(
+          Effect.gen(function* () {
+            const text = `${bin} ${quote(script.replaceAll("\\", "/"))}`
+            const result = yield* run({ command: PS.has(sh()) ? `& ${text}` : text })
+            expect(result.metadata.exit).toBe(0)
+            const json = /\{.*\}/s.exec(result.metadata.output)?.[0] ?? ""
+            expect(JSON.parse(json)).toEqual({ seen: [], path: true })
+          }),
+        ),
+      )
+    }),
+    // A cold start runs a new script through a login shell and a second runtime.
+    30_000,
   )
 })
 

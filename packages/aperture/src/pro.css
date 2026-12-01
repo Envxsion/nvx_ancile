@@ -308,10 +308,17 @@
 .pro-gilt-outline {
   box-shadow: inset 0 0 0 1px var(--pro-hair);
 }
-.pro-gilt-fill {
+/* The folding header of a Section (section.css) draws its own clear background and a tint on hover, at the same
+   weight as this class and later in the cascade: say it twice so the fill is never lost to it. A lost fill left the
+   dark ink of --on-pro-fill on the dark ground (contrast 1.05:1 by Night). */
+.pro-gilt-fill,
+.ap-section__toggle.pro-gilt-fill {
   background: var(--pro-fill-flat);
   color: var(--on-pro-fill);
   box-shadow: inset 0 0 0 1px var(--pro-hair);
+}
+.ap-section__toggle.pro-gilt-fill:hover {
+  background: color-mix(in oklab, var(--pro-fill-flat) 90%, var(--on-pro-fill));
 }
 .pro-gilt-fill :is(.icon, svg, span, b) {
   color: var(--on-pro-fill);

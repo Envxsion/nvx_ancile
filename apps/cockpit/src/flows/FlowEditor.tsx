@@ -27,6 +27,7 @@ import {
   type Connection,
   type Edge,
   type EdgeChange,
+  getViewportForBounds,
   MiniMap,
   type Node,
   type NodeChange,
@@ -44,9 +45,11 @@ import { keysFor, normalise } from '../keys/registry';
 import { ApiCallError, api } from '../lib/api';
 import { flowNodeTarget } from '../menus/bindings/flow';
 import { MenuHost } from '../menus/loader';
+import { atLeast, below, sizeClassOf, useSizeClassOf } from '../runtime/sizeClass';
 import { notify } from '../state/notify';
 import { Icon } from '../ui/Icon';
 import { LoadFailed } from '../ui/LoadFailed';
+import { DropMenu, type MenuEntry } from '../ui/Menu';
 import { EmptyState, Kbd, Skeleton, Tip } from '../ui/primitives';
 import { AddNode, type Pick } from './AddNode';
 import {
@@ -105,6 +108,8 @@ import {
 
 /** A phone opens the canvas at actual size: ports are 24px targets there (flows.css). */
 const PHONE_ZOOM = 1;
+/** A flow opens no smaller than this: at 0.8 the 13 px text of a node is about 10 px. */
+const READABLE_ZOOM = 0.8;
 
 const metaOf = (f: Flow): FlowMeta => ({
   id: f.id,
@@ -227,25 +232,40 @@ function Editor({
   const flow = useFlow(flowId);
   const stats = useNodeStats(flowId).data;
   const rf = useReactFlow();
+  const navigate = useNavigate();
+  const wrap = useRef<HTMLDivElement | null>(null);
+  // The editor's own width decides what the toolbar and the first view do, not the window's: a side pane or a
+  // narrow window both leave it narrow (runtime/sizeClass.ts: medium from 560 px, wide from 900 px).
+  const [paneEl, setPaneEl] = useState<HTMLElement | null>(null);
+  const paneSize = useSizeClassOf(paneEl).size;
+  const setWrap = useCallback((el: HTMLDivElement | null) => {
+    wrap.current = el;
+    setPaneEl(el);
+  }, []);
+  /** `full`: every tool in the row. `more`: the rest go behind "More". `wrap`: a phone, every tool, in two rows. */
+  const tools = atLeast(paneSize, 'wide') ? 'full' : below(paneSize, 'medium') ? 'wrap' : 'more';
   /**
-   * The first view. On a wide screen the whole flow fits. On a phone a fit
-   * draws everything too small to read or tap, so it opens at a readable
-   * zoom with the input near the left edge; the minimap and pinch show the rest.
+   * The first view. When the whole flow is readable fitted (0.8 or more), it is fitted. Otherwise a fit would draw
+   * everything too small to read or tap, so it opens at a readable zoom (actual size on a phone) with the input
+   * near the left edge and centred up and down; the minimap, pan and pinch show the rest.
    */
   const openView = () => {
-    if (!window.matchMedia('(max-width: 820px)').matches)
+    const nodes = rf.getNodes();
+    const canvas = wrap.current?.querySelector<HTMLElement>('.fcanvas');
+    const w = canvas?.clientWidth || window.innerWidth;
+    const h = canvas?.clientHeight || window.innerHeight;
+    const phone = below(sizeClassOf(w), 'medium');
+    const floor = phone ? PHONE_ZOOM : READABLE_ZOOM;
+    if (nodes.length && getViewportForBounds(rf.getNodesBounds(nodes), w, h, 0.05, 1, 0.2).zoom >= floor)
       return void rf.fitView({ padding: 0.2, maxZoom: 1, duration: 0 });
-    const input = rf.getNodes().find((n) => (n.data as Partial<CardData>).node?.kind === 'input');
-    if (!input) return void rf.fitView({ padding: 0.1, minZoom: PHONE_ZOOM, maxZoom: 1, duration: 0 });
-    const h = input.measured?.height ?? 60;
-    const across = window.innerWidth / PHONE_ZOOM;
-    void rf.setCenter(input.position.x + across / 2 - 24, input.position.y + h / 2, {
-      zoom: PHONE_ZOOM,
+    const input = nodes.find((n) => (n.data as Partial<CardData>).node?.kind === 'input');
+    if (!input) return void rf.fitView({ padding: 0.1, minZoom: floor, maxZoom: 1, duration: 0 });
+    const inputH = input.measured?.height ?? 60;
+    void rf.setCenter(input.position.x + (w / 2 - 24) / floor, input.position.y + inputH / 2, {
+      zoom: floor,
       duration: 0,
     });
   };
-  const navigate = useNavigate();
-  const wrap = useRef<HTMLDivElement>(null);
   const models = useFlowModels();
   const setupCtx = useSetupContext(models.byId);
   const blocks = useFlows('workspace');
@@ -923,12 +943,41 @@ function Editor({
     s.panel === 'node' && !selectedNode ? null : s.panel === 'edge' && !selectedEdge ? null : s.panel;
   const name = metaDraft.name ?? meta?.name ?? '';
   const draftOnly = meta && meta.published !== null && meta.published !== meta.version;
+  // Under 900 px of editor the tools that are not the way back, the name, undo, Add, the check, Try or Save wait behind
+  // "More" (a phone keeps them all, in two rows). A panel's entry says "Open" while it is.
+  const folded = tools === 'more';
+  const keyOf = (id: string): { keys?: string } => {
+    const k = keysFor(id);
+    return k ? { keys: k } : {};
+  };
+  const toggle = (open: boolean): { detail?: string } => (open ? { detail: 'Open' } : {});
+  const moreItems: MenuEntry[] = [
+    { label: 'Tidy the layout', icon: 'grid', ...keyOf('flow.layout'), onSelect: () => void layout() },
+    { label: 'Zoom to fit', icon: 'expand', ...keyOf('flow.fit'), onSelect: fitAll },
+    { label: 'See it as a diagram', icon: 'tree', onSelect: () => setDiagram(true) },
+    { kind: 'separator' },
+    {
+      label: 'Close routing calls',
+      icon: 'inbox',
+      ...toggle(panel === 'calls'),
+      onSelect: () => s.setPanel(panel === 'calls' ? null : 'calls'),
+    },
+    {
+      label: 'Versions and publishing',
+      icon: 'clock',
+      ...keyOf('flow.versions'),
+      ...toggle(panel === 'versions'),
+      onSelect: () => s.setPanel(panel === 'versions' ? null : 'versions'),
+    },
+    { label: 'Shortcuts', icon: 'keyboard', ...toggle(sheet), onSelect: () => setSheet((v) => !v) },
+  ];
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the canvas takes keyboard shortcuts; its controls are the interactive parts
     <div
       className="feditor"
-      ref={wrap}
+      ref={setWrap}
+      data-tools={tools}
       tabIndex={-1}
       onKeyDown={onKeyDown}
       data-live={s.live?.state}
@@ -1008,33 +1057,37 @@ function Editor({
             <Icon name="plus" size={13} /> Add
           </Button>
         </Tip>
-        <Tip label="Tidy the layout" binding="flow.layout">
-          <IconButton
-            type="button"
-            size="sm"
-            label="Tidy the layout"
-            tip={false}
-            onClick={() => void layout()}
-          >
-            <Icon name="grid" size={14} />
-          </IconButton>
-        </Tip>
-        <Tip label="Zoom to fit" binding="flow.fit">
-          <IconButton type="button" size="sm" label="Zoom to fit" tip={false} onClick={fitAll}>
-            <Icon name="expand" size={14} />
-          </IconButton>
-        </Tip>
-        <Tip label="See it as a diagram">
-          <IconButton
-            type="button"
-            size="sm"
-            label="See it as a diagram"
-            tip={false}
-            onClick={() => setDiagram(true)}
-          >
-            <Icon name="tree" size={14} />
-          </IconButton>
-        </Tip>
+        {folded ? null : (
+          <>
+            <Tip label="Tidy the layout" binding="flow.layout">
+              <IconButton
+                type="button"
+                size="sm"
+                label="Tidy the layout"
+                tip={false}
+                onClick={() => void layout()}
+              >
+                <Icon name="grid" size={14} />
+              </IconButton>
+            </Tip>
+            <Tip label="Zoom to fit" binding="flow.fit">
+              <IconButton type="button" size="sm" label="Zoom to fit" tip={false} onClick={fitAll}>
+                <Icon name="expand" size={14} />
+              </IconButton>
+            </Tip>
+            <Tip label="See it as a diagram">
+              <IconButton
+                type="button"
+                size="sm"
+                label="See it as a diagram"
+                tip={false}
+                onClick={() => setDiagram(true)}
+              >
+                <Icon name="tree" size={14} />
+              </IconButton>
+            </Tip>
+          </>
+        )}
         <span className="ftool__spacer" />
         <Tip label="What to fix" binding="flow.issues">
           <button
@@ -1048,42 +1101,56 @@ function Editor({
             {errs || warns ? `${errs + warns}` : 'Ready'}
           </button>
         </Tip>
-        <Tip label="Close routing calls">
-          <IconButton
-            type="button"
-            size="sm"
-            label="Close routing calls"
-            tip={false}
-            aria-pressed={panel === 'calls'}
-            onClick={() => s.setPanel(panel === 'calls' ? null : 'calls')}
-          >
-            <Icon name="inbox" size={14} />
-          </IconButton>
-        </Tip>
-        <Tip label="Versions and publishing" binding="flow.versions">
-          <IconButton
-            type="button"
-            size="sm"
-            label="Versions"
-            tip={false}
-            aria-pressed={panel === 'versions'}
-            onClick={() => s.setPanel(panel === 'versions' ? null : 'versions')}
-          >
-            <Icon name="clock" size={14} />
-          </IconButton>
-        </Tip>
-        <Tip label="Shortcuts">
-          <IconButton
-            type="button"
-            size="sm"
-            label="Shortcuts"
-            tip={false}
-            aria-pressed={sheet}
-            onClick={() => setSheet((v) => !v)}
-          >
-            <Icon name="keyboard" size={14} />
-          </IconButton>
-        </Tip>
+        {folded ? null : (
+          <>
+            <Tip label="Close routing calls">
+              <IconButton
+                type="button"
+                size="sm"
+                label="Close routing calls"
+                tip={false}
+                aria-pressed={panel === 'calls'}
+                onClick={() => s.setPanel(panel === 'calls' ? null : 'calls')}
+              >
+                <Icon name="inbox" size={14} />
+              </IconButton>
+            </Tip>
+            <Tip label="Versions and publishing" binding="flow.versions">
+              <IconButton
+                type="button"
+                size="sm"
+                label="Versions"
+                tip={false}
+                aria-pressed={panel === 'versions'}
+                onClick={() => s.setPanel(panel === 'versions' ? null : 'versions')}
+              >
+                <Icon name="clock" size={14} />
+              </IconButton>
+            </Tip>
+            <Tip label="Shortcuts">
+              <IconButton
+                type="button"
+                size="sm"
+                label="Shortcuts"
+                tip={false}
+                aria-pressed={sheet}
+                onClick={() => setSheet((v) => !v)}
+              >
+                <Icon name="keyboard" size={14} />
+              </IconButton>
+            </Tip>
+          </>
+        )}
+        {folded ? (
+          <DropMenu
+            trigger={
+              <IconButton type="button" size="sm" label="More">
+                <Icon name="more" size={14} />
+              </IconButton>
+            }
+            items={moreItems}
+          />
+        ) : null}
         <Tip label="Try a message" binding="flow.try">
           <Button
             type="button"

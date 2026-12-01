@@ -43,6 +43,18 @@ describe.skipIf(!url)('the guard ledger on Postgres', () => {
     expect(rows[0]?.at).toMatch(/^\d{4}-\d\d-\d\dT/);
   });
 
+  it('takes the lab’s two lines (migration 0112)', async () => {
+    const l = new PgGuardLedger(sql);
+    l.add({ resource: 'lab', kind: 'foreign_answer', level: null, label: 'once: bash', count: 1 });
+    l.add({ resource: 'lab', kind: 'unmatched_call', level: null, label: null, count: 1 });
+    await settle();
+    const rows = await l.recent(2);
+    expect(rows.map((r) => [r.resource, r.kind]).sort()).toEqual([
+      ['lab', 'foreign_answer'],
+      ['lab', 'unmatched_call'],
+    ]);
+  });
+
   it('cuts a long label instead of refusing the line', async () => {
     const l = new PgGuardLedger(sql);
     l.add({ resource: 'strays', kind: 'stray_stopped', level: null, label: 'x'.repeat(500), count: 1 });

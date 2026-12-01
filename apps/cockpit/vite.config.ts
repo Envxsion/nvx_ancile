@@ -72,37 +72,43 @@ const version = (
   JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 ).version;
 
-export default defineConfig(({ command }) => ({
-  plugins: [react(), contentSecurityPolicy()],
-  resolve: { dedupe: ['react', 'react-dom'] },
-  define: {
-    __ANCILE_PRO_UI__: JSON.stringify(proUi),
-    __ANCILE_VERSION__: JSON.stringify(version),
-    // Perf mode (src/lib/perfBoot.ts): on only in a dev server that `pnpm perf` started with VITE_ANCILE_PERF=1.
-    // A build is always false, whatever NODE_ENV says, so the timer counter is dropped from it.
-    __ANCILE_PERF__: JSON.stringify(command === 'serve' && process.env.VITE_ANCILE_PERF === '1'),
-  },
-  server: {
-    // 7701, or 7801 for the test profile (pnpm start:e2e) so both can run.
-    port: Number(process.env.COCKPIT_PORT ?? 7701),
-    strictPort: true,
-    proxy: {
-      '/api': { target: core, changeOrigin: true },
-      '/internal': { target: core, changeOrigin: true },
-      // The Python testbed (dev only) stands in for Core, which fetches Pyodide itself; the
-      // page's own policy allows only this origin, so the CDN comes through here.
-      '/testbed-cdn': {
-        target: 'https://cdn.jsdelivr.net',
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/testbed-cdn/, ''),
+export default defineConfig(({ command }) => {
+  // A build is the release build, whatever the shell says. Vite keeps a NODE_ENV that is already set
+  // (CI sets NODE_ENV=test for its test suites), and then it bundles React's development build, which
+  // is 600 KB larger and fails the bundle budget.
+  if (command === 'build') process.env.NODE_ENV = 'production';
+  return {
+    plugins: [react(), contentSecurityPolicy()],
+    resolve: { dedupe: ['react', 'react-dom'] },
+    define: {
+      __ANCILE_PRO_UI__: JSON.stringify(proUi),
+      __ANCILE_VERSION__: JSON.stringify(version),
+      // Perf mode (src/lib/perfBoot.ts): on only in a dev server that `pnpm perf` started with VITE_ANCILE_PERF=1.
+      // A build is always false, whatever NODE_ENV says, so the timer counter is dropped from it.
+      __ANCILE_PERF__: JSON.stringify(command === 'serve' && process.env.VITE_ANCILE_PERF === '1'),
+    },
+    server: {
+      // 7701, or 7801 for the test profile (pnpm start:e2e) so both can run.
+      port: Number(process.env.COCKPIT_PORT ?? 7701),
+      strictPort: true,
+      proxy: {
+        '/api': { target: core, changeOrigin: true },
+        '/internal': { target: core, changeOrigin: true },
+        // The Python testbed (dev only) stands in for Core, which fetches Pyodide itself; the
+        // page's own policy allows only this origin, so the CDN comes through here.
+        '/testbed-cdn': {
+          target: 'https://cdn.jsdelivr.net',
+          changeOrigin: true,
+          rewrite: (p) => p.replace(/^\/testbed-cdn/, ''),
+        },
       },
     },
-  },
-  build: {
-    target: 'es2023',
-    sourcemap: !proUi,
-    // Vendor chunks (react, motion, tanstack, zod in manualChunks) were tried and left out: Rollup kept
-    // about 140 KB of code it otherwise drops, and Core serves the files from the same machine, so
-    // cache stability gains nothing. The first download is held by scripts/bundle-budget.mjs.
-  },
-}));
+    build: {
+      target: 'es2023',
+      sourcemap: !proUi,
+      // Vendor chunks (react, motion, tanstack, zod in manualChunks) were tried and left out: Rollup kept
+      // about 140 KB of code it otherwise drops, and Core serves the files from the same machine, so
+      // cache stability gains nothing. The first download is held by scripts/bundle-budget.mjs.
+    },
+  };
+});

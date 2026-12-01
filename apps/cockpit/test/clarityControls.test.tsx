@@ -268,9 +268,15 @@ describe('Segmented: the chosen option reads at a glance', () => {
       );
     expect(weight(/^\.ap-seg__opt$/)).toBe(400);
     expect(weight(/aria-checked='true'\]/)).toBe(500);
-    // The edge is --ink-3, drawn as the plate's own shape, and the choice is never signal violet.
-    const plate = rules.find((r) => /^\.ap-seg__plate,/.test(r.prelude) && /--ink-3/.test(r.body));
-    expect(plate?.body).toContain('background: var(--ink-3)');
+    // The edge is --ink-3, drawn as the plate's own shape (its ::before), the face a cut layer inside it (its
+    // ::after), and the choice is never signal violet. The plate paints nothing itself, so a checker that reads
+    // the colour behind the words reads the well, not the 1 px edge.
+    const edge = rules.find((r) => /^\.ap-seg__plate::before,/.test(r.prelude) && /--ink-3/.test(r.body));
+    expect(edge?.body).toContain('background: var(--ink-3)');
+    const face = rules.find((r) => /^\.ap-seg__plate::after,/.test(r.prelude));
+    expect(face?.body).toContain('inset: 1px');
+    const plate = rules.find((r) => /^\.ap-seg__plate,\s*\.ap-seg__opt\[data-plate\],/.test(r.prelude));
+    expect(plate?.body).not.toMatch(/(^|[\s;{])background:/);
     const seg = css.slice(css.indexOf('Segmented: one well'), css.indexOf('A bare native checkbox'));
     expect(seg).not.toMatch(/var\(--signal/);
   });

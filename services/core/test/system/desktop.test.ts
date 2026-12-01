@@ -360,8 +360,8 @@ describe('Pro buttons on a notification', () => {
       a.tier === 'critical'
         ? []
         : [
-            { id: 'approve', label: 'Approve' },
-            { id: 'deny', label: 'Deny' },
+            { id: 'approve', label: 'Approve once' },
+            { id: 'deny', label: 'Decline' },
           ],
     decideFromNotification: async (id, action) => {
       calls.push(`${id}:${action}`);
@@ -370,7 +370,7 @@ describe('Pro buttons on a notification', () => {
     keepsJobsInBackground: () => true,
   });
 
-  it('adds Approve and Deny to an ordinary request and none to a critical one', async () => {
+  it('adds Approve once and Decline to an ordinary request and none to a critical one', async () => {
     const t = setup({ approvals: [asked('apr_1'), asked('apr_c', 'critical')], pro: pro([]) });
     for (const id of ['apr_1', 'apr_c'])
       await t.bus.publish({

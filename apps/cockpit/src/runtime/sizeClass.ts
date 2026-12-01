@@ -285,6 +285,16 @@ export function useSizeClass(ref: RefObject<HTMLElement | null>): PaneSize {
 }
 
 /**
+ * The same for an element held in state, one that mounts late (after a loading screen) and so is not in a ref when
+ * the first effect runs. Until it is there, and in a test with no layout, the window's size answers.
+ */
+export function useSizeClassOf(el: HTMLElement | null): PaneSize {
+  const [s, set] = useState<PaneSize>(() => windowPaneSize());
+  useLayoutEffect(() => (el ? observePane(el, set, { write: false }) : undefined), [el]);
+  return s;
+}
+
+/**
  * A pane: an element that is a size container (`container: tile / inline-size`), carries `data-pane`,
  * `data-size` and `data-height`, and tells everything inside it its size through `usePaneSize`.
  */

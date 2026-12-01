@@ -87,8 +87,17 @@ describe('item 6: what the decision model may read', () => {
 
   it('decisions that came from approvals stay out of the review context', () => {
     const ctx = reviewContext(null, [
-      ev('decision.made', { what: 'Allowed: rm -rf build', why: 'You answered the approval.' }, 'person'),
+      ev('decision.made', { what: 'Approved: rm -rf build', why: 'You answered the approval.' }, 'person'),
       ev('decision.made', { what: 'Declined: git push', why: 'You answered the approval.' }, 'person'),
+      ev('decision.made', { what: 'Keep the cookie name', why: 'Other apps read it' }, 'person'),
+    ]);
+    expect(ctx.decisions).toEqual([{ what: 'Keep the cookie name', why: 'Other apps read it' }]);
+  });
+
+  it('reads an approval answer by its words alone, in the old wording and the new', () => {
+    const ctx = reviewContext(null, [
+      ev('decision.made', { what: 'Allowed: rm -rf build', why: '' }, 'person'),
+      ev('decision.made', { what: 'Approved: git push', why: '' }, 'person'),
       ev('decision.made', { what: 'Keep the cookie name', why: 'Other apps read it' }, 'person'),
     ]);
     expect(ctx.decisions).toEqual([{ what: 'Keep the cookie name', why: 'Other apps read it' }]);

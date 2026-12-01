@@ -219,7 +219,7 @@ describe('approvals and open items', () => {
       ['apr_1', 'allowed'],
       ['apr_2', 'cancelled'],
     ]);
-    expect(s.decisions.map((d) => d.what)).toEqual(['Allowed: write_file src/a.ts']);
+    expect(s.decisions.map((d) => d.what)).toEqual(['Approved: write_file src/a.ts']);
   });
   it('caps closed items and decisions, oldest first, and says how many fell off; open items stay', () => {
     let s = emptyState();

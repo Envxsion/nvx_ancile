@@ -104,6 +104,8 @@ export const GATEWAY = 'g'.repeat(32);
 export { BROWSER, COCKPIT_ORIGIN, type Credentials, LOCAL_KEY, LOCAL_PORT, SCRIPT } from './local';
 
 export interface HarnessOptions {
+  /** Which lab sessions the gateway's key may spend for (absent: none, as when no lab run is going). */
+  labCallers?: import('../../src/app').LabCallers;
   scopes?: import('../../src/scopes').ScopeResolver;
   /** More service-token routes under /internal/v1 (a test of a route only the desktop host calls). */
   internalRoutes?: import('hono').Hono<import('../../src/app').AppEnv>[];
@@ -541,6 +543,7 @@ export async function harness(opts: HarnessOptions = {}) {
     nonces,
     serviceToken: TOKEN,
     gatewayToken: GATEWAY,
+    ...(opts.labCallers && { labCallers: opts.labCallers }),
     events: bus,
     runEvents: events,
     ready: async () => ({ ok: true, checks: {} }),

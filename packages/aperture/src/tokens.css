@@ -91,7 +91,8 @@
   --t-h1: 30px;
   --lh-ui: 1.4;
   --lh-read: 1.65;
-  --measure: 72ch;
+  /* 72 characters a line, drawn in `ch` (the width of a zero, wider than an average letter: prefs.ts CH_PER_CHAR). */
+  --measure: 57.6ch;
 
   /* Body sits at width 100. Headings are set wider (112 to 118 in the
      studies): the person's width choice shifts both together. */

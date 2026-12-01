@@ -27,13 +27,22 @@
  *           |  restart, a dropped event stream) is caught up from the
  *           |  engine's own message list by check(). wait() never hangs:
  *           |  Stop ends it at once and a deadline ends it with an error.
- *           |  TODO(phase-5): treat a "permission.replied" with "always"
- *           |  that Core did not send as a tamper signal.
+ *           |  Every answer Core sends is noted before it goes. A
+ *           |  "permission.replied" for a request Core did not answer, or
+ *           |  answered otherwise, came from something that holds the
+ *           |  engine's password (the engine only takes answers from a
+ *           |  caller with it): it is a ledger line, a plain notice to the
+ *           |  person, and the session is stopped. It is never taken as
+ *           |  the person's answer, and the question that was waiting for
+ *           |  them is withdrawn. The engine rejecting the rest of a
+ *           |  session's requests after Core rejects one is its own
+ *           |  doing, not a stranger's.
  * ------------------------------------------------------------------
  */
 
 import { AncileError, type LabMode, type Part, stepTitle } from '@nvx/contracts';
 import type { EventBus } from '../events/bus';
+import type { GuardLedger } from '../guard/ledger';
 import { logFor } from '../obs/logger';
 import { refusalForModel } from '../permissions/decide';
 import type { Gate } from '../permissions/gate';
@@ -42,7 +51,7 @@ import type { ApprovalRecord, PermissionStore } from '../permissions/store';
 import type { RunEventLog } from '../runs/events';
 import type { ToolRegistry } from '../tools/registry';
 import { labRefusal } from './confine';
-import type { Engine, EngineEvent, PendingPermission } from './engine-client';
+import { type Engine, EngineError, type EngineEvent, type PendingPermission } from './engine-client';
 import { hostedTool, hostedToolForAsk, type LabPasses } from './hosted';
 import { type LabPlace, mapAsk } from './permission-map';
 import { changesThings, type ModeSource, planCeiling } from './plan-mode';
@@ -90,7 +99,31 @@ interface Live {
   done: ((o: LabOutcome) => void) | null;
   outcome: LabOutcome | null;
   seq: number;
+  /** Set when the engine took an answer Core did not send: the run ends with this, whatever else the engine says. */
+  tampered: { title: string; hint: string } | null;
 }
+
+/** An answer Core sent to the engine, kept so an answer it did not send can be told from its own. */
+interface Sent {
+  reply: 'once' | 'reject';
+  sessionId: string;
+  at: number;
+  /** The engine reported this answer back. */
+  seen: boolean;
+  /** The engine refused Core's answer because it already had one: someone else was first. */
+  lost: boolean;
+}
+
+/** How long Core remembers what it answered: long enough for the engine's report to arrive, however late. */
+const SENT_KEEP_MS = 10 * 60_000;
+/** The engine rejects a session's other requests when one is rejected; those reports follow within moments. */
+const REJECT_CASCADE_MS = 30_000;
+/** One notice to the person per session in this long, however many answers come. */
+const ALERT_EVERY_MS = 60_000;
+/** How long a session stays known to the gateway after its run stops following it. */
+const LATE_MS = 15 * 60_000;
+/** The most subagent sessions kept in mind. */
+const FAMILY_MAX = 2_000;
 
 export interface MirrorDeps {
   engine: Engine;
@@ -98,6 +131,8 @@ export interface MirrorDeps {
   gate: Gate;
   permissions: PermissionStore;
   bus?: EventBus;
+  /** Where an answer Core did not send is written down (the guard's ledger). */
+  ledger?: Pick<GuardLedger, 'add'>;
   userId: string;
   /** How long a question waits for an answer before it expires (default 24 h). */
   approvalTtlMs?: number;
@@ -159,8 +194,28 @@ export class LabMirror {
   private readonly pending = new Map<string, { requestId: string; sessionId: string; directory: string }>(); // approval id → engine request
   private stopper: AbortController | null = null;
   private mode: ModeSource | null = null;
+  private readonly sent = new Map<string, Sent>(); // engine request id → what Core answered
+  private readonly asked = new Map<string, string>(); // engine request id → the permission it asked for
+  private readonly alerted = new Map<string, number>(); // engine session id → when the person was last told
+  private readonly family = new Set<string>(); // subagent sessions of the sessions Core follows
+  private readonly lately = new Map<string, number>(); // session id → when its run stopped following it
 
   constructor(private readonly deps: MirrorDeps) {}
+
+  /**
+   * Does a model call that names this session (and, for a subagent, its parent) belong to a lab run? True for a
+   * session a run follows, a subagent the engine says belongs to one, and a session whose run stopped following
+   * it a moment ago (the engine's last small calls, such as a title, can come after the run is done).
+   */
+  knowsSession(sessionId: string | undefined, parentId?: string): boolean {
+    const now = Date.now();
+    const known = (id: string | undefined) =>
+      !!id &&
+      (this.live.has(id) ||
+        this.family.has(id) ||
+        now - (this.lately.get(id) ?? Number.NEGATIVE_INFINITY) < LATE_MS);
+    return known(sessionId) || known(parentId);
+  }
 
   /** LB46: where each ask reads its thread's Plan or Build (wiring/lb46.ts). Without one every thread is Build. */
   useMode(source: ModeSource): void {
@@ -216,6 +271,7 @@ export class LabMirror {
       done: null,
       outcome: null,
       seq: 1_000,
+      tampered: null,
     });
     this.deps.onTurns?.();
     try {
@@ -230,6 +286,11 @@ export class LabMirror {
   async detach(sessionId: string): Promise<void> {
     const l = this.live.get(sessionId);
     this.live.delete(sessionId);
+    if (l) {
+      const now = Date.now();
+      for (const [id, at] of this.lately) if (now - at >= LATE_MS) this.lately.delete(id);
+      this.lately.set(sessionId, now);
+    }
     for (const [id, p] of this.pending) if (p.sessionId === sessionId) this.pending.delete(id);
     if (!l) return;
     this.deps.onTurns?.();
@@ -342,8 +403,9 @@ export class LabMirror {
     if (ok && this.deps.passes && this.deps.tools && hostedTool(this.deps.tools, approval.tool))
       this.deps.passes.grant(approval.tool);
     try {
-      await this.deps.engine.reply(
+      await this.answer(
         p.requestId,
+        p.sessionId,
         p.directory,
         ok ? 'once' : 'reject',
         ok ? undefined : reason || 'The user declined this.',
@@ -383,6 +445,19 @@ export class LabMirror {
       (p.part as { sessionID?: string } | undefined)?.sessionID;
     if (e.type === 'permission.asked') {
       await this.bridge(p as unknown as PendingPermission);
+      return;
+    }
+    if (e.type === 'permission.replied') {
+      await this.replied(p as { sessionID?: string; requestID?: string; reply?: string });
+      return;
+    }
+    if (e.type === 'session.created' || e.type === 'session.updated') {
+      // A subagent's model calls name its own session: it belongs to the run its parent belongs to.
+      const info = p.info as { id?: string; parentID?: string } | undefined;
+      if (info?.id && info.parentID && (this.live.has(info.parentID) || this.family.has(info.parentID))) {
+        this.family.add(info.id);
+        if (this.family.size > FAMILY_MAX) this.family.delete(this.family.values().next().value as string);
+      }
       return;
     }
     const l = sessionId ? this.live.get(sessionId) : undefined;
@@ -545,10 +620,11 @@ export class LabMirror {
   private finish(l: Live) {
     if (l.outcome) return;
     l.outcome = {
-      status: l.error?.aborted ? 'stopped' : l.error ? 'error' : 'complete',
+      status: l.tampered ? 'error' : l.error?.aborted ? 'stopped' : l.error ? 'error' : 'complete',
       parts: this.partsOf(l),
       usage: l.usage,
-      error: l.error && !l.error.aborted ? { title: l.error.title, hint: l.error.hint } : null,
+      error:
+        l.tampered ?? (l.error && !l.error.aborted ? { title: l.error.title, hint: l.error.hint } : null),
       promptMessageId: l.promptMessageId,
     };
     l.done?.(l.outcome);
@@ -560,7 +636,111 @@ export class LabMirror {
     return l ? this.partsOf(l) : [];
   }
 
+  /**
+   * Every answer Core gives the engine goes through here. It is noted before it is sent, so the engine's report
+   * of it (permission.replied) is known for Core's own; and a refusal that the request is gone means someone
+   * else answered it first.
+   */
+  private async answer(
+    requestId: string,
+    sessionId: string,
+    directory: string,
+    reply: 'once' | 'reject',
+    message?: string,
+  ): Promise<void> {
+    const now = Date.now();
+    for (const [id, s] of this.sent)
+      if (now - s.at > SENT_KEEP_MS) {
+        this.sent.delete(id);
+        this.asked.delete(id);
+      }
+    const entry: Sent = { reply, sessionId, at: now, seen: false, lost: false };
+    this.sent.set(requestId, entry);
+    try {
+      await this.deps.engine.reply(requestId, directory, reply, message);
+    } catch (err) {
+      // Any other failure leaves the note: the engine may still have taken the answer, and then reports it.
+      if (err instanceof EngineError && err.status === 404) {
+        entry.lost = true;
+        // The engine's report of the other answer came first: it was taken as ours, and now it is known not to be.
+        if (entry.seen) await this.foreign(sessionId, requestId, reply);
+      }
+      throw err;
+    }
+  }
+
+  /** The engine says a request was answered: was it Core that answered it? */
+  private async replied(p: { sessionID?: string; requestID?: string; reply?: string }): Promise<void> {
+    const { sessionID: sessionId, requestID: requestId, reply } = p;
+    if (!sessionId || !requestId || !reply) return;
+    const mine = this.sent.get(requestId);
+    if (mine && !mine.lost && mine.reply === reply) {
+      mine.seen = true;
+      return;
+    }
+    // After Core rejects one request the engine rejects the session's others itself.
+    if (!mine && reply === 'reject') {
+      const now = Date.now();
+      for (const s of this.sent.values())
+        if (s.sessionId === sessionId && s.reply === 'reject' && now - s.at < REJECT_CASCADE_MS) return;
+    }
+    await this.foreign(sessionId, requestId, reply);
+  }
+
+  /**
+   * An answer to a lab request that Core did not send (or sent otherwise). Whatever holds the engine's password
+   * answered for the person. It is written down, the person is told, the question that was waiting for them is
+   * withdrawn, and the session is stopped. It is never recorded as the person's answer.
+   */
+  private async foreign(sessionId: string, requestId: string, reply: string): Promise<void> {
+    // A refusal cannot get anything past the gate, and the engine refuses on its own when a session stops or
+    // one of its requests is refused. Only an answer that lets something run is someone else's say.
+    if (reply === 'reject') {
+      log.info(
+        { session: sessionId, request: requestId, code: 'lab.engine_reject' },
+        'the lab refused a request itself',
+      );
+      return;
+    }
+    const permission = this.asked.get(requestId);
+    const label = `${reply}: ${permission ?? 'a request'}`.slice(0, 120);
+    log.warn(
+      { session: sessionId, request: requestId, reply, permission, code: 'lab.foreign_answer' },
+      'the lab took an answer Core did not send',
+    );
+    this.deps.ledger?.add({ resource: 'lab', kind: 'foreign_answer', level: null, label, count: 1 });
+    const l = this.live.get(sessionId);
+    if (l && !l.tampered)
+      l.tampered = {
+        title: 'The lab was stopped',
+        hint: 'Something other than NVX Ancile answered one of its requests. Check what ran on this computer, then run it again.',
+      };
+    if (l) {
+      const cancelled = await this.deps.permissions.cancelApprovalsForRun(l.turn.runId).catch(() => []);
+      for (const id of cancelled)
+        await this.deps.bus?.publish({ type: 'approval.resolved', approval_id: id }).catch(() => undefined);
+      for (const [id, p] of this.pending) if (p.sessionId === sessionId) this.pending.delete(id);
+    }
+    await this.deps.engine.abort(sessionId).catch(() => undefined);
+    const now = Date.now();
+    if (now - (this.alerted.get(sessionId) ?? 0) >= ALERT_EVERY_MS) {
+      this.alerted.set(sessionId, now);
+      await this.deps.bus
+        ?.publish({
+          type: 'notification',
+          id: `ntf_lab_foreign_${requestId}`,
+          level: 'error',
+          title: 'The lab was answered without you',
+          body: 'Something other than NVX Ancile answered one of the lab’s requests. It is not recorded as your answer, and the lab was stopped. Check what ran on this computer.',
+        })
+        .catch(() => undefined);
+    }
+    if (l) this.finish(l);
+  }
+
   private async bridge(ask: PendingPermission): Promise<void> {
+    this.asked.set(ask.id, ask.permission);
+    if (this.asked.size > 1_000) this.asked.delete(this.asked.keys().next().value as string);
     const l = this.live.get(ask.sessionID);
     if (!l) {
       // Not a session Core started, or one no run is following now. It is
@@ -602,7 +782,7 @@ export class LabMirror {
         { session: ask.sessionID, permission: ask.permission, code: 'fs.path_escape' },
         'lab write refused',
       );
-      await this.deps.engine.reply(ask.id, turn.place.realDir, 'reject', refusal);
+      await this.answer(ask.id, ask.sessionID, turn.place.realDir, 'reject', refusal);
       return;
     }
     // LB46: in Plan an edit or a command the gate would let through asks instead (plan-mode.ts); read at each ask.
@@ -627,12 +807,12 @@ export class LabMirror {
       changesThings(this.deps.tools ? hostedToolForAsk(this.deps.tools, ask.permission) : undefined),
     );
     if (decision.outcome === 'allow') {
-      await this.deps.engine.reply(ask.id, turn.place.realDir, 'once');
+      await this.answer(ask.id, ask.sessionID, turn.place.realDir, 'once');
       return;
     }
     if (decision.outcome === 'deny') {
       const why = refusalForModel(decision);
-      await this.deps.engine.reply(ask.id, turn.place.realDir, 'reject', why);
+      await this.answer(ask.id, ask.sessionID, turn.place.realDir, 'reject', why);
       return;
     }
     const approval = await this.deps.permissions.createApproval({

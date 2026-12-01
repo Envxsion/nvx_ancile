@@ -61,6 +61,19 @@ export type AppEnv = {
   };
 };
 
+/**
+ * Who may spend with the lab's key. The key goes to the agent engine, and a model call it makes names the lab
+ * session it is working for (x-opencode-session-id, and for a subagent x-opencode-parent-session-id), so a call
+ * can be tied to a lab run Core is following. A call that cannot is refused: whoever sent it did not get the key
+ * from the engine's own work.
+ */
+export interface LabCallers {
+  /** Does this call belong to a lab session Core is following, or one that ended a moment ago? */
+  accepts(sessionId: string | undefined, parentId: string | undefined): boolean;
+  /** A call that did not: write it down and tell the person. Never throws. */
+  refused(sessionId: string | undefined): void;
+}
+
 export interface AppDeps {
   version: string;
   /**
@@ -71,6 +84,8 @@ export interface AppDeps {
   serviceToken: string;
   /** A narrower token (the lab's): model calls under /internal/v1/openai only. */
   gatewayToken?: string | undefined;
+  /** Which lab sessions that token may spend for. Absent: none, since no lab is running to need it. */
+  labCallers?: LabCallers;
   events: MessageBus;
   /** The window stream's merge window and hidden window, for tests; the defaults are one frame and one second. */
   windowStream?: WindowStreamOptions;
@@ -219,11 +234,13 @@ export function createApp(deps: AppDeps) {
   const internal = new Hono<AppEnv>();
   internal.use('*', async (c, next) => {
     const auth = c.req.header('authorization') ?? '';
+    const service = sameSecret(auth, `Bearer ${deps.serviceToken}`);
     const gateway =
+      !service &&
       !!deps.gatewayToken &&
       sameSecret(auth, `Bearer ${deps.gatewayToken}`) &&
       /^\/internal\/v1\/openai\//.test(c.req.path);
-    if (!sameSecret(auth, `Bearer ${deps.serviceToken}`) && !gateway) {
+    if (!service && !gateway) {
       throw new AncileError({
         code: 'auth.service_token',
         title: 'This endpoint is for Ancile services only',
@@ -231,6 +248,22 @@ export function createApp(deps: AppDeps) {
         status: 401,
         errorClass: 'permanent',
       });
+    }
+    // The lab's key spends money, so a call that spends must name a lab session Core is following. Listing the
+    // models spends nothing and needs no session.
+    if (gateway && c.req.method !== 'GET') {
+      const session = c.req.header('x-opencode-session-id');
+      const parent = c.req.header('x-opencode-parent-session-id');
+      if (!deps.labCallers?.accepts(session, parent)) {
+        deps.labCallers?.refused(session);
+        throw new AncileError({
+          code: 'lab.unmatched_call',
+          title: 'This call does not belong to a lab run',
+          hint: 'The lab’s key only buys model calls for a lab run NVX Ancile is following. Nothing was spent.',
+          status: 403,
+          errorClass: 'permanent',
+        });
+      }
     }
     await next();
   });

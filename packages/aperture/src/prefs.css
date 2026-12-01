@@ -150,8 +150,8 @@
   --hair-2: rgb(var(--fg-rgb) / 0.3);
   --edge: rgb(var(--fg-rgb) / 0.32);
   --edge-2: rgb(var(--fg-rgb) / 0.45);
-  --mute: var(--fg-3);
-  --mute-2: var(--fg-3);
+  --mute: var(--fg-2);
+  --mute-2: var(--fg-2);
   --placeholder: rgb(var(--fg-rgb) / 0.7);
 }
 

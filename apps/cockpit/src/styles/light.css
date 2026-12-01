@@ -39,6 +39,7 @@ html[data-lc] .shell {
   background: transparent;
 }
 
+.lc-hold,
 .lc-ph,
 .lc-tex,
 .lc-cl,
@@ -52,6 +53,15 @@ html[data-lc] .shell {
 .lc-spillbox,
 .lc-rs {
   position: absolute;
+}
+
+/* The world's own ground, under every phase. It is the ground of the theme in force (the tokens the ink is held
+   to), not of the hour: shown while the clock and the world disagree (layers.ts held), when the phases above it are
+   left at a hue of it. By Night that is the Night band, --ground-a to --ground, never the golden hour's tan. */
+.lc-hold {
+  inset: 0;
+  z-index: -3;
+  background: linear-gradient(180deg, var(--ground-a), var(--ground));
 }
 
 /* Ground: one layer for each phase, two shown at a time and crossfaded. */

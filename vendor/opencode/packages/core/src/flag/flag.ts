@@ -66,6 +66,10 @@ export const Flag = {
   get OPENCODE_PURE() {
     return truthy("OPENCODE_PURE")
   },
+  // NVX Ancile patch 8: config comes from OPENCODE_CONFIG_CONTENT alone (see vendor/opencode/PATCHES.md).
+  get OPENCODE_CONFIG_LOCKED() {
+    return truthy("OPENCODE_CONFIG_LOCKED")
+  },
   get OPENCODE_PERMISSION() {
     return process.env["OPENCODE_PERMISSION"]
   },

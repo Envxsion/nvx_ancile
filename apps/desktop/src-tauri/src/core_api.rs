@@ -358,7 +358,7 @@ mod tests {
             "notifications": [
               {"seq":6,"id":"approval:apr_1","kind":"approval","title":"A request needs your go-ahead",
                "body":null,"href":"/open/approval/apr_1","approval_id":"apr_1",
-               "actions":[{"id":"approve","label":"Approve"},{"id":"deny","label":"Deny"}],"extra":1}
+               "actions":[{"id":"approve","label":"Approve once"},{"id":"deny","label":"Decline"}],"extra":1}
             ],
             "commands": [{"seq":7,"command":"update.tonight"}],
             "close": "tray", "approvals": 1, "runs": 2, "background": true, "future_field": []

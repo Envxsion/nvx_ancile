@@ -80,8 +80,11 @@
 .titlebar__brand {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 9px;
   min-height: var(--hit, 24px);
+  /* With the wordmark gone on a phone the mark is the whole link: still a target for the input in hand. */
+  min-width: var(--hit, 24px);
   padding: 4px 6px 4px 2px;
   border-radius: var(--r-sm);
 }
@@ -107,8 +110,23 @@
   flex: 1 1 0;
   align-items: center;
   justify-content: flex-end;
-  min-width: 0;
+  /* Search and the bell never fold (TB2), and a way to More always stays: this much is kept for them (an icon of each
+     and the More button, in the size a hand needs), however long the name of where you are. The crumbs give way. */
+  min-width: calc(3 * max(32px, var(--hit, 24px), var(--ctl, 24px)) + 14px);
   gap: 4px;
+  container: tbactions / inline-size;
+}
+.titlebar__pin {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+/* With little room, Search is its icon alone. */
+@container tbactions (max-width: 330px) {
+  .palette-hint span {
+    display: none;
+  }
 }
 /* UO1g: the actions give way into a More menu from the last; the menu sits at the right end. */
 .titlebar__actions .ap-bar__flex {
@@ -120,6 +138,7 @@
 
 .crumbs {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
   min-width: 0;
   overflow: hidden;
@@ -142,6 +161,12 @@
 .crumbs__sep {
   padding: 0 8px;
   color: var(--mute-2);
+}
+.crumbs__link {
+  display: inline-flex;
+  align-items: center;
+  /* A link in the bar is a target: 24 px for a pointer, more for a finger (--hit). */
+  min-height: max(24px, var(--hit, 24px));
 }
 .crumbs__link:hover {
   color: var(--fg);
@@ -654,9 +679,6 @@
   .shell__main {
     border-radius: 0;
   }
-  .crumbs {
-    display: none;
-  }
   /* The title bar is already short of room for its buttons here: the sky dial waits for the status bar. */
   html[data-lc] .titlebar .lc-dial {
     display: none;
@@ -671,6 +693,23 @@
   }
 }
 
+/* A phone (TB2): the wordmark gives its room to the name of where you are, which is the last crumb alone, cut with an
+   ellipsis. The mark stays, and the brand's label still says "NVX Ancile" for a screen reader. */
+@media (max-width: 600px) {
+  .titlebar .wordmark {
+    display: none;
+  }
+  .titlebar .crumbs__item:not(:last-child),
+  .titlebar .crumbs__sep {
+    display: none;
+  }
+  .titlebar .crumbs__item:last-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--ink);
+    font-weight: 500;
+  }
+}
 @keyframes rail-in {
   from {
     transform: translateX(-24px);

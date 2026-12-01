@@ -18,7 +18,12 @@
  *           |  passes: it writes opacity and transform, and shows or
  *           |  hides a layer (display), and nothing else; no filter is
  *           |  ever animated, and a shadow is a box-shadow drawn once.
- *  Note     |  Fidelity is read when the room is built. Performance:
+ *  Note     |  The ground follows the world, not only the hour: when
+ *           |  the two disagree (the system's Night at golden hour) the
+ *           |  world's own ground is drawn from its tokens and the
+ *           |  hour's phases are left at a hue of it (HOLD_HUE, 5%),
+ *           |  so ink held to those tokens (guard.ts) holds on it.
+ *           |  Fidelity is read when the room is built. Performance:
  *           |  no texture, cloud image, pool, star, mote or cast, and
  *           |  time is quantised to the minute. Balanced adds the
  *           |  texture, clouds, pools and casts, still. Beautiful adds
@@ -35,7 +40,7 @@ import { textureUrl, textureUrlFor } from '@nvx/aperture';
 import { clamp, hueDeg, type Lch, mixLch, rgba, triple } from './colour';
 import { type Dusk, lampOf, type Pal, paletteOf, phaseSpec, type Rim, type Spec } from './palette';
 import type { Curves, LightPlan } from './phases';
-import { LAMP_LEVEL, PHASE_NAMES, TRACKS, type TrackName } from './phases';
+import { daySide, inWindow, LAMP_LEVEL, PHASE_NAMES, TRACKS, type TrackName } from './phases';
 import type { Tokens } from './tokens';
 
 export type Fid = 'performance' | 'balanced' | 'beautiful';
@@ -67,6 +72,8 @@ export interface LayersConfig {
   /** Looks for the two textures. */
   dayLook: string;
   nightLook: string;
+  /** What decides the world: the system's own choice, set times or the sun. Absent: times. */
+  by?: 'system' | 'times' | 'sun';
   doc?: Document;
 }
 
@@ -75,6 +82,15 @@ const cloudKept = new Map<string, string>();
 
 const FW = 1440;
 const FH = 900;
+
+/**
+ * How much of the hour's own ground and tint is kept when the clock and the world disagree (the Night theme at golden
+ * hour, which the system's choice can bring about): 5%, a hue and no more (at most 8%). The rest is the world's own
+ * ground. At 8% a warm sky still lifted the Night ground just past what the quiet ink holds 4.5:1 on (4.2:1).
+ */
+export const HOLD_HUE = 0.05;
+/** How strong the world's own texture is while the ground is held to it (the evening value of Night's track). */
+const HOLD_TEXTURE = 0.8;
 
 type Seen = Record<string, string>;
 const seen = new WeakMap<HTMLElement, Seen>();
@@ -124,6 +140,8 @@ export class Layers {
   private readonly doc: Document;
   private readonly cfg: LayersConfig;
   private readonly phases: HTMLElement[] = [];
+  /** The world's own ground (--ground-a to --ground), under every phase: shown when the clock and the world differ. */
+  private readonly hold: HTMLElement;
   private readonly specs: Spec[] = [];
   private readonly skies: [Lch, Lch][] = [];
   private rims = new Map<number, HTMLElement[]>();
@@ -154,6 +172,11 @@ export class Layers {
     this.front = mk('lc-front');
     this.back.setAttribute('aria-hidden', 'true');
     this.front.setAttribute('aria-hidden', 'true');
+    // The ground the world in force would have without the clock. It reads the page's own tokens (which the
+    // handover writes), so it is the same ground the ink guard holds every ink to (guard.ts FILLS).
+    this.hold = mk('lc-hold');
+    this.hold.style.display = 'none';
+    this.back.appendChild(this.hold);
     const { plan, TD, TN } = cfg;
     const PD = paletteOf(TD);
     const PN = paletteOf(TN);
@@ -421,11 +444,32 @@ export class Layers {
     return [mixLch(a[0], b[0], f), mixLch(a[1], b[1], f)];
   }
 
+  /**
+   * Whether the ground is held to the world and not to the hour. With two themes the world can go against the clock:
+   * the system's choice, or a flip that waits for a still hand, puts the Night theme under the golden hour or the Day
+   * theme under midnight. The ground then takes the polarity of the world in force, whatever the hour, and carries
+   * the hour only as a hue (HOLD_HUE). With one theme all day (mode day or night) the phases already draw from that
+   * theme's own palette, and inside a handover window the phases are the matched midpoint of the two: neither holds.
+   */
+  private held(tt: number, world: 'day' | 'night'): boolean {
+    const { plan, by } = this.cfg;
+    if (plan.mode !== 'two') return false;
+    // By the system the world never follows the clock's windows, so in a window the matched midpoint of the two
+    // themes (a mid-tone grade) would sit round either world: the ground is held there too.
+    if (inWindow(plan, tt)) return by === 'system';
+    return world !== (daySide(plan, tt) ? 'day' : 'night');
+  }
+
   /** One frame: opacity and transform on layers that already exist, and which of them are shown. Nothing else. */
   frame(t: number, world: 'day' | 'night'): void {
     const { curves, plan } = this.cfg;
     const fid = this.cfg.fid;
     const tt = wrap24(t);
+    const held = this.held(tt, world);
+    /** What is kept of the hour's own ground, light and tint: all of it, or a hue. */
+    const hour = held ? HOLD_HUE : 1;
+    vis(this.hold, held);
+    put(this.hold, 'opacity', held ? '1' : '0');
     const te = fid === 'performance' ? Math.floor(tt * 60) / 60 : tt;
     const tr = (k: TrackName) => curves.track(k, te);
     const p = curves.progress(te);
@@ -453,8 +497,9 @@ export class Layers {
     }
     const pi = this.phases[i] as HTMLElement;
     const pj = this.phases[j] as HTMLElement;
-    put(pi, 'opacity', f > 0.996 ? '0' : '1');
-    put(pj, 'opacity', f > 0.996 ? '1' : f3(f));
+    const whole = held ? f3(hour) : '1';
+    put(pi, 'opacity', f > 0.996 ? '0' : whole);
+    put(pj, 'opacity', f > 0.996 ? whole : f3(f * hour));
     vis(pi, f <= 0.996);
     vis(pj, f > 0.004);
     {
@@ -468,14 +513,16 @@ export class Layers {
           for (const r of Array.from(box.children) as HTMLElement[])
             put(r, 'opacity', f3(w * Number(r.dataset.a ?? 1)));
     }
-    const td = clamp(tr('texD'));
-    const tn = clamp(tr('texN'));
+    // Held to the world: its own texture, not the one the hour would draw. And no clouds, pools, motes or stars, which
+    // belong to the hour's sky.
+    const td = held ? (world === 'day' ? HOLD_TEXTURE : 0) : clamp(tr('texD'));
+    const tn = held ? (world === 'night' ? HOLD_TEXTURE : 0) : clamp(tr('texN'));
     const tex = fid !== 'performance';
     vis(this.texD, tex && td > 0.004);
     vis(this.texN, tex && tn > 0.004);
     put(this.texD, 'opacity', f3(td));
     put(this.texN, 'opacity', f3(tn));
-    const cl = clamp(tr('cloud'));
+    const cl = held ? 0 : clamp(tr('cloud'));
     [0.58, 0.52, 0.36].forEach((mx, k) => {
       const el = this.clouds[k] as HTMLElement;
       const o = cl * clamp(tr((['cwA', 'cwB', 'cwN'] as const)[k] as TrackName)) * mx;
@@ -485,7 +532,7 @@ export class Layers {
       if (o > 0.004 && fid !== 'performance')
         put(el, 'transform', `translateX(${(-(te * 60) % FW).toFixed(0)}px)`);
     });
-    const po = clamp(tr('pools'));
+    const po = held ? 0 : clamp(tr('pools'));
     const D = (plan.e < plan.s ? plan.e + 24 : plan.e) - plan.s;
     this.pools.forEach((el, k) => {
       vis(el, po > 0.004 && fid !== 'performance');
@@ -499,8 +546,8 @@ export class Layers {
     });
     // Stars and motes are Beautiful's details: the Effects mode (FG1) is the one switch for them.
     const fx = fid === 'beautiful';
-    const st = fx ? clamp(tr('stars')) : 0;
-    const mo = fx ? clamp(tr('motes')) : 0;
+    const st = fx && !held ? clamp(tr('stars')) : 0;
+    const mo = fx && !held ? clamp(tr('motes')) : 0;
     vis(this.stars, st > 0.004);
     vis(this.motes, mo > 0.004);
     put(this.stars, 'opacity', f3(st));
@@ -532,7 +579,7 @@ export class Layers {
         bar.tints.forEach((el, kk) => {
           const on = kk === i || kk === j;
           vis(el, on);
-          if (on) put(el, 'opacity', f3((kk === i ? 1 - f : f) * ba * bar.scale));
+          if (on) put(el, 'opacity', f3((kk === i ? 1 - f : f) * ba * bar.scale * hour));
         });
     }
   }

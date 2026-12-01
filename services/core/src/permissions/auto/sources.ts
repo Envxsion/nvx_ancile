@@ -126,8 +126,9 @@ export interface RunReviewContext {
  * goal came from a tool, the web or an extension) and this run's decisions written with trust own or person. A
  * source used, or any line labelled web or extension, marks the run as having taken in outside text.
  */
+// "Approved:" since 1 Dec; "Allowed:" in records written before, which stay in the log and must still read.
 const fromApproval = (d: { what: string; why: string }) =>
-  /^(Allowed|Declined): /.test(d.what) || d.why === 'You answered the approval.';
+  /^(Approved|Allowed|Declined): /.test(d.what) || d.why === 'You answered the approval.';
 
 export function reviewContext(
   state: { goal: { text: string; source?: string; trust?: StateTrust | undefined } | null } | null,
@@ -150,7 +151,7 @@ export function reviewContext(
     }
     if (e.body.kind === 'decision.made') {
       // What you answered to an approval records your answer, not an intent: the model is not told it (it
-      // could read "Allowed: git push" as leave for more of the same).
+      // could read "Approved: git push" as leave for more of the same).
       if (fromApproval(e.body.payload)) continue;
       if (BELIEVED.has(e.trust)) decisions.push({ what: e.body.payload.what, why: e.body.payload.why });
       else leftOut++;

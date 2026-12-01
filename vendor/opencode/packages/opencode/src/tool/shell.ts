@@ -13,6 +13,7 @@ import { fileURLToPath } from "url"
 import { Config } from "@/config/config"
 import { RuntimeFlags } from "@/effect/runtime-flags"
 import { Shell } from "@opencode-ai/core/shell"
+import { childEnv } from "@opencode-ai/core/child-env"
 import { ShellID } from "./shell/id"
 
 import * as Truncate from "./truncate"
@@ -419,10 +420,9 @@ export const ShellTool = Tool.define(
         { cwd, sessionID: ctx.sessionID, callID: ctx.callID },
         { env: {} },
       )
-      return {
-        ...process.env,
-        ...extra.env,
-      }
+      // NVX Ancile patch 6: the command gets the inherited allow-list plus what a plugin hook added, never the
+      // engine's own environment (its server password and gateway token are in it).
+      return childEnv(extra.env)
     })
 
     const run = Effect.fn("ShellTool.run")(function* (

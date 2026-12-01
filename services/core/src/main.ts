@@ -223,6 +223,7 @@ import { EmbeddingService } from './knowledge/embedding';
 import { PgTombstoneStore, sourceIntegrity } from './knowledge/integrity';
 import { anyReadableSource, sourceTools } from './knowledge/source-tools';
 import { knowledgeStorage } from './knowledge/versions';
+import { labCallers } from './lab/callers';
 import { HttpEngine } from './lab/engine-client';
 import { LAB_PRINCIPAL, LabMirror } from './lab/event-mirror';
 import { readLabFormat, writeLabFormat } from './lab/format-setting';
@@ -1669,6 +1670,7 @@ async function main() {
         gate,
         permissions,
         bus: events,
+        ledger: hostGuard.ledger,
         userId: owner.userId,
         approvalTtlMs: env.ANCILE_APPROVAL_TTL_S * 1000,
         tools,
@@ -3672,6 +3674,12 @@ async function main() {
     localAuth,
     serviceToken: env.ANCILE_SERVICE_TOKEN,
     gatewayToken: env.AGENT_GATEWAY_TOKEN,
+    // The lab's key buys a model call only for a lab run the mirror follows (lab/callers.ts).
+    labCallers: labCallers({
+      follows: mirror ? (id, parent) => mirror.knowsSession(id, parent) : null,
+      ledger: hostGuard.ledger,
+      bus: events,
+    }),
     events,
     runEvents,
     health: supervisor.snapshot,

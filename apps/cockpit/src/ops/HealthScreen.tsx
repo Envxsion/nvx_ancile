@@ -123,10 +123,7 @@ export function HealthScreen() {
             <Icon name="regenerate" size={13} />
             {check.isPending ? 'Checking' : 'Check now'}
           </Button>
-          <Link
-            {...settingsAt('health', 'diagnostics')}
-            className={buttonClass({ variant: 'primary', size: 'sm' })}
-          >
+          <Link {...settingsAt('health', 'diagnostics')} className={buttonClass({ size: 'sm' })}>
             <Icon name="factcheck" size={13} />
             Run a full self-check
           </Link>

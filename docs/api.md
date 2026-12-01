@@ -1220,7 +1220,7 @@ Shapes: `packages/contracts/src/guard.ts`. Errors in docs/errors.md (This comput
 | Route | What it does |
 |---|---|
 | `GET /guard` | `GuardState`: whether protection is on, memory (free, total and the two lines, with a level of `ok`, `low`, `critical` or `unknown`), processor use, each watched disk (drive, what it holds, free, level), the worst disk level and its lines, what is waiting because of them, stray processes by program name, and until when "start anyway" holds |
-| `GET /guard/events?limit=` | The guard's ledger, newest first (core.guard_events): level changes, waits and resumes, idle sessions closed early, strays stopped, "start anyway". Ids, enums, counts and a short label only |
+| `GET /guard/events?limit=` | The guard's ledger, newest first (core.guard_events): level changes, waits and resumes, idle sessions closed early, strays stopped, "start anyway", and two things the lab's guards notice: an answer to one of its requests that Core never sent, and a model call with its key that named no run. Ids, enums, counts and a short label only |
 | `POST /guard/start-anyway` | A turn you start skips the very-low-memory question for two minutes. Answers `{ until }`. Paired browser only |
 | `POST /guard/strays/stop` | `GuardStopStraysRequest` (`ids`, or every stray listed now) answers `GuardStopStraysResult`: how many were stopped and the ids refused because they are not strays NVX Ancile started. Paired browser only |
 
