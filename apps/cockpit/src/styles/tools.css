@@ -186,7 +186,8 @@ details[open] > summary .cc-chev {
 .tool-step__target[data-mono],
 .tool-step__where [data-mono] {
   font-family: var(--font-mono);
-  font-size: 0.88em;
+  /* Mono letters look larger than the words beside them, so a little smaller, but never under 13px. */
+  font-size: max(0.88em, var(--t-small));
   font-stretch: 87.5%;
 }
 .tool-step__where {

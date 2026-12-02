@@ -15,17 +15,9 @@
  * ------------------------------------------------------------------
  */
 
-import '@nvx/aperture/tokens.css';
-import '@nvx/aperture/ancile.css';
-import '@nvx/aperture/prefs.css';
-import '../src/styles/base.css';
-import '../src/styles/shell.css';
-import '../src/styles/thread.css';
-import '../src/styles/overlays.css';
-import '../src/styles/kit.css';
-import '../src/styles/code.css';
-import '../src/styles/artifacts.css';
-import '../src/styles/interpreter.css';
+// Every stylesheet the app loads, so the page is styled as the app is (the artifact window's room, the buttons'
+// sizes and the rest). A short list of its own left the window without a place to open into.
+import '../src/styles/all';
 
 import { TooltipProvider } from '@nvx/aperture';
 import type { Part } from '@nvx/contracts';

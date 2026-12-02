@@ -36,6 +36,9 @@ const note = (c: StoryCtx, over: Partial<Note> = {}): Note => ({
 
 function editor(c: StoryCtx, n: Note, saves = true) {
   if (saves) c.api('PATCH', '/notes/*', { ...n, revision: n.revision + 1 });
+  // The editor also asks what waits beside the note: no suggestion, and no briefing to read first.
+  c.api('GET', `/notes/${n.id}/suggestions`, { items: [] });
+  c.api('GET', `/notes/${n.id}/briefing`, null);
   c.query(keys.notes(n.notebook_id), [n]);
   return (
     <div style={{ height: 420, display: 'flex', flexDirection: 'column' }}>

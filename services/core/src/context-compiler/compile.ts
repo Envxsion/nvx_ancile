@@ -79,7 +79,7 @@ export interface Compiled {
 const rankOf = (c: Candidate) => c.rank ?? c.score ?? 0;
 
 /** Best first; ties settled the same way every time. */
-function byAuthority(a: Candidate, b: Candidate): number {
+export function byAuthority(a: Candidate, b: Candidate): number {
   return (
     b.tier - a.tier ||
     (b.priority ?? 0) - (a.priority ?? 0) ||
@@ -88,6 +88,18 @@ function byAuthority(a: Candidate, b: Candidate): number {
     a.id.localeCompare(b.id)
   );
 }
+
+/**
+ * RX1: the order of authority across sections, for two items that say the same thing (the one that sorts
+ * first stays): the section first (rules, then facts, recent work, evidence: `SECTIONS`), then `byAuthority`.
+ */
+export function authorityOrder(a: Candidate, b: Candidate): number {
+  return SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section) || byAuthority(a, b);
+}
+
+/** An item's tier within its section: the person's own words, then confirmed, then suggested, then disputed. */
+export const tierFor = (state: ContextItemState, byYou: boolean): number =>
+  byYou ? 3 : state === 'confirmed' ? 2 : state === 'suggested' ? 1 : 0;
 
 const line = (c: Candidate, kept: boolean, reason: ContextLeftOut | null): ContextItem => ({
   id: c.id,

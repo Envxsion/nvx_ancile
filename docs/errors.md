@@ -319,6 +319,15 @@ Attaching a pack where a scope says no answers 403 with the scope's own code (`s
 | `embed.download_off` | 409 | "Downloading models is switched off for the knowledge service." / Set KNOWLEDGE_MODEL_DOWNLOAD=true, or put the model in KNOWLEDGE_MODEL_CACHE yourself. |
 | `ingest.crashed` | 500 | "Ingestion stopped unexpectedly." / Retry. If it stops again, open Settings → Health → Activity and filter by this source. |
 
+### Retrieval across stores (RX1)
+
+Never thrown to a caller: a store that is slow or down is left out and the answer comes from the rest. The two are the words the answer's receipt (`retrieval.stores[].error`) carries for that store, and an answer's `provenance.retrieval_error` when it is the sources that were left out.
+
+| Code | HTTP | Title / hint |
+|---|---|---|
+| `retrieval.store_slow` | – | "<Store> took too long, so it was left out of this answer." / The answer used the other places it looked. Ask again to try it once more; if it keeps happening, open Health. `error.context` has `store` and `deadline_ms`. Each store has its own deadline (memory 0.6 s, other threads 0.9 s, skills 0.4 s, what has been learned 0.2 s, sources 6 s) and all together answer to one of 7 s. |
+| `retrieval.store_unavailable` | – | "<Store> could not be searched, so it was left out of this answer." / The answer used the other places it looked. Open Health to see what is not running, then ask again. For sources the answer's provenance carries the search's own error instead when it has one (for example `knowledge.unavailable`). |
+
 ### Fact-checking
 
 | Code | HTTP | Title / hint |

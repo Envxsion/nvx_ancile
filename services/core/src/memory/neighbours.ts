@@ -70,6 +70,11 @@ export class Neighbours {
 
   private model = '';
 
+  /** RX1: the model that made the vectors last used ('' before any), so a candidate can say what scored it. */
+  get embedderId(): string {
+    return this.model;
+  }
+
   private key(text: string): string {
     return createHash('sha1').update(text).digest('hex');
   }

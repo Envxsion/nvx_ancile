@@ -26,7 +26,7 @@
  * ------------------------------------------------------------------
  */
 
-import type { ContextMode, ContextModeReason, ContextSection } from '@nvx/contracts';
+import type { ContextMode, ContextModeReason, ContextSection, SliceRole } from '@nvx/contracts';
 
 /** Rules first: the order of authority, and the order of the receipt. */
 export const SECTIONS: readonly ContextSection[] = ['rules', 'facts', 'recent', 'evidence'];
@@ -112,6 +112,27 @@ export function sectionBudgets(mode: ContextMode, room: number): Record<ContextS
     left -= 1;
   }
   return out;
+}
+
+/**
+ * RX1: what a model is for in a run scales its room. The model that writes the answer has all of it; one that
+ * checks the answer needs the evidence but less of it; one that only routes needs the best item or two.
+ */
+export const ROLE_ROOM: Record<SliceRole, number> = { answer: 1, check: 0.6, route: 0.25 };
+
+/** RX1: a model that costs more per million input tokens gets a smaller tail (the first step it is over, top down). */
+export const COST_STEPS: readonly { over: number; factor: number }[] = [
+  { over: 15, factor: 0.6 },
+  { over: 5, factor: 0.8 },
+];
+
+/** RX1: the share of the recent-work room that related conversations may use (the rest is this thread's and task's notes). */
+export const TAIL_SHARE_OF_RECENT = 0.5;
+
+/** RX1: the room one model's slice of the fused list may take: the mode's room, by the model's role and by its price. */
+export function sliceRoom(mode: ContextMode, window: number, role: SliceRole, inputPerMtok: number): number {
+  const cost = COST_STEPS.find((s) => inputPerMtok > s.over)?.factor ?? 1;
+  return Math.floor(roomOf(mode, window) * ROLE_ROOM[role] * cost);
 }
 
 /** Which row a turn uses: a small window first, then a handover, then the deep chat job. */

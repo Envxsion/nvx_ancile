@@ -57,16 +57,23 @@ test.describe('shell', () => {
     expect(first === undefined || first === 'light').toBeTruthy();
   });
 
-  test('theme toggle is reachable by keyboard and changes the ground', async ({ page }) => {
+  test('the day or night choice is reachable by keyboard and changes the ground', async ({ page }) => {
     await page.goto('/');
     const before = await resolvedTheme(page);
-    const toggle = page.getByRole('button', { name: /theme/i });
-    await toggle.focus();
-    await expect(toggle).toBeFocused();
+    // The theme button left the title bar (TB2): day or night is the first row of Quick settings, which has a
+    // button of its own there, so the whole way is by keyboard.
+    const quick = page.getByRole('button', { name: 'Quick settings' });
+    await quick.focus();
+    await expect(quick).toBeFocused();
     await page.keyboard.press('Enter');
-    // A menu (System / Dark / Light) or a direct toggle are both fine.
-    const option = page.getByRole('menuitemradio', { name: before === 'dark' ? /light/i : /dark/i });
-    if (await option.isVisible().catch(() => false)) await option.click();
+    const panel = page.getByRole('dialog', { name: 'Quick settings' });
+    await expect(panel).toBeVisible();
+    const choice = panel
+      .getByRole('radiogroup', { name: 'World' })
+      .getByRole('radio', { name: before === 'dark' ? 'Day' : 'Night', exact: true });
+    await choice.focus();
+    await expect(choice).toBeFocused();
+    await page.keyboard.press('Space');
     await expect.poll(() => resolvedTheme(page)).not.toBe(before);
   });
 

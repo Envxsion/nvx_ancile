@@ -61,6 +61,8 @@ export function quietCore(c: StoryCtx): void {
   c.api('GET', '/routing', { items: [] });
   c.api('GET', '/license/details', { build: 'free', status: { tier: 'free' } });
   c.api('GET', '/memory/proposals', { items: [], pending: 0 });
+  // AM1: the sidebar counts the mail waiting for each thread; none is.
+  c.api('GET', '/mail/waiting', { by_thread: {} });
   c.api('GET', '/engines', { items: [] });
   // EH1a: no engine cards, so the model chip and picker have nothing extra to list.
   c.api('GET', '/engines/cards', { items: [] });

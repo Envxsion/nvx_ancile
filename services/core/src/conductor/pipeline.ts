@@ -296,6 +296,8 @@ export interface TurnCheckpoint {
   sourceTurn?: SourceTurn;
   grounding?: Grounding | null;
   retrievalError?: { code: string; title: string } | null;
+  /** RX1: related work from other conversations, skills and what has been learned, fenced; '' or absent when none. */
+  related?: string;
   /** HO1: models further down the chain the request was rebuilt for (a smaller window), and at what size. */
   refit?: { model_id: string; level: string; tokens_before: number; tokens_after: number }[];
   /** Compaction was considered for this turn (DESIGN.md §8.4); absent on older checkpoints. */
@@ -1694,14 +1696,29 @@ ${step.forModel}`,
         }
         const mode = forceUpFront ? 'up_front' : await turnMode(first);
         cp.sourceTurn = newSourceTurn(mode);
-        if (mode === 'look') return;
-        if (!deps.retriever || (!notebookId && !linked.length)) return;
         const started = Date.now();
         const all = await messages();
         const questions = historyFor(all, cp.input.userMessageId)
           .filter((m) => m.role === 'user')
           .map((m) => m.content);
         const query = queryFor(questions);
+        // RX1: the other stores (memory, other conversations, skills, what has been learned) are asked in every
+        // mode, in a notebook or not; the sources only when there is something to search and the model is not to look.
+        const others = async () => {
+          cp.related = (
+            await cx.retrieve({
+              query,
+              notebookId,
+              model: first,
+              mentioned: false,
+              sources: null,
+              signal: ctx.signal,
+            })
+          ).related;
+        };
+        if (mode === 'look') return others();
+        const retriever = deps.retriever;
+        if (!retriever || (!notebookId && !linked.length)) return others();
         // The scope's sources, read now: a source outside it is never searched.
         const scope = notebookId
           ? await deps.scopes?.effective({ notebookId, threadId: cp.input.threadId })
@@ -1716,12 +1733,12 @@ ${step.forModel}`,
         // A scope that was asked for and could not be read keeps its data here.
         const localOnly = readerScope ? keepsLocal(readerScope) : !!deps.scopes;
         const ownAllowed = !!notebookId && !(scope?.scope.sources && !sourceIds?.length);
-        if (!ownAllowed && !linked.length) return;
+        if (!ownAllowed && !linked.length) return others();
         // A notebook with no sources has nothing to search or to say about: skip the
         // search, the "nothing matched" note and the chip (models copied the note into answers).
         if (ownAllowed && !linked.length && notebookId) {
           const n = await deps.notebookSourceCount?.(notebookId).catch(() => null);
-          if (n === 0) return;
+          if (n === 0) return others();
         }
         // The notebook's title is only for the answer's wording: read it beside the search.
         const titleRead = notebookId
@@ -1729,22 +1746,32 @@ ${step.forModel}`,
           : Promise.resolve(null);
         try {
           const limits = await cx.limits(deps.retrievalLimits, first);
-          const { response, via } = await searchWithLinks({
-            retriever: deps.retriever,
-            workspaceId: cp.input.workspaceId,
-            query,
-            limits,
-            own: ownAllowed && notebookId ? { notebookId, sourceIds } : null,
-            linked,
-            localOnly,
-          });
           // M11: one source gives at most perSource passages; the compiler fits, orders and numbers them.
-          cp.grounding = await cx.ground(response, limits, {
+          // RX1: the sources are one store of several, each asked within its deadline, fused with the rest.
+          const got = await cx.retrieve({
             query,
             notebookId,
-            notebookTitle: (await titleRead) ?? null,
-            via,
+            model: first,
+            mentioned: !!cp.input.sourceIds?.length,
+            signal: ctx.signal,
+            sources: {
+              limits,
+              search: () =>
+                searchWithLinks({
+                  retriever,
+                  workspaceId: cp.input.workspaceId,
+                  query,
+                  limits,
+                  own: ownAllowed && notebookId ? { notebookId, sourceIds } : null,
+                  linked,
+                  localOnly,
+                }),
+              meta: { query, notebookId, notebookTitle: (await titleRead) ?? null },
+            },
           });
+          cp.grounding = got.grounding;
+          cp.related = got.related;
+          if (got.sourcesError !== undefined) throw got.sourcesError;
         } catch (err) {
           cp.grounding = null;
           cp.retrievalError = {
@@ -1812,6 +1839,7 @@ ${step.forModel}`,
             ...(part && { part }),
             ...(index && { index }),
             compile: cx.memory(target, part),
+            picked: cx.picked(), // RX1: the lessons the planner chose (absent: by words, as before)
             // Where the scope forbids writing memory, the model is not told that Ancile saves things.
             ...(scope && { memoryWrite: scope.scope.memory_write }),
           });
@@ -2144,6 +2172,12 @@ ${step.forModel}`,
           ]
             .filter(Boolean)
             .join('\n\n'),
+          // RX1 step 2: each step's model is given its own slice of what retrieval found (same passages, same numbers).
+          groundingFor: async (model) =>
+            (await cx.slice(model))?.block(
+              summariesBlock(cp.linked?.summaries ?? []),
+              cp.recallBlock ?? '',
+            ) ?? null,
           ...(cp.input.sourceIds?.length && { mentionedSources: cp.input.sourceIds }),
           memory: injectMemory,
           // QF15d: a step starts as the plain chat does (read only; see turnHooks.ts).
@@ -2564,8 +2598,9 @@ ${step.forModel}`,
               bridged: withTools ? toolDrift(epoch, carried).bridged : [],
               sources,
               alwaysUpdate,
+              related: cp.related ?? '', // RX1: other conversations, skills and what has been learned
             })
-          : sources;
+          : [sources, cp.related ?? ''].filter(Boolean).join('\n\n');
         cp.frame = {
           epochId: epoch.id,
           reason: epoch.reason,

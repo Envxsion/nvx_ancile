@@ -20,6 +20,20 @@ Floors live next to each suite in `thresholds.json`. Raise a floor when the numb
 uv run --project services/knowledge python tests/eval/retrieval/run.py --embedder hash --prepare
 ```
 
+### retrieval/whole-stack/ (RX1)
+
+Retrieval across all five stores one question can be asked of (memory, sources, other threads, skills, and what NVX Ancile has learned), held in the unit suite so a regression fails the build.
+
+- **Corpus and cases:** `whole-stack/corpus.json` (original notes, passages, past messages, skills and one learned lesson, with look-alikes across stores) and `whole-stack/cases.json` (23 labelled questions). An expected answer is a group of items that say the same thing, so a note and the passage it repeats count as one, and the fusion keeps the one of higher authority.
+- **Runner:** `services/core/test/retrieval/whole-stack/run.ts`, through the real planner, the five store adapters, the per-store deadlines, the fusion and the context compiler. It is offline: the hash embedder (the idea of Knowledge's `test/hash-256`), no network, no hosted model. Sources are a small in-memory hybrid standing in for Knowledge's search, whose own recall is what `retrieval/run.py` above measures against Postgres. Two runs: no planning model (every store is asked, the CI floor), and a stub planner that names each question's stores (same floors, and at least 40% fewer candidates to fuse, since the stores that stay on this computer are asked while the plan is made and the plan prunes what they gave).
+- **Reports:** recall@5 and recall@10 over the fused ranking, MRR, how often the best item is an expected one, how much of what is expected reaches the request, whether the best item survives a 4,000-token window, and citations: every `[n]` points at the passage, source and page written under it, and the expected passage is among those numbered.
+- **Floors** (`whole-stack/thresholds.json`): recall@5 ≥ 0.95, recall@10 ≥ 0.98, MRR ≥ 0.92, best item expected ≥ 0.88, kept ≥ 0.98, the best item kept in a small window = 1.0, citation numbers = 1.0, expected passages cited ≥ 0.95. A last test silences one store at a time and checks the floors catch it.
+
+```sh
+pnpm --filter @nvx/ancile-core exec vitest run --project unit test/retrieval/whole-stack.test.ts
+```
+
+The hash embedder measures plumbing and fusion, not how well a real model reads a paraphrase. TODO(phase-5): the same questions with the real local embedder and planning model, nightly, with their own floors.
 ## factcheck/ (Phase 4)
 
 - **Sources:** `sources.json`, six short original documents, one passage per paragraph.

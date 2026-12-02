@@ -36,6 +36,57 @@ import pytest  # noqa: E402
 
 AUTH = {"authorization": "Bearer test-service-token"}
 
+# A failing test becomes an annotation on the CI run page, with its file and line, which anyone can read
+# without a GitHub login (the full log needs one). Vitest's own github-actions reporter does the same for
+# the TypeScript suites. Outside GitHub Actions nothing is printed.
+_ANNOTATE = os.environ.get("GITHUB_ACTIONS") == "true"
+
+
+def _escape(text: str, *, prop: bool = False) -> str:
+    """Escape a value for a workflow command (message, or property when prop is set)."""
+    out = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return out.replace(":", "%3A").replace(",", "%2C") if prop else out
+
+
+def _repo_path(config: pytest.Config, file: str) -> str:
+    """The failing file as a path from the repository root, which is what an annotation needs."""
+    absolute = (config.rootpath / file).resolve()
+    base = os.environ.get("GITHUB_WORKSPACE")
+    try:
+        return absolute.relative_to(base).as_posix() if base else absolute.as_posix()
+    except ValueError:
+        return absolute.as_posix()
+
+
+_config: list[pytest.Config] = []
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    _config[:] = [config]
+
+
+def pytest_runtest_logreport(report: pytest.TestReport) -> None:
+    if not _ANNOTATE or not report.failed or not _config:
+        return
+    file, line, _ = report.location
+    crash = getattr(report.longrepr, "reprcrash", None)
+    message = (crash.message if crash else report.longreprtext).strip()
+    # An error in a fixture or teardown has its own phase; say which.
+    title = report.nodeid if report.when == "call" else f"{report.nodeid} ({report.when})"
+    where = f"file={_escape(_repo_path(_config[0], file), prop=True)},line={(line or 0) + 1}"
+    print(f"\n::error {where},title={_escape(title, prop=True)}::{_escape(message[:900])}", flush=True)
+
+
+def pytest_collectreport(report: pytest.CollectReport) -> None:
+    if not _ANNOTATE or not report.failed or not _config:
+        return
+    file = report.nodeid.split("::", 1)[0] or "."
+    message = report.longreprtext.strip().splitlines()[-1] if report.longreprtext else "collection failed"
+    where = f"file={_escape(_repo_path(_config[0], file), prop=True)}"
+    title = _escape("collection failed: " + file, prop=True)
+    print(f"\n::error {where},title={title}::{_escape(message[:900])}", flush=True)
+
+
 _db_state: dict[str, object] = {}
 
 

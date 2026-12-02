@@ -55,6 +55,8 @@
   list-style: none;
   max-height: 40vh;
   overflow: auto;
+  /* A flick at the end of the list does not move the page behind the dialog. */
+  overscroll-behavior: contain;
 }
 .undo-dialog__file {
   display: grid;

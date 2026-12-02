@@ -21,6 +21,7 @@
  */
 
 import { z } from 'zod';
+import { RetrievalReceipt } from './retrieval-plan';
 
 /** How much room context may take and how it is shared. Balanced unless the turn says otherwise. */
 export const ContextMode = z.enum(['minimal', 'balanced', 'deep', 'handoff']);
@@ -69,8 +70,11 @@ export type ContextItemState = z.infer<typeof ContextItemState>;
 export const ContextForm = z.enum(['full', 'line']);
 export type ContextForm = z.infer<typeof ContextForm>;
 
-/** Which read an item came from (a turn reads memory in two parts, and the sources once). */
-export const ContextPart = z.enum(['memory', 'ranked', 'evidence', 'task']);
+/**
+ * Which read an item came from (a turn reads memory in two parts, and the sources once). RX1: `retrieval` is the
+ * related work the other stores (threads, skills, signals) gave, found by the retrieval planner.
+ */
+export const ContextPart = z.enum(['memory', 'ranked', 'evidence', 'task', 'retrieval']);
 export type ContextPart = z.infer<typeof ContextPart>;
 
 export const ContextItem = z.object({
@@ -130,6 +134,8 @@ export const ContextReceipt = z.object({
   }),
   /** Lines the cap left out of `items` (they are still in `counts`). */
   not_listed: z.number().int().nonnegative().default(0),
+  /** RX1: which stores were asked, which were left out and why, what was merged; absent on older answers. */
+  retrieval: RetrievalReceipt.optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -146,6 +152,8 @@ export const ContextPartWrite = z.object({
   room: z.number().int().nonnegative(),
   /** Each section's budget for this part, in tokens. */
   budgets: z.record(z.string(), z.number().int().nonnegative()),
+  /** RX1: written with the `retrieval` part only. */
+  retrieval: RetrievalReceipt.optional(),
 });
 export type ContextPartWrite = z.infer<typeof ContextPartWrite>;
 

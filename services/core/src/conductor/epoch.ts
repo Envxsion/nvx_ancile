@@ -400,6 +400,8 @@ export interface ContextBlockParts {
   taskState?: string;
   /** AM1: messages other threads left for this one, fenced as data from another agent (mail/block.ts); absent when none. */
   mail?: string;
+  /** RX1: related work other stores found (earlier conversations, skills, what has been learned), fenced as data (retrieval/block.ts). */
+  related?: string;
 }
 
 /** One section per piece, in a fixed order, so the same pieces always make the same bytes. */
@@ -439,6 +441,7 @@ export function contextBlock(p: ContextBlockParts): string {
         )
         .join('\n')}`,
     );
+  if (p.related) sections.push(p.related);
   if (p.sources) sections.push(p.sources);
   return sections.join('\n\n');
 }

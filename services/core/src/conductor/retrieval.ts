@@ -136,9 +136,15 @@ export function groundingFrom(
     via?: ReadonlyMap<string, { link_id: string; notebook_id: string; notebook_title: string }>;
     /** M11: the room the context compiler gave the block, in characters. Absent: BLOCK_CHARS. */
     blockChars?: number;
+    /**
+     * RX1: show only these passages (by chunk id), numbered as the whole list is, so a model that is given a
+     * part of the turn's passages cites numbers the turn's answer can resolve.
+     */
+    only?: ReadonlySet<string>;
   },
 ): Grounding {
   let used = 0;
+  let numbered = 0;
   const hits: RetrievalTrace['hits'] = [];
   const spans: Grounding['spans'] = [];
   const lines: string[] = [];
@@ -146,7 +152,8 @@ export function groundingFrom(
     const text = h.text.length > PASSAGE_CHARS ? `${h.text.slice(0, PASSAGE_CHARS)}…` : h.text;
     if (used + text.length > (meta.blockChars ?? BLOCK_CHARS) && hits.length > 0) break;
     used += text.length;
-    const marker = hits.length + 1;
+    const marker = ++numbered;
+    if (meta.only && !meta.only.has(h.chunk_id)) continue;
     const via = meta.via?.get(h.chunk_id);
     hits.push({
       marker,

@@ -32,4 +32,5 @@ export * from './rp1bc';
 export * from './rp2a';
 export * from './rp2b';
 export * from './rp2c';
+export * from './rx1';
 export * from './w3';

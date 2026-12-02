@@ -91,14 +91,19 @@ export default class GalleryReporter implements Reporter {
   private begun = 0;
   /** Worker time by step (lib/pass.ts), in ms. */
   private spent: Record<string, number> = {};
+  /** Set when Playwright runs one part of the matrix (`--shard=2/4`): this run sees only that part. */
+  private shard: { current: number; total: number } | null = null;
 
   printsToStdio() {
     return true;
   }
 
-  onBegin(_config: FullConfig, suite: Suite) {
+  onBegin(config: FullConfig, suite: Suite) {
     this.begun = Date.now();
-    console.log(`Gallery: ${suite.allTests().length} tests`);
+    this.shard = config.shard ?? null;
+    console.log(
+      `Gallery: ${suite.allTests().length} tests${this.shard ? ` (part ${this.shard.current} of ${this.shard.total})` : ''}`,
+    );
   }
 
   onTestEnd(test: TestCase, result: TestResult) {
@@ -188,7 +193,9 @@ export default class GalleryReporter implements Reporter {
       problems.push(`${harness.size} story or harness problem${harness.size === 1 ? '' : 's'}`);
     if (!updated && fresh.length)
       problems.push(`${fresh.length} new fault${fresh.length === 1 ? '' : 's'} (not in baseline.json)`);
-    if (!updated && stale.length)
+    // One part of a sharded run cannot say an entry no longer shows: another part may show it (the cells of one
+    // story are spread over the parts). tests/gallery/merge-shards.mjs judges that on every part together.
+    if (!updated && stale.length && !this.shard)
       problems.push(
         `${stale.length} baseline entr${stale.length === 1 ? 'y' : 'ies'} no longer reproduce (remove them)`,
       );
@@ -232,9 +239,14 @@ export default class GalleryReporter implements Reporter {
         `     at: ${[...h.where].slice(0, 4).join(', ')}`,
       );
     for (const s of fresh) out.push(...lines(s, 'FAIL'));
-    for (const e of stale)
+    if (!this.shard)
+      for (const e of stale)
+        out.push(
+          `STALE ${e.id} / ${e.state} / ${e.rule}: "${e.target}" no longer shows. Delete it from tests/gallery/baseline/ (row ${e.row}).`,
+        );
+    else
       out.push(
-        `STALE ${e.id} / ${e.state} / ${e.rule}: "${e.target}" no longer shows. Delete it from tests/gallery/baseline/ (row ${e.row}).`,
+        `Part ${this.shard.current} of ${this.shard.total}: stale baseline entries are judged on all parts together.`,
       );
     for (const t of this.testFailures)
       out.push(`TEST FAILED ${t.title}`, ...t.message.split('\n').map((l) => `     ${l}`));
@@ -268,6 +280,16 @@ export default class GalleryReporter implements Reporter {
 
     // 6. Files.
     mkdirSync(REPORT, { recursive: true });
+    // What this part measured, for merge-shards.mjs: the cells it covered and the faults it saw.
+    writeFileSync(
+      resolve(REPORT, 'shard.json'),
+      JSON.stringify({
+        shard: this.shard,
+        engines: [...engines],
+        covered: [...covered],
+        seen: [...seen.keys()],
+      }),
+    );
     writeFileSync(
       resolve(REPORT, 'results.json'),
       JSON.stringify(

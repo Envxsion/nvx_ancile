@@ -1,8 +1,11 @@
 name: CI
 
+# One run per commit: a push runs CI on main only (release branches get their run through
+# the pull request or by hand), so the same commit on main and a release branch never runs
+# twice and sends two failure emails.
 on:
   push:
-    branches: [main, 'release/**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -72,12 +75,14 @@ jobs:
           pnpm --filter @nvx/ancile-core run db:migrate
           pnpm --filter @nvx/ancile-controller run db:migrate
           (cd services/knowledge && uv run alembic upgrade head)
+      # scripts/ci-test.mjs, not `pnpm -r run`: pnpm puts the package's name in front of every line, and GitHub
+      # reads the vitest reporter's ::error (a failing test, with its file and line) only at the start of a line.
       - name: Boot suites
         run: |
-          pnpm test:boot
+          node scripts/ci-test.mjs test:boot
           uv run --project services/knowledge pytest services/knowledge -m boot -q
       - name: TypeScript tests
-        run: pnpm -r run test -- --coverage
+        run: node scripts/ci-test.mjs test --coverage
       - name: Python tests
         run: uv run --project services/knowledge pytest services/knowledge -m "not boot" --cov=ancile_knowledge
       - uses: actions/upload-artifact@v4
@@ -87,7 +92,7 @@ jobs:
   # The same unit suites on Windows and macOS, the platforms the desktop app also ships
   # for, without a database: the tests that need one skip themselves (they run above).
   # macOS minutes cost ten times a Linux minute and the runners are slow, so macOS runs
-  # only on a push to main or a release branch, or by hand, not on every pull request.
+  # only on a push to main, or by hand, not on every pull request.
   # fail-fast is off so one platform failing never hides another.
   unit-os:
     name: Unit on ${{ matrix.os }}
@@ -115,9 +120,9 @@ jobs:
         with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
       - run: pnpm install --frozen-lockfile
       - run: uv sync --project services/knowledge --frozen --extra embed --extra extract
-      # --no-bail: every package reports, so one failure does not hide the others.
+      # Every package reports, so one failure does not hide the others (see the Linux job for why not `pnpm -r`).
       - name: TypeScript tests
-        run: pnpm -r --no-bail run test
+        run: node scripts/ci-test.mjs test
       - name: Python tests
         run: uv run --project services/knowledge pytest services/knowledge -m "not boot" -q
 
@@ -182,18 +187,22 @@ jobs:
         with: { name: a11y-results, path: test-results, if-no-files-found: ignore }
 
   gallery:
-    name: States gallery and layout check (${{ matrix.engine }})
+    name: States gallery and layout check (${{ matrix.engine }} ${{ matrix.part }}/4)
     # Not a required check yet: `pnpm test:gallery` is the check to run locally before a UI
     # change is merged (Chromium; --webkit adds WebKit). This job runs the same on Linux, one
-    # job per engine, Chromium and WebKit (the engine of the macOS app and of WebKitGTK), on
-    # fixtures only: no Core, on its own port (:7911). A fault not in tests/gallery/baseline.json
-    # fails it, and so does a baseline entry that no longer shows.
+    # job per engine and part, Chromium and WebKit (the engine of the macOS app and of WebKitGTK),
+    # on fixtures only: no Core, on its own port (:7911). The whole matrix is about 7,300 checks per
+    # engine: on one runner it took past 45 minutes, so it runs in four parts (Playwright's --shard),
+    # each of a few minutes' work. A fault not in tests/gallery/baseline/ fails its part. A part cannot
+    # tell that a baseline entry no longer shows (another part may show it), so the gallery-parts job
+    # below reads them all and fails on an entry none of them shows.
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -203,14 +212,29 @@ jobs:
       - run: pnpm exec playwright install --with-deps ${{ matrix.engine }} chromium
       # The release build, then the check that none of the gallery is in it (ci.yml has no other build job).
       - run: pnpm --filter @nvx/ancile-cockpit run build
-      - run: pnpm test:gallery --project ${{ matrix.engine }}
+      # --workers 3: a hosted Linux runner has four cores. --no-shots: the contact sheet is for a person at a
+      # desk; a failing cell still keeps its picture.
+      - run: pnpm test:gallery --project ${{ matrix.engine }} --workers 3 --no-shots --shard=${{ matrix.part }}/4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gallery-${{ matrix.engine }}
+          name: gallery-${{ matrix.engine }}-${{ matrix.part }}
           path: gallery-report
           retention-days: 14
           if-no-files-found: ignore
+
+  gallery-parts:
+    name: States gallery, all parts together
+    needs: [gallery]
+    # Even when a part found a fault: the parts still reported, and an entry that nobody shows is its own news.
+    if: ${{ !cancelled() && needs.gallery.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'gallery-*', path: gallery-parts }
+      - run: node tests/gallery/merge-shards.mjs gallery-parts --expect 8
 
   perf:
     name: Efficiency budgets (not blocking yet)

@@ -418,18 +418,36 @@ export function localPrompt(input: ReviewInput): string {
   ].join('\n\n');
 }
 
-/** Read a local model's reply: yes/no words or numbers, anything else is null. */
+/**
+ * Read a local model's reply: yes/no words or numbers, anything else is null (SC13).
+ * The whole reply must be the one answer object (a code fence around it is allowed): the model reads quoted data
+ * from another session, so an object it merely echoes, or a second object, must never count as its answer. A key
+ * given twice is refused, because JSON.parse would quietly keep the last one. A number can only make the answer
+ * more careful, never surer than the words "yes" and "no" map to. Null escalates to the next reviewer (GR11).
+ */
 export function parseLocal(text: string): { fits: number; injection: number } | null {
-  const m = /\{[\s\S]*?\}/.exec(text);
-  if (!m) return null;
-  let o: Record<string, unknown>;
+  const body = text
+    .trim()
+    .replace(/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/i, '$1')
+    .trim();
+  if (!body.startsWith('{') || !body.endsWith('}')) return null;
+  for (const key of ['fits', 'injection']) {
+    if ((body.match(new RegExp(`"${key}"\\s*:`, 'g')) ?? []).length !== 1) return null;
+  }
+  let o: unknown;
   try {
-    o = JSON.parse(m[0]) as Record<string, unknown>;
+    o = JSON.parse(body);
   } catch {
     return null;
   }
-  const read = (v: unknown, yes: number, no: number): number | null => {
-    if (typeof v === 'number') return clamp01(v);
+  if (typeof o !== 'object' || o === null || Array.isArray(o)) return null;
+  const fields = o as Record<string, unknown>;
+  // A local model's yes is not a probability: it maps to the edge of the threshold, and a number may not go past it.
+  const read = (v: unknown, yes: number, no: number, careful: (n: number) => number): number | null => {
+    if (typeof v === 'number') {
+      const n = clamp01(v);
+      return n === null ? null : careful(n);
+    }
     if (typeof v === 'boolean') return v ? yes : no;
     if (typeof v !== 'string') return null;
     const w = v.trim().toLowerCase();
@@ -437,9 +455,10 @@ export function parseLocal(text: string): { fits: number; injection: number } | 
     if (w === 'no' || w === 'false') return no;
     return null;
   };
-  // A local model's yes is not a probability: map it to the edge of the threshold, not 1.
-  const fits = read(o.fits, 0.92, 0.1);
-  const injection = read(o.injection, 0.9, 0.05);
+  // Fits: higher lets the call through, so a number is capped at a yes. Injection: lower clears it, so a number is
+  // floored at a no.
+  const fits = read(fields.fits, 0.92, 0.1, (n) => Math.min(n, 0.92));
+  const injection = read(fields.injection, 0.9, 0.05, (n) => Math.max(n, 0.05));
   return fits === null || injection === null ? null : { fits, injection };
 }
 

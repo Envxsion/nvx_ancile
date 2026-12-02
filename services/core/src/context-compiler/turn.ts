@@ -8,7 +8,10 @@
  *           |  packs context: the memory pack (which gets a hook the
  *           |  memory service runs on the files it gathered), the
  *           |  limits of a search, the passages it found, and the
- *           |  task state it adds. Each also writes the receipt.
+ *           |  task state it adds. Each also writes the receipt. RX1:
+ *           |  `retrieve` asks every planned store (the sources among
+ *           |  them) in one call, and `slice` gives another model of
+ *           |  the same run its part of what was found.
  *  How      |  `turnContext` returns the compiler's turn, or, with no
  *           |  compiler, a plain one that packs exactly as the
  *           |  conductor did before: per-source cap, the block's own
@@ -25,7 +28,7 @@
  * ------------------------------------------------------------------
  */
 
-import type { ContextPartWrite, ModelConfig, SearchResponse } from '@nvx/contracts';
+import type { ContextPartWrite, ModelConfig, SearchResponse, SliceLine } from '@nvx/contracts';
 import {
   capPerSource,
   DEFAULT_LIMITS,
@@ -35,9 +38,19 @@ import {
 } from '../conductor/retrieval';
 import { approxTokens } from '../memory/inject';
 import { logFor } from '../obs/logger';
+import { relatedBlock } from '../retrieval/block';
 import { groundCompiled } from './evidence';
 import { type MemoryPlan, memoryCompile, type PackCompile } from './memory';
+import {
+  type RetrieveAsk,
+  type Retrieved,
+  retrieveTurn,
+  sliceLine,
+  targetOf,
+  UNKNOWN_WINDOW,
+} from './retrieve';
 import type { ContextCompiler } from './service';
+import { buildSlice } from './slices';
 import { chooseMode, MODES, roomOf, stableMode } from './table';
 
 const log = logFor('context-compiler');
@@ -51,6 +64,20 @@ export interface TurnContext {
   limits(base: RetrievalLimits | undefined, model: ModelConfig | undefined): Promise<RetrievalLimits>;
   /** Choose, order and number the passages a search found. */
   ground(response: SearchResponse, limits: RetrievalLimits, meta: Meta): Promise<Grounding>;
+  /**
+   * RX1: search the sources (when there is something to search) and ask the other stores the plan names, fuse, and
+   * give back the numbered passages, the block of related work and the notes memory should read. Without the
+   * retrieval planner wired, exactly `ground` of the search, as before. Never throws.
+   */
+  retrieve(ask: RetrieveAsk): Promise<Retrieved>;
+  /** RX1: the memory notes to read for this question, as `retrieve` found them (`path#key` to relevance); undefined: as before. */
+  picked(): ReadonlyMap<string, number> | undefined;
+  /**
+   * RX1 step 2: what one more model of this run is given, from the same fused list: the turn's passages that fit
+   * its window, price and job (numbered as the turn's are) and its block of related work. Null when `retrieve`
+   * has not run or the planner is not wired; the caller then gives every model the turn's own block.
+   */
+  slice(model: ModelConfig | undefined, role?: 'answer' | 'check' | 'route'): Promise<TurnSlice | null>;
   /** The task state added to the request, noted in the receipt; returned as it came. */
   task(text: string): Promise<string>;
   /** Memory was not read for this turn (a scope or a private notebook says no). Always null: the pack's answer. */
@@ -63,19 +90,44 @@ export interface TurnContext {
   mail(): Promise<string>;
 }
 
+/** What one model of a run is given of the turn's retrieval. */
+export interface TurnSlice {
+  /** The turn's numbered passages that fit this model, in the turn's numbering; '' when none. */
+  passages: string;
+  /** Related work from other conversations, skills and what has been learned; '' when none. */
+  related: string;
+  line: SliceLine;
+  /** The block for a step: the passages, what goes after them (linked summaries), the related work, then what comes last. */
+  block(afterPassages: string, last: string): string;
+}
+
+/** The search as the conductor made it before the retrieval planner: the compiler's `ground` of what it found. */
+async function searchAndGround(ground: TurnContext['ground'], ask: RetrieveAsk): Promise<Retrieved> {
+  if (!ask.sources) return { grounding: null, related: '' };
+  try {
+    const { response, via } = await ask.sources.search();
+    return {
+      grounding: await ground(response, ask.sources.limits, { ...ask.sources.meta, via }),
+      related: '',
+    };
+  } catch (err) {
+    return { grounding: null, related: '', sourcesError: err };
+  }
+}
+
 /** The conductor as it was before the compiler: no receipt, the packers' own limits. */
 export const NO_CONTEXT: TurnContext = {
   memory: () => undefined,
   limits: async (base) => base ?? DEFAULT_LIMITS,
   ground: async (response, limits, meta) =>
     groundingFrom({ ...response, hits: capPerSource(response.hits, limits.k, limits.perSource) }, meta),
+  retrieve: (ask) => searchAndGround(NO_CONTEXT.ground, ask),
+  picked: () => undefined,
+  slice: async () => null,
   task: async (text) => text,
   kept: async () => null,
   mail: async () => '',
 };
-
-/** A window when no model could be named (a flow's steps name their own). */
-const UNKNOWN_WINDOW = 128_000;
 
 export interface TurnFacts {
   threadId: string;
@@ -171,6 +223,102 @@ export class ActiveTurn implements TurnContext {
       // The same for the passages: numbered and packed as before the compiler.
       log.warn({ err }, 'the context compiler could not pick the passages; they are packed as before');
       return NO_CONTEXT.ground(response, limits, meta);
+    }
+  }
+
+  /** What `retrieve` found, for the slices of the other models of the run. */
+  private across: { ask: RetrieveAsk; got: Retrieved } | undefined;
+
+  async retrieve(ask: RetrieveAsk): Promise<Retrieved> {
+    const cross = this.c.deps.cross;
+    const plain = () => searchAndGround((r, l, m) => this.ground(r, l, m), ask);
+    if (!cross) return plain();
+    try {
+      const plan =
+        this.evidence ?? (await this.turnPlan(ask.model?.context_window ?? UNKNOWN_WINDOW, undefined));
+      const got = await retrieveTurn(
+        cross,
+        this.c.crossCache,
+        {
+          threadId: this.t.threadId,
+          userMessageId: this.t.userMessageId,
+          taskClass: this.t.taskClass,
+          plan,
+          record: this.record,
+          ground: (response, limits, meta, mustId) =>
+            groundCompiled(response, limits, plan, meta, this.record, mustId),
+        },
+        ask,
+      );
+      this.across = { ask, got };
+      return got;
+    } catch (err) {
+      // The turn is answered as it was before retrieval across stores: the sources searched and numbered alone.
+      log.warn({ err }, 'retrieval across stores failed; the sources are searched alone');
+      this.across = undefined;
+      return plain();
+    }
+  }
+
+  picked(): ReadonlyMap<string, number> | undefined {
+    return this.across?.got.picked;
+  }
+
+  async slice(
+    model: ModelConfig | undefined,
+    role: 'answer' | 'check' | 'route' = 'answer',
+  ): Promise<TurnSlice | null> {
+    const a = this.across;
+    const run = a?.got.run;
+    if (!a || !run) return null;
+    try {
+      const window = model?.context_window ?? UNKNOWN_WINDOW;
+      const { mode, reason } = chooseMode({
+        taskClass: this.t.taskClass,
+        handoff: await this.inHandoff(),
+        window,
+      });
+      const found = run.sources?.found() ?? null;
+      const hitsById = new Map((found?.response.hits ?? []).map((h) => [h.chunk_id, h] as const));
+      const s = buildSlice({
+        fused: run.crossed.fused.items,
+        target: targetOf(model, role, true),
+        mode,
+        modeReason: reason,
+        opening: `${this.t.threadId}|${this.t.userMessageId}`,
+        hitOf: (id) => hitsById.get(id),
+        limits: a.ask.sources?.limits ?? { k: 8, perSource: 4 },
+        ...(found && { via: found.via }),
+      });
+      // The passages keep the turn's numbers: the answer's [n] is resolved against the turn's own list.
+      let passages = '';
+      const grounded = a.got.grounding;
+      if (grounded && found && a.ask.sources) {
+        const fits = new Set(s.evidence?.got.chosen.map((c) => c.id) ?? []);
+        const turnHits = grounded.trace.hits.flatMap((h) => hitsById.get(h.chunk_id) ?? []);
+        const only = new Set(turnHits.filter((h) => fits.has(h.chunk_id)).map((h) => h.chunk_id));
+        if (only.size)
+          passages = groundingFrom(
+            { ...found.response, hits: turnHits },
+            { ...a.ask.sources.meta, via: found.via, blockChars: Number.POSITIVE_INFINITY, only },
+          ).block;
+      }
+      const related = relatedBlock(
+        s.kept
+          .filter((f) => f.c.store === 'skills' || f.c.store === 'signals' || f.c.store === 'threads')
+          .map((f) => ({
+            store: f.c.store,
+            label: f.c.provenance.label,
+            text: f.c.text,
+            at: f.c.provenance.at,
+          })),
+      );
+      const block = (after: string, last: string) =>
+        [passages, after, related, last].filter(Boolean).join('\n\n');
+      return { passages, related, line: sliceLine(s), block };
+    } catch (err) {
+      log.warn({ err }, "a model's slice could not be cut; it is given the turn's own block");
+      return null;
     }
   }
 

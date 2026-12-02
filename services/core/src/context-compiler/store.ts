@@ -117,7 +117,13 @@ export class PgReceiptStore implements ReceiptStore {
  */
 export function assembleReceipt(row: ReceiptRow): ContextReceipt {
   const parts = Object.values(row.parts).filter((p): p is ContextPartWrite => !!p);
-  const header = row.parts.evidence ?? row.parts.memory ?? row.parts.ranked ?? row.parts.task ?? parts[0];
+  const header =
+    row.parts.evidence ??
+    row.parts.memory ??
+    row.parts.ranked ??
+    row.parts.task ??
+    row.parts.retrieval ??
+    parts[0];
   const all: ContextItem[] = parts.flatMap((p) => p.items);
   const budgets: Record<ContextSection, number> = { rules: 0, facts: 0, recent: 0, evidence: 0 };
   for (const p of parts) for (const s of SECTIONS) budgets[s] += p.budgets[s] ?? 0;
@@ -154,6 +160,8 @@ export function assembleReceipt(row: ReceiptRow): ContextReceipt {
     items,
     counts: { included: kept.length, left_out: out.length, by_reason },
     not_listed: all.length - items.length,
+    // RX1: which stores were asked, which were left out and why (older answers have none).
+    ...(row.parts.retrieval?.retrieval && { retrieval: row.parts.retrieval.retrieval }),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };

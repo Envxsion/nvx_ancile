@@ -56,6 +56,8 @@ export function chooseEvidence(
   limits: { k: number; perSource: number },
   plan: Pick<MemoryPlan, 'mode' | 'room'>,
   via?: ReadonlyMap<string, unknown>,
+  /** RX1: the passage the fused ranking found best of all the stores' items goes in whatever the room. */
+  mustId?: string,
 ) {
   const row = MODES[plan.mode];
   const room = sectionBudgets(plan.mode, plan.room).evidence;
@@ -64,10 +66,9 @@ export function chooseEvidence(
   const kept = capPerSource(hits, limits.k, limits.perSource);
   const best = kept.reduce((m, h) => Math.max(m, scoreOf(h)), 0);
   const isVia = (h: SearchHit) => !!via?.has(h.chunk_id);
-  const first = kept.reduce<SearchHit | undefined>(
-    (b, h) => (!b || scoreOf(h) > scoreOf(b) ? h : b),
-    undefined,
-  );
+  const first =
+    kept.find((h) => h.chunk_id === mustId) ??
+    kept.reduce<SearchHit | undefined>((b, h) => (!b || scoreOf(h) > scoreOf(b) ? h : b), undefined);
   const cands = kept.map(
     (h): Candidate => ({
       id: h.chunk_id,
@@ -103,8 +104,9 @@ export async function groundCompiled(
   plan: MemoryPlan,
   meta: Meta,
   write: (w: ContextPartWrite) => Promise<void>,
+  mustId?: string,
 ): Promise<Grounding> {
-  const { got, chosen, room } = chooseEvidence(response.hits, limits, plan, meta.via);
+  const { got, chosen, room } = chooseEvidence(response.hits, limits, plan, meta.via, mustId);
   const grounding = groundingFrom(
     { ...response, hits: strongestAtEnds(chosen) },
     // The compiler already fitted the room: the block's own cut must not cut again.

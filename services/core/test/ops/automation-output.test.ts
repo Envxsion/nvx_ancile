@@ -1,7 +1,7 @@
 /**
  * ------------------------------------------------------------------
  *  Title    |  Automation output
- *  Ref      |  ROADMAP AU1 · services/core/src/automations/userJobs.ts
+ *  Ref      |  ROADMAP AU1 Â· services/core/src/automations/userJobs.ts
  *  ID       |  core
  * ------------------------------------------------------------------
  *  Purpose  |  Where an automation's answer goes (a new thread, one
@@ -23,8 +23,15 @@ import { MemoryRunStore } from '../../src/runs/store';
 import { MemoryThreadRepo } from '../../src/threads/repo';
 import { testOwnerAction } from '../support/ownerAction';
 
+const START = '2026-10-08T09:00:10+11:00';
+/**
+ * The date in a title is the computer's own: 8 Oct where the clock is Melbourne's, 7 Oct on a runner set to UTC.
+ * The test says which, instead of assuming where it runs.
+ */
+const TODAY = new Date(START).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
 function rig(opts: { notebooks?: Record<string, string>; threadExists?: boolean } = {}) {
-  let now = new Date('2026-10-08T09:00:10+11:00');
+  let now = new Date(START);
   const repo = new MemoryThreadRepo();
   const runs = new MemoryRunStore();
   const notes: { notebook_id: string; title: string; content_md: string }[] = [];
@@ -98,7 +105,10 @@ describe('Output: a new thread each time (today)', () => {
     for (const run of r.runs.runs.values()) run.status = 'succeeded';
     await r.run(a.id);
     expect(r.allThreads()).toHaveLength(2);
-    expect(r.allThreads().map((t) => t.title)).toEqual(['Morning brief, 8 Oct', 'Morning brief, 8 Oct']);
+    expect(r.allThreads().map((t) => t.title)).toEqual([
+      `Morning brief, ${TODAY}`,
+      `Morning brief, ${TODAY}`,
+    ]);
   });
 });
 
@@ -202,9 +212,9 @@ describe('Output: a note in a notebook', () => {
     const a = await r.make({ output: { kind: 'notebook_note', notebook_id: 'nbk_pumps' } });
     const v = await r.run(a.id);
     expect(r.notes).toEqual([
-      { notebook_id: 'nbk_pumps', title: 'Morning brief, 8 Oct', content_md: 'Pump 3 was replaced.' },
+      { notebook_id: 'nbk_pumps', title: `Morning brief, ${TODAY}`, content_md: 'Pump 3 was replaced.' },
     ]);
-    expect(v?.last_detail).toBe('Added the note "Morning brief, 8 Oct" to Pumps.');
+    expect(v?.last_detail).toBe(`Added the note "Morning brief, ${TODAY}" to Pumps.`);
     expect(v?.last_href).toBe('/n/nbk_pumps');
     expect(r.allThreads()[0]?.archived_at).not.toBeNull();
   });
@@ -300,7 +310,7 @@ describe('an approval still waiting from the last run', () => {
     r.answers.push({ text: 'Wants to write a file.', status: 'waiting_approval' }, { text: 'Fine.' });
     const first = await r.run(a.id);
     expect(first?.last_detail).toContain(
-      'Waiting for your approval in "Morning brief, 8 Oct". The next run waits for it.',
+      `Waiting for your approval in "Morning brief, ${TODAY}". The next run waits for it.`,
     );
     const threadsAfterFirst = r.allThreads().length;
 

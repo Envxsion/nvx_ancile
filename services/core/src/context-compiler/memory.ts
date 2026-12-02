@@ -46,7 +46,7 @@ import {
   PACK_HEADER,
 } from '../memory/inject';
 import { DEFAULT_MEMORY_CONFIG } from '../memory/service';
-import { type Candidate, compile } from './compile';
+import { type Candidate, compile, tierFor } from './compile';
 import { RANKED_SHARE_OF_FACTS, SECTIONS, sectionBudgets } from './table';
 
 /** What `memory.pack` hands over and gets back (the service owns the type's one use). */
@@ -137,7 +137,7 @@ export function candidatesOf(
         score,
         state,
         tokens: approxTokens(bulletOf(e)) + 1,
-        tier: e.byYou ? 3 : state === 'confirmed' ? 2 : state === 'suggested' ? 1 : 0,
+        tier: tierFor(state, !!e.byYou),
         priority: f.priority,
         rank: e.relevance ?? e.confidence ?? 0.5,
         ...(e.at && { at: e.at }),

@@ -15,12 +15,31 @@ import { E2E_AUTH_STATE } from './global-setup';
 
 // Backend specs run against the test profile (`pnpm start:e2e`, Cockpit on
 // :7801) so your everyday stack on :7701 can keep running beside it.
-/** The fixtures-only Cockpit: its own port, and a Core address where nothing listens. */
-export const FIXTURES_PORT = '7901';
+/**
+ * Ports this suite never serves on and never points a browser at: the everyday stack (7700, 7701), the test
+ * profile's Core and Cockpit when the run has no backend (7800, 7801), the states gallery (7911, 7912) and
+ * Postgres (5433, 5434). A suite that reached one of them would run against your own workspace.
+ */
+const NEVER_SERVE_ON = new Set([7700, 7701, 7800, 7801, 7911, 7912, 5433, 5434]);
+/**
+ * The fixtures-only Cockpit: its own port (E2E_FIXTURES_PORT names another, for a second run beside the
+ * first), and a Core address where nothing listens.
+ */
+export const FIXTURES_PORT = process.env.E2E_FIXTURES_PORT ?? '7901';
+if (NEVER_SERVE_ON.has(Number(FIXTURES_PORT)) || !/^\d{4,5}$/.test(FIXTURES_PORT))
+  throw new Error(
+    `E2E_FIXTURES_PORT=${FIXTURES_PORT} is a port this suite never serves on. Leave it unset (7901).`,
+  );
 export const NO_CORE_URL = 'http://127.0.0.1:9';
 const baseURL =
   process.env.E2E_BASE_URL ??
   (process.env.E2E_BACKEND ? 'http://localhost:7801' : `http://localhost:${FIXTURES_PORT}`);
+if (!process.env.E2E_BACKEND && process.env.E2E_BASE_URL) {
+  // Fixtures-only against a server you started yourself: never the everyday stack or the gallery.
+  const port = Number(new URL(process.env.E2E_BASE_URL).port);
+  if (NEVER_SERVE_ON.has(port))
+    throw new Error(`E2E_BASE_URL points at :${port}, which is not a server this suite may drive.`);
+}
 /** The Controller restart journey has its own project (see 'restart' below). */
 const RESTART = /restart\.spec\.ts$/;
 const external = Boolean(process.env.E2E_BASE_URL || process.env.E2E_BACKEND);
@@ -114,7 +133,9 @@ export default defineConfig({
         url: baseURL,
         cwd: '../..',
         env: { COCKPIT_PORT: FIXTURES_PORT, ANCILE_CORE_URL: NO_CORE_URL },
-        reuseExistingServer: !process.env.CI,
+        // Never attach to a server that is already there: it could be anyone's app. A busy port stops the run
+        // instead (E2E_REUSE_SERVER=1 opts in for a server you started yourself on the fixtures port).
+        reuseExistingServer: process.env.E2E_REUSE_SERVER === '1',
         timeout: 120_000,
       },
 });

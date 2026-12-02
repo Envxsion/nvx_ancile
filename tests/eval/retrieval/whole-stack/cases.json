@@ -1,0 +1,153 @@
+{
+  "about": "Labelled questions for the whole-stack retrieval eval (RX1). `expect` is a list of groups: a group is items that say the same thing (a note and the passage it repeats), and the question is answered when any of its items is found, since the fusion keeps only the one of higher authority. `stores` is what a good plan would ask (the stub planner answers with it; the real one is a model). `cite` is a passage the answer should be able to cite by number: set only where nothing else says the same, so it is never merged away.",
+  "cases": [
+    {
+      "id": "prime",
+      "question": "How do I prime the ZX-4410 pump before first use?",
+      "expect": [["memory:FAILURES/pumps.md#prime-first", "sources:pump_c1"]],
+      "stores": ["memory", "sources"]
+    },
+    {
+      "id": "e17",
+      "question": "What does error code E-17 mean on the pump?",
+      "expect": [["sources:pump_c2"]],
+      "stores": ["sources", "skills"],
+      "cite": "pump_c2"
+    },
+    {
+      "id": "torque",
+      "question": "What torque should I quote for the pump seal housing bolts?",
+      "expect": [["sources:pump_c3"], ["memory:FAILURES/pumps.md#seal-torque"]],
+      "stores": ["memory", "sources"],
+      "cite": "pump_c3"
+    },
+    {
+      "id": "seal-hours",
+      "question": "How often should the pump shaft seal be replaced?",
+      "expect": [["sources:pump_c3"]],
+      "stores": ["sources"],
+      "cite": "pump_c3"
+    },
+    {
+      "id": "pump-temp",
+      "question": "What is the maximum operating temperature of the ZX-4410?",
+      "expect": [["sources:pump_c4"]],
+      "stores": ["sources"],
+      "cite": "pump_c4"
+    },
+    {
+      "id": "feed",
+      "question": "How do I feed my sourdough starter?",
+      "expect": [["sources:bread_c1"]],
+      "stores": ["sources", "memory"],
+      "cite": "bread_c1"
+    },
+    {
+      "id": "bake",
+      "question": "What temperature do I bake the loaf at?",
+      "expect": [["sources:bread_c2"]],
+      "stores": ["sources", "skills"],
+      "cite": "bread_c2"
+    },
+    {
+      "id": "acetone",
+      "question": "My starter smells of acetone, what should I do?",
+      "expect": [["sources:bread_c3"], ["threads:thr_m4"]],
+      "stores": ["sources", "threads"],
+      "cite": "bread_c3"
+    },
+    {
+      "id": "revenue",
+      "question": "What was revenue in the third quarter?",
+      "expect": [["sources:rep_c1"]],
+      "stores": ["sources"],
+      "cite": "rep_c1"
+    },
+    {
+      "id": "costs",
+      "question": "What happened to operating costs in the third quarter?",
+      "expect": [["sources:rep_c2"]],
+      "stores": ["sources", "threads"],
+      "cite": "rep_c2"
+    },
+    {
+      "id": "headcount",
+      "question": "What was the headcount at the end of the third quarter?",
+      "expect": [["sources:rep_c3"]],
+      "stores": ["sources"],
+      "cite": "rep_c3"
+    },
+    {
+      "id": "summarise",
+      "question": "Summarise the quarterly report for me",
+      "expect": [["skills:skl_report"]],
+      "stores": ["skills", "sources"]
+    },
+    {
+      "id": "dates",
+      "question": "How should I write dates in the letter?",
+      "expect": [["memory:STANDARDS/writing.md#dates"]],
+      "stores": ["memory"]
+    },
+    {
+      "id": "vat",
+      "question": "Should I quote the quarterly invoice total with VAT?",
+      "expect": [["memory:FAILURES/finance.md#vat"], ["threads:thr_m6"]],
+      "stores": ["memory", "threads"]
+    },
+    {
+      "id": "speed",
+      "question": "What speed did we decide to run the pump at during commissioning?",
+      "expect": [["threads:thr_m1"]],
+      "stores": ["threads"]
+    },
+    {
+      "id": "board",
+      "question": "What did we say about the board update?",
+      "expect": [["threads:thr_m3"]],
+      "stores": ["threads"]
+    },
+    {
+      "id": "letter",
+      "question": "How do I write a customer letter?",
+      "expect": [["skills:skl_letter"], ["memory:STANDARDS/tone.md#plain"]],
+      "stores": ["skills", "memory"]
+    },
+    {
+      "id": "log",
+      "question": "What should be logged during commissioning?",
+      "expect": [["threads:thr_m2"]],
+      "stores": ["threads"]
+    },
+    {
+      "id": "learned",
+      "question": "Which model has been corrected a lot on everyday questions?",
+      "expect": [["signals:local/helper|chat.default"]],
+      "stores": ["signals"]
+    },
+    {
+      "id": "expenses",
+      "question": "How do I claim expenses for the train?",
+      "expect": [["skills:skl_expenses"], ["threads:thr_m5"]],
+      "stores": ["skills", "threads"]
+    },
+    {
+      "id": "units",
+      "question": "What units should I use for liquid volume, litres or gallons?",
+      "expect": [["memory:STANDARDS/writing.md#units"]],
+      "stores": ["memory"]
+    },
+    {
+      "id": "warehouse",
+      "question": "What is the plan for the warehouse?",
+      "expect": [["threads:thr_m7"]],
+      "stores": ["threads", "sources"]
+    },
+    {
+      "id": "diagnose",
+      "question": "Diagnose a pump fault",
+      "expect": [["skills:skl_pump"], ["sources:pump_c2"]],
+      "stores": ["skills", "sources"]
+    }
+  ]
+}

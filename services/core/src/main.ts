@@ -1962,6 +1962,22 @@ async function main() {
     memory: config.memory,
     index: memoryIndex,
     packFirstTurn: cc5.firstTurnFromPack,
+    // RX1: one retrieval planner across memory, sources, other threads, skills and what has been learned.
+    cross: w22.wireRx1({
+      sql,
+      workspaceId: owner.workspaceId,
+      kn,
+      index: memoryIndex,
+      memory: config.memory ?? DEFAULT_MEMORY_CONFIG,
+      vectors: memoryIndexSink.vectorStore(),
+      notebooks: notebookLookup({ workspaceId: owner.workspaceId, notebooks, scopes: scopeStore }),
+      threads,
+      signals: signalLayer,
+      registry,
+      gateway: gateway.as('knowledge'),
+      promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
+      scopes,
+    }),
   });
   const claudeLive: ClaudeCodeLive = new ClaudeCodeLive({
     // A4: a folder's own Claude Code settings load only once the person has trusted the folder.

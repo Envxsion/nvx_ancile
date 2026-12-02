@@ -18,8 +18,16 @@
 |---|---|---|
 | Unit and integration | Linux, with Postgres | Every unit suite, the database tests, the boot suites, coverage |
 | Unit on windows-latest | Windows | The unit suites without a database (the database tests skip themselves) |
-| Unit on macos-latest | macOS | The same, on a push to `main` or a `release/**` branch only (macOS minutes are slow and dear) |
+| Unit on macos-latest | macOS | The same, on a push to `main` only (macOS minutes are slow and dear) |
 | Accessibility, End to end | Linux | The Cockpit in Chromium, then the crawl in Chromium and in WebKit |
+
+CI runs once per commit: a push triggers it on `main` only, a pull request triggers it for its own branch, and `workflow_dispatch` runs it by hand.
+
+A failing test shows as an annotation with its file and line on the run page, which anyone can read without a GitHub login (the full log needs one). Vitest turns its `github-actions` reporter on by itself when `GITHUB_ACTIONS` is `true` and the config names no reporters. The TypeScript suites run through `node scripts/ci-test.mjs [test|test:boot] [args]`, not `pnpm -r run test`: pnpm puts the package's name in front of every line it prints, and GitHub reads a workflow command (`::error ...`) only at the start of a line, so the annotations never showed. pytest prints the same annotations from `services/knowledge/tests/conftest.py`.
+
+The states gallery takes about 7,300 checks per engine, which is more than 45 minutes on one hosted runner, so CI runs it in four parts per engine (`pnpm test:gallery --shard=2/4`). Each part fails on a fault that is not in the baseline. A part cannot tell that a baseline entry no longer shows, so the `gallery-parts` job reads every part's `gallery-report/shard.json` (`node tests/gallery/merge-shards.mjs <folder> --expect 8`) and fails on an entry none of them shows.
+
+`pnpm test:e2e` without `E2E_BACKEND` starts its own Cockpit on `:7901` with no Core behind it. `E2E_FIXTURES_PORT` moves it (for a second run beside the first); the config refuses 7700, 7701, 7800, 7801, 7911, 7912, 5433 and 5434, and it never attaches to a server that is already listening (`E2E_REUSE_SERVER=1` opts in for one you started on the fixtures port). The pages under `/testbed/` load `src/styles/all`, as the app and the gallery do; a short list of their own once left the lightbox's buttons without their sizes.
 
 Postgres stays on Linux because GitHub's service containers and the pgvector image are Linux only. The apps draw with different engines (Chromium on Windows, Safari's WebKit on macOS, WebKitGTK on Linux), so the crawl runs in WebKit too: `E2E_BACKEND=1 E2E_CRAWL=1 pnpm test:e2e crawl --project=webkit-dark --project=webkit-light` against `pnpm start:e2e`. Install it once with `pnpm exec playwright install webkit`. A test that only makes sense on one platform skips itself with a comment saying why.
 

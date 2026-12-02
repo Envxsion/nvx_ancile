@@ -15,17 +15,9 @@
  * ------------------------------------------------------------------
  */
 
-import '@nvx/aperture/tokens.css';
-import '@nvx/aperture/ancile.css';
-import '@nvx/aperture/prefs.css';
-import '../src/styles/base.css';
-import '../src/styles/shell.css';
-import '../src/styles/thread.css';
-import '../src/styles/overlays.css';
-import '../src/styles/kit.css';
-import '../src/styles/code.css';
-import '../src/styles/interpreter.css';
-import '../src/styles/images.css';
+// Every stylesheet the app loads, so the page is styled as the app is. A short list of its own left the
+// Aperture buttons without their sizes, and the lightbox's tools drew 14 px wide.
+import '../src/styles/all';
 
 import { TooltipProvider } from '@nvx/aperture';
 import type { ImageGenerateResult, Part } from '@nvx/contracts';

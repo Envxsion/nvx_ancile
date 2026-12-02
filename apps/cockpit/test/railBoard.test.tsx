@@ -95,7 +95,9 @@ function wire(id: string, extra: Record<string, unknown> = {}, settings: Record<
     pinned_at: null,
     archived_at: null,
     created_at: '',
-    updated_at: ago(600),
+    // Minutes ago, so these threads are under Today whatever the hour. Ten hours ago, as this was, is yesterday
+    // on a clock that reads before 10 am, and the grouping tests failed every night.
+    updated_at: ago(8),
     branches: 1,
     live: false,
     waiting: false,

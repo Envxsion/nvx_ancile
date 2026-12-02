@@ -1,0 +1,8 @@
+{
+  "about": "Floors for services/core/test/retrieval/whole-stack (RX1): the five stores asked together, offline. Measured 2 Dec 2026 on the hash embedder, which is deterministic, so a run repeats exactly. Every store asked, with no planning model: recall@5 0.978, recall@10 1.000, MRR 0.949, best item an expected one 0.913, expected items reaching the request 1.000, the best item kept in a 4,000-token window 1.000, every citation number pointing at its own passage 1.000 over 181 numbers, expected passages cited 1.000. A stub planner that names the right stores gives the same numbers and puts 45 per cent fewer candidates into the fusion (the stores that stay on this computer are asked as the plan is made, so the plan prunes what they gave instead of saving the asking). The floors sit a little under the measured numbers so a deliberate tuning change shows as a changed number first. Raise a floor when the numbers rise; never lower one without saying why in the commit. Knowledge's own recall is held by tests/eval/retrieval/thresholds.json.",
+  "fused": { "recall@5": 0.95, "recall@10": 0.98, "mrr": 0.92, "precision@1": 0.88 },
+  "kept": { "recall": 0.98 },
+  "small_window": { "best_kept": 1.0 },
+  "citations": { "marker_accuracy": 1.0, "source_cited": 0.95 },
+  "plan": { "fusion_saved": 0.4 }
+}

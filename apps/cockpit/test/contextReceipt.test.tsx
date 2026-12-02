@@ -158,12 +158,12 @@ const NOTES: Record<string, string> = {
 };
 
 /** Core's answers, read through the schema the real client reads them with. */
-function serve(context: 'receipt' | 'none' | 'strange') {
+function serve(context: 'receipt' | 'none' | 'strange', served: ContextReceipt = receipt) {
   mocked.get.mockImplementation(async (path: string, schema?: { parse(v: unknown): unknown }) => {
     const reply = (): unknown => {
       if (path.endsWith('/explain')) return explain;
       if (path.endsWith('/context')) {
-        if (context === 'receipt') return receipt;
+        if (context === 'receipt') return served;
         if (context === 'strange') return explain;
         throw new Error('404');
       }
@@ -223,6 +223,29 @@ describe('What went into this answer', () => {
     expect(within(weak as HTMLElement).getByText('Scored far below the best')).toBeInTheDocument();
   });
 
+  it('names a line from another conversation or a skill by where it came from, not as memory (RX1)', async () => {
+    serve('receipt', {
+      ...receipt,
+      sections: [{ section: 'recent', budget: 640, used: 30, included: 1, left_out: 1 }],
+      items: [
+        item('threads:m1', { section: 'recent', part: 'retrieval', source: 'Pump commissioning' }),
+        item('threads:m2', {
+          section: 'recent',
+          part: 'retrieval',
+          source: 'A private conversation',
+          included: false,
+          reason: 'private',
+        }),
+      ],
+      counts: { included: 1, left_out: 1, by_reason: { private: 1 } },
+    } as ContextReceipt);
+    wrap(<Receipt m={answer()} threadId="t1" />);
+    fireEvent.click(await screen.findByRole('button', { name: '1 used, 1 left out' }));
+    expect(screen.getByText('Pump commissioning')).toBeInTheDocument();
+    const closed = screen.getByText('A private conversation').closest('li');
+    expect(within(closed as HTMLElement).queryByText(/memory stays out/)).toBeNull();
+    expect(screen.queryByText('Memory')).toBeNull();
+  });
   it('is absent for an answer with no receipt, with no error shown', async () => {
     serve('none');
     wrap(<Receipt m={answer()} threadId="t1" />);

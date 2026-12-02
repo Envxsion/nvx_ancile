@@ -115,6 +115,9 @@ export function keystoneCore(c: StoryCtx, o: { search?: unknown } = {}) {
     c.api('GET', `/threads/*/${part}`, never);
   c.api('GET', '/flows/resolve', never);
   c.api('GET', '/repos/linked', never);
+  // Opening the bar gives Core the guide once (guideBrief.ts): Core holds a version, and is sent the guide.
+  c.api('GET', '/keystone/guide', { version: 'gallery' });
+  c.api('PUT', '/keystone/guide', {});
   c.api('GET', '/threads/search', o.search ?? { items: [] });
   c.api('POST', '/search', { hits: [], mode: 'text', embedder: null, ms: 3 });
   c.api('GET', '/memory/search', { items: [] });

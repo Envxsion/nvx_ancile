@@ -23,6 +23,7 @@
 
 import type { ContextItemState, ContextReceipt } from '@nvx/contracts';
 import { sectionMap } from './memory';
+import { CrossCache, type CrossWiring } from './retrieve';
 import { assembleReceipt, type ReceiptStore } from './store';
 import { type TurnContext, type TurnFacts, turnContext } from './turn';
 
@@ -39,10 +40,17 @@ export interface ContextCompilerDeps {
    * block the compiler puts in front of the question, or '' when none. Absent or throwing: none.
    */
   mail?: (q: { threadId: string; runId: string; userMessageId: string }) => Promise<string>;
+  /**
+   * RX1: the retrieval planner across every store (retrieval/cross.ts) and how a reader's privacy is read. Absent:
+   * the turn searches the sources alone, as before the planner.
+   */
+  cross?: CrossWiring;
 }
 
 export class ContextCompiler {
   readonly sectionOf: (path: string) => import('@nvx/contracts').ContextSection;
+  /** RX1: what the stores gave for a user's message, for a few seconds, so each model of a run takes a slice. */
+  readonly crossCache = new CrossCache();
 
   constructor(readonly deps: ContextCompilerDeps) {
     this.sectionOf = sectionMap(deps.types);

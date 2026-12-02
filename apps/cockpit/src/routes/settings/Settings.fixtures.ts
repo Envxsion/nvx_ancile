@@ -26,6 +26,7 @@ import {
 } from '@nvx/contracts';
 import { RestoreTestStatus } from '@nvx/contracts/recovery';
 import type { z } from 'zod';
+import { report as freeReport } from '../../free/free.fixtures';
 
 /** A fixture checked against the contract's own schema, so it cannot drift from what Core sends. */
 function fixture<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -313,6 +314,13 @@ export function declareCore(c: Declares, o: CoreOpts = {}): void {
   );
   c.api('GET', '/tools', { items: [] });
   c.api('GET', '/automations', { items: [] });
+  // The groups that read these on the way in find an install with none: no free model listed, no learned skill,
+  // no code server set up, no export or import running or made.
+  c.api('GET', '/free/offers', freeReport([]));
+  c.api('GET', '/skills', { skills: [], cap: 30 });
+  c.api('GET', '/code/servers', { servers: [] });
+  c.api('GET', '/portability/jobs', { items: [] });
+  c.api('GET', '/portability/exports', { folder: 'the exports folder', items: [] });
   c.api('GET', '/system/health', health(o.dark === true));
   c.api('GET', '/privacy/policy', privacy());
   const decisions = {

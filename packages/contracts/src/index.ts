@@ -146,6 +146,8 @@ export * from './prompts';
 export * from './reach';
 export * from './reliability';
 export * from './repos';
+// RX1: one retrieval planner across every store.
+export * from './retrieval-plan';
 export * from './retro';
 export * from './retro';
 export * from './retro';

@@ -56,7 +56,12 @@ export function RunUndo({
   const files = c.files.put_back + c.files.removed;
   const undone = c.undone && !c.undone.redone ? c.undone : null;
   return (
-    <p className="undo-line" data-off={c.off ?? undefined} data-undone={undone ? true : undefined}>
+    <p
+      className="undo-line"
+      data-text="meta"
+      data-off={c.off ?? undefined}
+      data-undone={undone ? true : undefined}
+    >
       <span className="undo-line__text">
         {undone ? 'Undone. ' : ''}
         {c.line}

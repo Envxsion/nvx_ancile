@@ -82,6 +82,8 @@ export function wireM11(d: {
   index: Pick<MemoryIndex, 'file'>;
   /** CC5: the first answer of a thread started from a handoff pack reads its memory in the handoff mode too. */
   packFirstTurn?: (threadId: string, headId: string | null) => Promise<boolean>;
+  /** RX1: the retrieval planner across every store (wiring/rx1.ts). Absent: the sources are searched alone. */
+  cross?: ContextCompilerDeps['cross'];
 }): {
   compiler: ContextCompiler;
   routes: Hono<AppEnv>[];
@@ -95,6 +97,7 @@ export function wireM11(d: {
       (await d.handoverSvc.holdsTools(q.threadId, q.headId, q.runId)) ||
       ((await d.packFirstTurn?.(q.threadId, q.headId).catch(() => false)) ?? false),
     skipped: skippedNotes(d.index),
+    ...(d.cross && { cross: d.cross }),
   });
   return {
     compiler,

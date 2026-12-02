@@ -110,6 +110,8 @@ function Label({ item }: { item: ContextItem }) {
         {item.page != null ? `, p. ${item.page}` : ''}
       </span>
     );
+  // RX1: from another conversation, a skill or what has been learned: say where it came from.
+  if (item.part === 'retrieval') return <span dir="auto">{item.source}</span>;
   // Memory was not read at all for this turn: one line says why (the reason is on the right).
   if (!item.id.includes('#')) return <span>Memory</span>;
   return <NoteWords item={item} />;
@@ -126,9 +128,9 @@ const STATE_WORDS: Partial<Record<ContextItem['state'], string>> = {
 };
 
 function reasonWords(item: ContextItem): string {
-  if (item.reason === 'scope' && !item.id.includes('#')) return 'Memory is switched off for this thread';
-  if (item.reason === 'private' && !item.id.includes('#'))
-    return 'This notebook is private, so memory stays out';
+  const memoryAsAWhole = !item.id.includes('#') && item.part !== 'retrieval';
+  if (item.reason === 'scope' && memoryAsAWhole) return 'Memory is switched off for this thread';
+  if (item.reason === 'private' && memoryAsAWhole) return 'This notebook is private, so memory stays out';
   return item.reason ? LEFT_OUT_WORDS[item.reason] : '';
 }
 

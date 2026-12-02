@@ -117,7 +117,6 @@ import {
   updateEntry,
 } from './format';
 import {
-  clearsBar,
   episodeVerified,
   findWatch,
   lapsed,
@@ -157,6 +156,7 @@ import {
   statementsIn,
   worthAsking,
 } from './passive';
+import { retrievedPasses, retrievedScore } from './picked';
 import type { ProposalStore } from './proposals';
 import { KeyedQueue, Queue } from './queue';
 import {
@@ -351,6 +351,7 @@ export interface PackRequest {
   threadId?: string | null;
   taskId?: string | null;
   compile?: import('../context-compiler/memory').PackCompile | undefined;
+  picked?: ReadonlyMap<string, number> | undefined;
 }
 
 /** {model} in a path: the model id with "/" replaced by "__". */
@@ -1975,9 +1976,9 @@ export class MemoryService {
         const scored = ix
           .paths()
           .filter((p) => re.test(p) && !isGuideFile(p))
-          .flatMap((p) => live(p).map((e) => ({ e, s: similarity(req.query, e.text) })))
-          // M8 abstain gate: a weak word-overlap match is worse than none.
-          .filter((x) => clearsBar(x.s))
+          .flatMap((p) => live(p).map((e) => ({ e, s: retrievedScore(req, p, e.key, e.text) })))
+          // M8 abstain gate: a weak word-overlap match is worse than none. RX1: a picked note has passed its own.
+          .filter((x) => retrievedPasses(req, x.s))
           .sort((a, b) => b.s - a.s)
           .slice(0, spec.top_k ?? 5);
         const byPath = new Map<string, typeof scored>();

@@ -1,0 +1,152 @@
+/**
+ * ------------------------------------------------------------------
+ *  Title    |  Workspace test runner for CI
+ *  Ref      |  docs/testing.md (Where CI runs it)
+ *  ID       |  scripts
+ * ------------------------------------------------------------------
+ *  Purpose  |  Run one script (`test` by default, or `test:boot`) in
+ *           |  every workspace package that has it, and say in the
+ *           |  public annotations which tests failed.
+ *  How      |    node scripts/ci-test.mjs                  every package's test script
+ *           |    node scripts/ci-test.mjs test:boot        the boot suites
+ *           |    node scripts/ci-test.mjs test --coverage  extra arguments go to each script
+ *           |  Every package runs, so one failure never hides another
+ *           |  (pnpm's --no-bail); the exit code is 1 when any failed.
+ *           |  CI_TEST_JOBS sets how many run at once (default 2).
+ *  Note     |  Why not `pnpm -r run test`: pnpm puts the package's name
+ *           |  in front of every line it prints ("services/core test: "),
+ *           |  and GitHub reads a workflow command (::error, which the
+ *           |  vitest github-actions reporter prints for each failing
+ *           |  test, with its file and line) only at the very start of
+ *           |  a line. So the annotations never appeared. Here each
+ *           |  package runs by itself (`pnpm -C <dir>`, which prints no
+ *           |  prefix) and its output is printed whole, in a log group,
+ *           |  when it ends, with each annotation's file given from the
+ *           |  repository's root.
+ * ------------------------------------------------------------------
+ */
+
+import { spawn } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const [script = 'test', ...extra] = process.argv.slice(2);
+// Two at a time, not pnpm's four: Core's and the Cockpit's suites each start a worker per core, and four of them on
+// a hosted runner's two to four cores push the git and process tests past their time limits.
+const JOBS = Math.max(1, Number(process.env.CI_TEST_JOBS) || 2);
+const ON_GITHUB = process.env.GITHUB_ACTIONS === 'true';
+
+/** The workspace's package folders, from pnpm-workspace.yaml (`dir/*` or a folder). */
+function workspaceDirs() {
+  const text = readFileSync(join(ROOT, 'pnpm-workspace.yaml'), 'utf8');
+  const globs = [...text.matchAll(/^\s+-\s+'?([^'\s#]+)'?\s*$/gm)].map((m) => m[1]);
+  const dirs = [];
+  for (const g of globs) {
+    if (g.endsWith('/*')) {
+      const base = join(ROOT, g.slice(0, -2));
+      if (!existsSync(base)) continue;
+      for (const e of readdirSync(base, { withFileTypes: true }))
+        if (e.isDirectory() && existsSync(join(base, e.name, 'package.json'))) dirs.push(join(base, e.name));
+    } else if (existsSync(join(ROOT, g, 'package.json'))) dirs.push(join(ROOT, g));
+  }
+  return dirs.sort();
+}
+
+const packages = workspaceDirs()
+  .map((dir) => ({ dir, pkg: JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) }))
+  .filter(({ pkg }) => pkg.scripts?.[script])
+  .map(({ dir, pkg }) => ({
+    dir,
+    name: pkg.name ?? relative(ROOT, dir),
+    where: relative(ROOT, dir).replace(/\\/g, '/'),
+  }));
+
+if (packages.length === 0) {
+  console.error(`No workspace package has a "${script}" script.`);
+  process.exit(1);
+}
+console.log(`Running "${script}" in ${packages.length} packages, ${JOBS} at a time.`);
+
+/** Run one package and give back what it printed, in one piece. */
+function run({ dir, where }) {
+  return new Promise((done) => {
+    const started = Date.now();
+    const chunks = [];
+    // `pnpm -C dir run script -- args`: pnpm drops the `--`, as it does for `pnpm run`.
+    const child = spawn('pnpm', ['-C', dir, 'run', script, ...extra], {
+      cwd: ROOT,
+      env: process.env,
+      shell: process.platform === 'win32',
+    });
+    child.stdout.on('data', (d) => chunks.push(d));
+    child.stderr.on('data', (d) => chunks.push(d));
+    child.on('error', (e) => {
+      chunks.push(Buffer.from(`Could not start pnpm: ${e.message}\n`));
+      done({ where, code: 1, out: Buffer.concat(chunks).toString('utf8'), ms: Date.now() - started });
+    });
+    child.on('close', (code) =>
+      done({ where, code: code ?? 1, out: Buffer.concat(chunks).toString('utf8'), ms: Date.now() - started }),
+    );
+  });
+}
+
+const unescapeProperty = (s) =>
+  s
+    .replace(/%3A/g, ':')
+    .replace(/%2C/g, ',')
+    .replace(/%0D/g, '\r')
+    .replace(/%0A/g, '\n')
+    .replace(/%25/g, '%');
+const escapeProperty = (s) =>
+  s
+    .replace(/%/g, '%25')
+    .replace(/\r/g, '%0D')
+    .replace(/\n/g, '%0A')
+    .replace(/:/g, '%3A')
+    .replace(/,/g, '%2C');
+
+/**
+ * Vitest names the failing file by its full path on the runner. An annotation wants it from the
+ * repository's root, which is how GitHub finds the file and shows the line in the change.
+ */
+function fromRepoRoot(text) {
+  return text.replace(/^(::(?:error|warning|notice) file=)([^,\r\n]*)/gm, (whole, head, file) => {
+    const absolute = resolve(unescapeProperty(file));
+    const rel = relative(ROOT, absolute);
+    if (!rel || rel.startsWith('..') || isAbsolute(rel)) return whole;
+    return `${head}${escapeProperty(rel.replace(/\\/g, '/'))}`;
+  });
+}
+
+const failed = [];
+const queue = [...packages];
+async function worker() {
+  for (let p = queue.shift(); p; p = queue.shift()) {
+    const r = await run(p);
+    const seconds = Math.round(r.ms / 1000);
+    const verdict = r.code === 0 ? 'passed' : `FAILED (exit ${r.code})`;
+    if (ON_GITHUB) console.log(`::group::${r.where} ${script}: ${verdict} in ${seconds}s`);
+    else console.log(`\n===== ${r.where} ${script}: ${verdict} in ${seconds}s =====`);
+    // Workflow commands count only at the start of a line: the package's output goes out as it was written.
+    const out = fromRepoRoot(r.out);
+    process.stdout.write(out.endsWith('\n') ? out : `${out}\n`);
+    if (ON_GITHUB) console.log('::endgroup::');
+    if (r.code !== 0) {
+      failed.push(r.where);
+      // One line that names the package, so a run whose own tests wrote no annotation still says where.
+      if (ON_GITHUB)
+        console.log(`::error title=${script} failed in ${r.where}::pnpm run ${script} exited with ${r.code}`);
+    }
+  }
+}
+await Promise.all(Array.from({ length: Math.min(JOBS, packages.length) }, worker));
+
+if (failed.length) {
+  console.error(
+    `\n${failed.length} of ${packages.length} packages failed ${script}: ${failed.sort().join(', ')}`,
+  );
+  process.exit(1);
+}
+console.log(`\nAll ${packages.length} packages passed ${script}.`);

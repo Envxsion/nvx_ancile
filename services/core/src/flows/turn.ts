@@ -416,6 +416,11 @@ export interface TurnHooks {
   /** The passages retrieval found for this turn. */
   groundingBlock: string;
   /**
+   * RX1: the same, cut to one step's model (its window, price and job, nothing private for a hosted model).
+   * Absent, or it returns null: the step gets `groundingBlock`, as every step did.
+   */
+  groundingFor?: (model: ModelConfig | undefined) => Promise<string | null>;
+  /**
    * Sources you @-mentioned on the message. A Retrieve node (or a "named
    * sources" edge) with no sources of its own searches only these, so your
    * narrowing holds inside a flow too.
@@ -540,7 +545,7 @@ export function makeTurnRuntime(h: TurnHooks): FlowRuntime {
       sources: async (p) => {
         if (p.mode === 'none') return '';
         // The conductor searched this turn's passages through the scope and links already.
-        if (p.mode === 'retrieved') return h.groundingBlock;
+        if (p.mode === 'retrieved') return (await h.groundingFor?.(model)) ?? h.groundingBlock;
         return search(h.input.text, 8, p.source_ids?.length ? p.source_ids : h.mentionedSources);
       },
       memory: async (mode) => {

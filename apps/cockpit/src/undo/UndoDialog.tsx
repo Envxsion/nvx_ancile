@@ -90,7 +90,9 @@ export function UndoDialog({
                 <span className="undo-dialog__path" data-mono title={f.path}>
                   {f.path}
                 </span>
-                <span className="mute undo-dialog__why">{CAUSE[f.conflict?.cause ?? 'outside']}</span>
+                <span className="mute undo-dialog__why" data-text="meta">
+                  {CAUSE[f.conflict?.cause ?? 'outside']}
+                </span>
                 <Segmented<'keep' | 'take'>
                   label={`What to do with ${f.path}`}
                   size="sm"
@@ -105,7 +107,7 @@ export function UndoDialog({
             ))}
           </ul>
         ) : null}
-        <p className="mute undo-dialog__sum" data-num>
+        <p className="mute undo-dialog__sum" data-text="meta" data-num>
           {putBack + removed + taken === 0
             ? 'No other files need to change.'
             : `${plural(putBack + taken, 'file')} put back${removed ? `, ${plural(removed, 'file')} removed` : ''}.`}

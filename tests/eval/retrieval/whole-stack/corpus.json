@@ -1,0 +1,244 @@
+{
+  "about": "A small original corpus for the whole-stack retrieval eval (RX1): the five stores one question can be asked of. Pumps, a sourdough guide, a quarterly report and everyday office notes, so a question about one store's subject has look-alikes in the others. No real people, places or products.",
+  "notebook": "nb_main",
+  "memory": [
+    {
+      "path": "FAILURES/pumps.md",
+      "key": "seal-torque",
+      "title": "Pump lessons",
+      "state": "confirmed",
+      "by_you": true,
+      "text": "When reporting a pump seal fault, always quote the torque figure in newton metres and the seal part number."
+    },
+    {
+      "path": "FAILURES/pumps.md",
+      "key": "prime-first",
+      "title": "Pump lessons",
+      "state": "confirmed",
+      "by_you": true,
+      "text": "Before first use the ZX-4410 pump must be primed: open valve V2, fill the housing, then close valve V2."
+    },
+    {
+      "path": "STANDARDS/writing.md",
+      "key": "dates",
+      "title": "Writing standards",
+      "state": "confirmed",
+      "by_you": false,
+      "text": "Write dates as day, month, year with the month spelled out, for example 4 March 2026."
+    },
+    {
+      "path": "STANDARDS/writing.md",
+      "key": "units",
+      "title": "Writing standards",
+      "state": "confirmed",
+      "by_you": false,
+      "text": "Use metric units everywhere and say litres, not gallons."
+    },
+    {
+      "path": "FAILURES/finance.md",
+      "key": "vat",
+      "title": "Finance lessons",
+      "state": "confirmed",
+      "by_you": true,
+      "text": "Quarterly invoice totals are quoted without VAT; add VAT only when asked."
+    },
+    {
+      "path": "FAILURES/finance.md",
+      "key": "rounding",
+      "title": "Finance lessons",
+      "state": "suggested",
+      "by_you": false,
+      "text": "Round currency to the nearest cent and never truncate."
+    },
+    {
+      "path": "STANDARDS/tone.md",
+      "key": "plain",
+      "title": "Tone",
+      "state": "confirmed",
+      "by_you": false,
+      "text": "Prefer plain words and short sentences in customer letters."
+    },
+    {
+      "path": "FAILURES/baking.md",
+      "key": "hydration",
+      "title": "Baking lessons",
+      "state": "confirmed",
+      "by_you": false,
+      "text": "A sourdough starter at one hundred percent hydration is equal weights of flour and water."
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_pump",
+      "title": "Pump manual",
+      "passages": [
+        {
+          "id": "pump_c1",
+          "page": 3,
+          "text": "The ZX-4410 pump must be primed before first use. Open valve V2, fill the housing, then close V2."
+        },
+        {
+          "id": "pump_c2",
+          "page": 9,
+          "text": "Error code E-17 means the impeller is blocked. Switch off the pump and clear the impeller before restarting."
+        },
+        {
+          "id": "pump_c3",
+          "page": 14,
+          "text": "Replace the shaft seal every 2,000 operating hours. Torque the seal housing bolts to 18 newton metres."
+        },
+        {
+          "id": "pump_c4",
+          "page": 15,
+          "text": "The maximum operating temperature of the ZX-4410 is 85 degrees Celsius."
+        }
+      ]
+    },
+    {
+      "id": "src_bread",
+      "title": "Sourdough guide",
+      "passages": [
+        {
+          "id": "bread_c1",
+          "page": 2,
+          "text": "Feed the starter flour and water daily and keep it warm so the dough rises well."
+        },
+        {
+          "id": "bread_c2",
+          "page": 5,
+          "text": "Bake the loaf at 230 degrees Celsius for 35 minutes, with steam in the first ten minutes."
+        },
+        {
+          "id": "bread_c3",
+          "page": 6,
+          "text": "A starter that smells of acetone is hungry: feed it twice a day for three days."
+        }
+      ]
+    },
+    {
+      "id": "src_report",
+      "title": "Quarterly report",
+      "passages": [
+        {
+          "id": "rep_c1",
+          "page": 1,
+          "text": "Revenue in the third quarter was 4.2 million, up eight percent on the second quarter."
+        },
+        {
+          "id": "rep_c2",
+          "page": 2,
+          "text": "Operating costs in the third quarter fell to 2.9 million after the warehouse consolidation."
+        },
+        {
+          "id": "rep_c3",
+          "page": 4,
+          "text": "Headcount at the end of the third quarter was 212, with 14 open roles."
+        }
+      ]
+    }
+  ],
+  "threads": [
+    {
+      "thread_id": "thr_commission",
+      "message_id": "thr_m1",
+      "title": "Pump commissioning",
+      "role": "user",
+      "text": "We decided to run the ZX-4410 pump at 60 percent speed for the first week of commissioning."
+    },
+    {
+      "thread_id": "thr_commission",
+      "message_id": "thr_m2",
+      "title": "Pump commissioning",
+      "role": "user",
+      "text": "The commissioning checklist needs the flow rate logged every hour."
+    },
+    {
+      "thread_id": "thr_board",
+      "message_id": "thr_m3",
+      "title": "Board update",
+      "role": "user",
+      "text": "For the board update, lead with revenue growth and keep costs to one slide."
+    },
+    {
+      "thread_id": "thr_starter",
+      "message_id": "thr_m4",
+      "title": "Starter troubleshooting",
+      "role": "user",
+      "text": "My starter collapsed after two weeks in the fridge; I revived it with two feeds a day."
+    },
+    {
+      "thread_id": "thr_travel",
+      "message_id": "thr_m5",
+      "title": "Travel plan",
+      "role": "user",
+      "text": "Book the train to the conference for the 12th and keep the receipt for expenses."
+    },
+    {
+      "thread_id": "thr_invoice",
+      "message_id": "thr_m6",
+      "title": "Invoice questions",
+      "role": "assistant",
+      "text": "The October invoice for the pump supplier was 1,240 before VAT."
+    },
+    {
+      "thread_id": "thr_notes",
+      "message_id": "thr_m7",
+      "title": "Meeting notes",
+      "role": "user",
+      "text": "Action item: the facilities lead sends the revised warehouse plan by Friday."
+    },
+    {
+      "thread_id": "thr_onboard",
+      "message_id": "thr_m8",
+      "title": "Onboarding",
+      "role": "user",
+      "text": "New starters get a laptop, a badge and a login on their first morning."
+    }
+  ],
+  "skills": [
+    {
+      "id": "skl_pump",
+      "name": "Diagnose a pump fault",
+      "steps": [
+        "Read the error code on the display",
+        "Look the code up in the pump manual",
+        "Clear the cause and restart the pump"
+      ],
+      "tools": [],
+      "checks": ["The pump runs for ten minutes without the code"]
+    },
+    {
+      "id": "skl_report",
+      "name": "Summarise a quarterly report",
+      "steps": [
+        "Find revenue, costs and headcount",
+        "Compare each with the previous quarter",
+        "Write three plain sentences"
+      ],
+      "tools": [],
+      "checks": ["Every figure is in the report"]
+    },
+    {
+      "id": "skl_bake",
+      "name": "Bake a sourdough loaf",
+      "steps": ["Feed the starter", "Mix the dough and let it rest", "Bake with steam"],
+      "tools": [],
+      "checks": ["The crust is dark and the crumb is open"]
+    },
+    {
+      "id": "skl_letter",
+      "name": "Write a customer letter",
+      "steps": ["State the reason in the first sentence", "Use plain words", "End with the next step"],
+      "tools": [],
+      "checks": ["A stranger could act on it"]
+    },
+    {
+      "id": "skl_expenses",
+      "name": "File an expense claim",
+      "steps": ["Collect the receipts", "Fill in the claim form", "Send it to finance"],
+      "tools": [],
+      "checks": ["Every receipt is attached"]
+    }
+  ],
+  "signals": [{ "model": "local/helper", "name": "Helper", "task": "chat.default", "corrected": 7 }]
+}
