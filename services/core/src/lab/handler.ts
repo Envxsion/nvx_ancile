@@ -43,6 +43,7 @@ import {
   type ProjectInstructions,
   withInstructions,
 } from './instructions';
+import type { LabPrivacy } from './private-calls';
 
 export interface LabCheckpoint {
   v: 1;
@@ -86,6 +87,11 @@ export interface LabDeps {
     dir: string,
     files: string[],
   ) => Promise<{ text: string; errors: number; files: number } | null>;
+  /**
+   * PV6: a run that waited, or came back after a restart, is checked again when it starts: a notebook may
+   * have turned private since the message was sent.
+   */
+  privacy?: Pick<LabPrivacy, 'assertCanStart'>;
   /** LB3: may this formatter command run? The permission gate decides (shell.exec). */
   allowFormat?: (
     line: string,
@@ -112,6 +118,19 @@ export function labHandler(deps: LabDeps): RunHandler {
       const cp = structuredClone(run.checkpoint) as LabCheckpoint;
       const place = labPlace(deps, cp.threadId);
       const emit = (e: Parameters<RunContext['events']['append']>[1]) => ctx.events.append(run.id, e);
+      try {
+        await deps.privacy?.assertCanStart(cp.threadId);
+      } catch (err) {
+        // Nothing has been sent to the engine. Say why on the message; no model was asked.
+        if (!(err instanceof AncileError)) throw err;
+        const error = { code: err.code, title: err.title, hint: err.hint };
+        await deps.repo.updateMessage(cp.messageId, {
+          status: 'error',
+          provenance: { model_name: LAB_MODEL_NAME, error },
+        });
+        await emit({ type: 'error', ...error, attempts: [] });
+        return { kind: 'failed', error };
+      }
       await mkdir(place.realDir, { recursive: true });
       await deps.repo.updateMessage(cp.messageId, { status: 'streaming', run_id: run.id });
       // LB7: the errors the last run left in what it changed are said first in this prompt, once.

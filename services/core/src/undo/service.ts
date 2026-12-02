@@ -29,6 +29,7 @@ import { randomBytes } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AncileError } from '@nvx/contracts';
+import { gitBinary } from '../git/binary';
 import { logFor } from '../obs/logger';
 import { coverLine, type Effect } from './effects';
 import { finishPlan, mergeOutcome } from './finish';
@@ -89,12 +90,8 @@ export class UndoService {
   async enabled(): Promise<boolean> {
     if (this.gitOk !== null) return this.gitOk;
     try {
-      const { spawn } = await import('node:child_process');
-      this.gitOk = await new Promise<boolean>((resolve) => {
-        const c = spawn('git', ['--version'], { windowsHide: true, stdio: 'ignore' });
-        c.on('error', () => resolve(false));
-        c.on('close', (code) => resolve(code === 0));
-      });
+      // The git Core runs (git/binary.ts), wherever it is: not only the one on PATH.
+      this.gitOk = (await gitBinary().locate()) !== null;
     } catch {
       this.gitOk = false;
     }

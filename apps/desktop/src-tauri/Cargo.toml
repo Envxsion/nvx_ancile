@@ -63,7 +63,8 @@ win32job = "2"
 # Native toasts whose click and buttons reach us (notify.rs), and "is the
 # computer shutting down" so closing the window never blocks a shutdown.
 tauri-winrt-notification = "0.7"
-windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging"] }
+# Win32_Storage_FileSystem: free space on the data drive (dbwatch.rs, PG1).
+windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Storage_FileSystem"] }
 
 [features]
 # Release builds turn this on; the update key comes from CI, never the repo.

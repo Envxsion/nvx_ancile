@@ -26,7 +26,8 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { forwardLogs, startControl, stopChild } from './control.mjs';
 import { cockpitStale } from './lib/built.mjs';
@@ -90,7 +91,21 @@ for (const tool of ['uv', 'pnpm']) {
     die(`${tool} is not installed or not on PATH`, 'Run `pnpm doctor` for install instructions.');
 }
 // Bun runs the Agent Engine (the lab). Optional: everything else works without it.
-const hasBun = Boolean(probe('bun'));
+const bunVersion = probe('bun');
+const hasBun = Boolean(bunVersion);
+if (hasBun) {
+  // The engine names the Bun it was moved to (packageManager "bun@x.y.z"); an older one may not run it.
+  const wanted = /bun@(\d+)\.(\d+)\.(\d+)/.exec(
+    readFileSync(join(ROOT, 'vendor', 'opencode', 'package.json'), 'utf8'),
+  );
+  const have = /(\d+)\.(\d+)\.(\d+)/.exec(bunVersion);
+  const older =
+    wanted && have && [1, 2, 3].map((i) => Number(have[i]) - Number(wanted[i])).find((d) => d !== 0) < 0;
+  if (older)
+    console.log(
+      `  ${mark.warn} The lab wants Bun ${wanted.slice(1).join('.')}, and this computer has ${have.slice(1).join('.')} ${c.dim('· run `bun upgrade`')}`,
+    );
+}
 if (!hasBun)
   console.log(
     `  ${mark.warn} Bun is not installed, so the lab (Agent Engine) will not start ${c.dim('· https://bun.sh')}`,
@@ -326,8 +341,20 @@ if (built && services.some((s) => s.name === 'cockpit')) {
   } else console.log(`  ${mark.ok} Cockpit already built ${c.dim('· no source changed')}`);
 }
 
-if (services.some((s) => s.name === 'agent') && !existsSync(join(AGENT_DIR, 'node_modules'))) {
-  console.log(`  ${c.dim('Installing the Agent Engine’s dependencies (first run only)…')}`);
+// The engine's dependencies are installed on the first run and again whenever its lockfile changes (a pin move),
+// so a newer engine never starts on the packages of the old one.
+const AGENT_LOCK = join(AGENT_DIR, 'bun.lock');
+const AGENT_STAMP = join(AGENT_DIR, 'node_modules', '.ancile-lock');
+const agentLockHash = existsSync(AGENT_LOCK)
+  ? createHash('sha256').update(readFileSync(AGENT_LOCK)).digest('hex')
+  : '';
+const agentInstalled = existsSync(join(AGENT_DIR, 'node_modules'));
+const agentStale =
+  !agentInstalled || !existsSync(AGENT_STAMP) || readFileSync(AGENT_STAMP, 'utf8').trim() !== agentLockHash;
+if (services.some((s) => s.name === 'agent') && agentStale) {
+  console.log(
+    `  ${c.dim(agentInstalled ? 'The Agent Engine changed: installing its dependencies again…' : 'Installing the Agent Engine’s dependencies (first run only)…')}`,
+  );
   const r = run('bun', ['install'], { cwd: AGENT_DIR, timeout: 900_000 });
   if (!r.ok)
     die(
@@ -335,6 +362,7 @@ if (services.some((s) => s.name === 'agent') && !existsSync(join(AGENT_DIR, 'nod
       'Run `bun install` in vendor/opencode to see the error.',
       r.out,
     );
+  writeFileSync(AGENT_STAMP, `${agentLockHash}\n`);
 }
 
 // UX2: the terminal helper is found, or built once in the background when cargo is there (never for a test run).

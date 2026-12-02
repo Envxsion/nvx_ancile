@@ -26,6 +26,7 @@ import { execFile } from 'node:child_process';
 import { stat } from 'node:fs/promises';
 import { isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
+import { gitProgram } from '../git/binary';
 import type { CiteRef } from './states';
 
 const run = promisify(execFile);
@@ -33,7 +34,10 @@ const MAX_BYTES = 2_000_000;
 
 async function git(cwd: string, args: string[]): Promise<string | null> {
   try {
-    const { stdout } = await run('git', ['-C', cwd, ...args], { maxBuffer: 8_000_000, windowsHide: true });
+    const { stdout } = await run(await gitProgram(), ['-C', cwd, ...args], {
+      maxBuffer: 8_000_000,
+      windowsHide: true,
+    });
     return stdout;
   } catch {
     return null;

@@ -26,6 +26,7 @@ import { join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { inflateRawSync } from 'node:zlib';
 import { AncileError } from '@nvx/contracts';
+import { gitProgram } from '../git/binary';
 
 const run = promisify(execFile);
 
@@ -127,9 +128,11 @@ export async function readBundle(buf: Buffer): Promise<ArchiveFile[]> {
     const file = join(dir, 'in.bundle');
     const tree = join(dir, 'tree');
     await writeFile(file, buf);
+    // Asked before the try: no git to open it with is its own error, not "not a bundle".
+    const git = await gitProgram();
     try {
       // An empty template: no hooks are installed, so a bundle is only ever data.
-      await run('git', ['clone', '--quiet', '--template=', file, tree], {
+      await run(git, ['clone', '--quiet', '--template=', file, tree], {
         timeout: 60_000,
       });
     } catch (err) {

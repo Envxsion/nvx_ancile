@@ -34,6 +34,7 @@
 
 mod closing;
 mod core_api;
+mod dbwatch;
 mod deeplink;
 mod follow;
 mod hardware;

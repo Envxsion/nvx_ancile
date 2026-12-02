@@ -1,0 +1,8 @@
+{
+  "name": "c11-plan",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/math.unit.ts"
+  }
+}

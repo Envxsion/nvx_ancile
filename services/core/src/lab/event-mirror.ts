@@ -55,6 +55,8 @@ import { type Engine, EngineError, type EngineEvent, type PendingPermission } fr
 import { hostedTool, hostedToolForAsk, type LabPasses } from './hosted';
 import { type LabPlace, mapAsk } from './permission-map';
 import { changesThings, type ModeSource, planCeiling } from './plan-mode';
+import { privateRefusalOf } from './private-calls';
+import { SessionFamily } from './session-family';
 
 const log = logFor('lab');
 
@@ -95,7 +97,7 @@ interface Live {
   started: boolean;
   promptMessageId: string | null;
   usage: { input: number; output: number; costUsd: number };
-  error: { title: string; hint: string; aborted: boolean } | null;
+  error: { title: string; hint: string; code?: string; aborted: boolean } | null;
   done: ((o: LabOutcome) => void) | null;
   outcome: LabOutcome | null;
   seq: number;
@@ -120,10 +122,6 @@ const SENT_KEEP_MS = 10 * 60_000;
 const REJECT_CASCADE_MS = 30_000;
 /** One notice to the person per session in this long, however many answers come. */
 const ALERT_EVERY_MS = 60_000;
-/** How long a session stays known to the gateway after its run stops following it. */
-const LATE_MS = 15 * 60_000;
-/** The most subagent sessions kept in mind. */
-const FAMILY_MAX = 2_000;
 
 export interface MirrorDeps {
   engine: Engine;
@@ -197,8 +195,7 @@ export class LabMirror {
   private readonly sent = new Map<string, Sent>(); // engine request id → what Core answered
   private readonly asked = new Map<string, string>(); // engine request id → the permission it asked for
   private readonly alerted = new Map<string, number>(); // engine session id → when the person was last told
-  private readonly family = new Set<string>(); // subagent sessions of the sessions Core follows
-  private readonly lately = new Map<string, number>(); // session id → when its run stopped following it
+  private readonly sessions = new SessionFamily(this.live); // which run a model call's session belongs to
 
   constructor(private readonly deps: MirrorDeps) {}
 
@@ -208,13 +205,12 @@ export class LabMirror {
    * it a moment ago (the engine's last small calls, such as a title, can come after the run is done).
    */
   knowsSession(sessionId: string | undefined, parentId?: string): boolean {
-    const now = Date.now();
-    const known = (id: string | undefined) =>
-      !!id &&
-      (this.live.has(id) ||
-        this.family.has(id) ||
-        now - (this.lately.get(id) ?? Number.NEGATIVE_INFINITY) < LATE_MS);
-    return known(sessionId) || known(parentId);
+    return this.sessions.knows(sessionId, parentId);
+  }
+
+  /** Which run and thread a model call belongs to (lab/session-family.ts), so its notebook's scope can be read. */
+  turnFor(sessionId: string | undefined, parentId?: string): { runId: string; threadId: string } | null {
+    return this.sessions.turnFor(sessionId, parentId);
   }
 
   /** LB46: where each ask reads its thread's Plan or Build (wiring/lb46.ts). Without one every thread is Build. */
@@ -286,11 +282,7 @@ export class LabMirror {
   async detach(sessionId: string): Promise<void> {
     const l = this.live.get(sessionId);
     this.live.delete(sessionId);
-    if (l) {
-      const now = Date.now();
-      for (const [id, at] of this.lately) if (now - at >= LATE_MS) this.lately.delete(id);
-      this.lately.set(sessionId, now);
-    }
+    if (l) this.sessions.ended(sessionId, l.turn);
     for (const [id, p] of this.pending) if (p.sessionId === sessionId) this.pending.delete(id);
     if (!l) return;
     this.deps.onTurns?.();
@@ -454,10 +446,7 @@ export class LabMirror {
     if (e.type === 'session.created' || e.type === 'session.updated') {
       // A subagent's model calls name its own session: it belongs to the run its parent belongs to.
       const info = p.info as { id?: string; parentID?: string } | undefined;
-      if (info?.id && info.parentID && (this.live.has(info.parentID) || this.family.has(info.parentID))) {
-        this.family.add(info.id);
-        if (this.family.size > FAMILY_MAX) this.family.delete(this.family.values().next().value as string);
-      }
+      if (info?.id && info.parentID) this.sessions.adopt(info.id, info.parentID);
       return;
     }
     const l = sessionId ? this.live.get(sessionId) : undefined;
@@ -519,14 +508,20 @@ export class LabMirror {
     }
   }
 
-  private recordError(l: Live, err: { name?: string; data?: { message?: string } } | undefined) {
+  private recordError(
+    l: Live,
+    err: { name?: string; data?: { message?: string; responseBody?: string } } | undefined,
+  ) {
     if (!err) return;
     const aborted = err.name === 'MessageAbortedError';
+    // A call Core refused to keep a private notebook off a hosted model: its own words, not "try again".
+    const refused = privateRefusalOf(err);
     const known = err.name ? ERROR_WORDS[err.name] : undefined;
-    const words = known ?? {
-      title: 'The lab stopped with an error',
-      hint: err.data?.message ?? 'Try again.',
-    };
+    const words = refused ??
+      known ?? {
+        title: 'The lab stopped with an error',
+        hint: err.data?.message ?? 'Try again.',
+      };
     l.error = { ...words, aborted };
   }
 
@@ -624,7 +619,14 @@ export class LabMirror {
       parts: this.partsOf(l),
       usage: l.usage,
       error:
-        l.tampered ?? (l.error && !l.error.aborted ? { title: l.error.title, hint: l.error.hint } : null),
+        l.tampered ??
+        (l.error && !l.error.aborted
+          ? {
+              title: l.error.title,
+              hint: l.error.hint,
+              ...(l.error.code && { code: l.error.code }),
+            }
+          : null),
       promptMessageId: l.promptMessageId,
     };
     l.done?.(l.outcome);

@@ -21,6 +21,7 @@ import { z } from 'zod';
 import { ALWAYS_ON, intSetting, type JobSwitches } from '../automations/settings';
 import type { EventBus } from '../events/bus';
 import { logFor } from '../obs/logger';
+import { noteSkippedForPrivacy } from '../privacy/helper-scope';
 import { ancestorPath } from './path';
 import { asTree, type ThreadRecord, type ThreadRepo, textOf } from './repo';
 import { readJson, runUtility, type UtilityDeps } from './utility';
@@ -98,7 +99,11 @@ export function branchSuggester(
       },
       maxOutputTokens: 200,
       scope: { threadId: thread.id, notebookId: thread.notebook_id ?? null },
-    }).catch(() => null);
+    }).catch((err: unknown) => {
+      // A private notebook with no model on this computer: no suggestion is made, and the log says why.
+      noteSkippedForPrivacy(log, 'branch suggestion', thread.id, err);
+      return null;
+    });
     const verdict = res ? readJson(res.text, Shift) : null;
     if (!verdict?.shift || verdict.confidence < 0.5) return;
     log.info({ thread_id: thread.id, overlap: drift.overlap }, 'suggesting a branch for a new topic');

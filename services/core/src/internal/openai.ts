@@ -25,11 +25,15 @@
  *           |  notebook that keeps it here (privacy/knowledge-guard.ts);
  *           |  `metadata.priority: "background"` is admitted only when
  *           |  nothing else is running (429 gateway.busy otherwise).
+ *           |  The lab names its session in `x-opencode-session-id`; a
+ *           |  run in a notebook that keeps its data here is answered
+ *           |  by models on this computer only, or refused with an
+ *           |  OpenAI-shaped `lab.needs_local_model` (lab/private-calls.ts).
  * ------------------------------------------------------------------
  */
 
 import { randomBytes } from 'node:crypto';
-import { AncileError, type ModelConfig, type Part } from '@nvx/contracts';
+import { AncileError, type Part } from '@nvx/contracts';
 import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
@@ -40,8 +44,9 @@ import { NoRouteError } from '../gateway/router';
 import type { ModelMessage, ModelRequest, ToolDef } from '../gateway/types';
 import { body } from '../http/body';
 import { isFreeEmbedder } from '../knowledge/embedding';
+import { type LabCallScope, type LabPrivacy, labNeedsLocal } from '../lab/private-calls';
 import { notImplemented } from '../obs/errors';
-import { assertKnowledgeCallAllowed, type KeepsLocal } from '../privacy/knowledge-guard';
+import { allowedChain, type KeepsLocal } from '../privacy/knowledge-guard';
 import { featureRequired } from '../pro/routes';
 
 const Content = z.union([
@@ -193,6 +198,8 @@ export interface InternalDeps {
   admitBackground?: () => Promise<{ ok: true } | { ok: false; retryAfterS: number }>;
   /** SR4: the licence unlocks embedding on a provider or a node (embed_remote), read when used. */
   hasFeature?: (feature: 'embed_remote') => boolean;
+  /** PV6: which lab run a call belongs to, and so whether only models on this computer may answer it. Absent: no lab. */
+  labPrivacy?: LabPrivacy;
 }
 
 /** Knowledge's calls name themselves: the task classes it asks for are `task:knowledge.*`. */
@@ -309,10 +316,29 @@ export function internalRoutes(deps?: InternalDeps) {
     // "task:<class>" names a task class (Knowledge asks this way); a bare class works too.
     const asked = !isModelId && req.model.startsWith('task:') ? req.model.slice(5) : req.model;
     const taskClass = isModelId || asked === 'ancile' ? 'chat.default' : asked;
+    // The lab's engine says which of its sessions a call is for. A run in a notebook that keeps its data here is
+    // answered by models on this computer only, and with none the call is refused (lab/private-calls.ts).
+    let lab: LabCallScope | null = null;
+    try {
+      lab =
+        (await deps.labPrivacy?.callScope(
+          c.req.header('x-opencode-session-id'),
+          c.req.header('x-opencode-parent-session-id'),
+        )) ?? null;
+    } catch (e) {
+      if (!(e instanceof AncileError)) throw e;
+      const o = ancileAsOpenAI(e);
+      return c.json(o.body, o.status as 403);
+    }
+    const labRefused = () => {
+      const o = ancileAsOpenAI(labNeedsLocal());
+      return c.json(o.body, o.status as 403);
+    };
     let chain: ReturnType<ModelRegistry['chain']>;
     try {
-      chain = deps.registry.chain(taskClass, isModelId ? req.model : null);
+      chain = deps.registry.chain(taskClass, isModelId ? req.model : null, lab ? { local: true } : {});
     } catch (err) {
+      if (lab) return labRefused();
       // Knowledge asks for a task class ("task:utility"). With no model set for it, the same judges a
       // fact-check falls back to answer (Claude Code's quickest, then a small local model), so a
       // machine with only Claude Code signed in is not told that no model is ready (roadmap FC2).
@@ -323,6 +349,10 @@ export function internalRoutes(deps?: InternalDeps) {
         const e = openAIError(503, (e2 as Error).message, 'model_not_configured');
         return c.json(e.body, e.status as 503);
       }
+    }
+    if (lab) {
+      chain = (await allowedChain(lab.keepsLocal, chain, lab.notebookIds)).allowed;
+      if (!chain.length) return labRefused();
     }
     // Knowledge's calls carry the data of notebooks: a model that is not local never sees a kept-local one's.
     if (isKnowledgeCall(req)) {
@@ -336,18 +366,7 @@ export function internalRoutes(deps?: InternalDeps) {
           );
         }
       }
-      const ids = notebookIdsOf(req.metadata);
-      const allowed: ModelConfig[] = [];
-      let refused: AncileError | null = null;
-      for (const m of chain) {
-        try {
-          await assertKnowledgeCallAllowed(deps.keepsLocal, m, ids);
-          allowed.push(m);
-        } catch (e) {
-          if (!(e instanceof AncileError)) throw e;
-          refused ??= e;
-        }
-      }
+      const { allowed, refused } = await allowedChain(deps.keepsLocal, chain, notebookIdsOf(req.metadata));
       if (!allowed.length && refused) {
         const o = ancileAsOpenAI(refused);
         return c.json(o.body, o.status as 403);
@@ -359,6 +378,8 @@ export function internalRoutes(deps?: InternalDeps) {
     const created = Math.floor(Date.now() / 1000);
     const abort = new AbortController();
     c.req.raw.signal.addEventListener('abort', () => abort.abort());
+    // The floor under the filter above: a hosted model in the chain is refused again by the gateway itself.
+    const callOpts = lab ? { private: true } : {};
 
     if (!req.stream) {
       let content = '';
@@ -367,7 +388,7 @@ export function internalRoutes(deps?: InternalDeps) {
       let finish = 'stop';
       const usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
       try {
-        for await (const ev of deps.gateway.stream(chain, mreq, abort.signal)) {
+        for await (const ev of deps.gateway.stream(chain, mreq, abort.signal, callOpts)) {
           if (ev.type === 'model') answeredBy = ev.modelId;
           if (ev.type !== 'chunk') continue;
           const ch = ev.chunk;
@@ -429,7 +450,7 @@ export function internalRoutes(deps?: InternalDeps) {
       stream.onAbort(() => abort.abort());
       try {
         await send({ role: 'assistant', content: '' });
-        for await (const ev of deps.gateway.stream(chain, mreq, abort.signal)) {
+        for await (const ev of deps.gateway.stream(chain, mreq, abort.signal, callOpts)) {
           if (ev.type === 'model') model = ev.modelId;
           if (ev.type !== 'chunk') continue;
           const ch = ev.chunk;

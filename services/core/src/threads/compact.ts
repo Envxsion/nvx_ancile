@@ -48,12 +48,16 @@ import { recall, recallNote, snapshotsOf } from '../efficiency/history';
 import { servedWindow } from '../gateway/ollama-chat';
 import { replayFor } from '../gateway/replay';
 import { approxTokens } from '../memory/inject';
+import { logFor } from '../obs/logger';
+import { noteSkippedForPrivacy } from '../privacy/helper-scope';
 import { splitCompaction } from '../taskstate/refresh';
 import type { CompactionStateHook } from '../taskstate/service';
 import type { BranchStore, SummaryRecord } from './branches';
 import { ancestorPath, applyCompaction } from './path';
 import { asTree, type MessageRecord, type TreeRecord } from './repo';
 import { runUtility, type UtilityDeps } from './utility';
+
+const log = logFor('threads.compact');
 
 /** Messages always kept verbatim at the end of a path. */
 export const KEEP_RECENT = 4;
@@ -569,7 +573,10 @@ export async function compactPath(
     // thread's summary is made on this computer or not at all (the extractive one stands in).
     scope: opts.local ? { private: true } : { threadId: opts.threadId, notebookId: null },
     maxOutputTokens: stateSoFar !== null ? 2_200 : 1_500,
-  }).catch(() => null);
+  }).catch((err: unknown) => {
+    noteSkippedForPrivacy(log, 'summary', opts.threadId, err);
+    return null;
+  });
   // The summary is what comes before the marker line; the typed block after it is the task state's.
   const split = stateSoFar !== null ? splitCompaction(res?.text ?? '') : null;
   const content = (split ? split.summary : res?.text) || extractiveSummary(prefix);

@@ -3,6 +3,9 @@ name: CI
 # One run per commit: a push runs CI on main only (release branches get their run through
 # the pull request or by hand), so the same commit on main and a release branch never runs
 # twice and sends two failure emails.
+#
+# Every action here runs on Node 24 (Node 20 is being retired on GitHub's runners). setup-uv has published no
+# moving major tag since v8 (immutable releases only), so it is pinned to a full release; the rest follow their major.
 on:
   push:
     branches: [main]
@@ -27,14 +30,14 @@ jobs:
     name: Lint and typecheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.1
         with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
       - run: uv sync --project services/knowledge --frozen
       - run: pnpm lint:py
@@ -60,11 +63,11 @@ jobs:
       # Core's store contract tests make their own database on this server.
       CORE_TEST_DATABASE_URL: postgres://ancile:ancile@localhost:5433/ancile
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.1
         with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
       - run: pnpm install --frozen-lockfile
       # The extras the suite itself needs: test_extract (MarkItDown) and test_ocr (Pillow, from fastembed).
@@ -85,7 +88,7 @@ jobs:
         run: node scripts/ci-test.mjs test --coverage
       - name: Python tests
         run: uv run --project services/knowledge pytest services/knowledge -m "not boot" --cov=ancile_knowledge
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: coverage, path: '**/coverage/**', if-no-files-found: ignore }
 
@@ -112,11 +115,11 @@ jobs:
       - name: Long paths (Windows)
         if: runner.os == 'Windows'
         run: git config --system core.longpaths true
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.1
         with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
       - run: pnpm install --frozen-lockfile
       - run: uv sync --project services/knowledge --frozen --extra embed --extra extract
@@ -145,11 +148,11 @@ jobs:
       KNOWLEDGE_MODEL_DOWNLOAD: 'false'
       PYTHONUTF8: '1'
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.1
         with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
       - run: pnpm install --frozen-lockfile
       - run: uv sync --project services/knowledge --frozen
@@ -157,7 +160,7 @@ jobs:
         run: uv run --project services/knowledge python tests/eval/retrieval/run.py --embedder hash --prepare --report retrieval-report.json
       - name: Fact-check verdicts (offline verifier)
         run: pnpm --filter @nvx/ancile-core run eval:factcheck --report ../../factcheck-report.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: eval-reports
@@ -175,14 +178,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e a11y --project=chromium-dark --project=chromium-light
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: a11y-results, path: test-results, if-no-files-found: ignore }
 
@@ -204,9 +207,9 @@ jobs:
         engine: [chromium, webkit]
         part: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps ${{ matrix.engine }} chromium
@@ -215,7 +218,7 @@ jobs:
       # --workers 3: a hosted Linux runner has four cores. --no-shots: the contact sheet is for a person at a
       # desk; a failing cell still keeps its picture.
       - run: pnpm test:gallery --project ${{ matrix.engine }} --workers 3 --no-shots --shard=${{ matrix.part }}/4
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gallery-${{ matrix.engine }}-${{ matrix.part }}
@@ -231,8 +234,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: { pattern: 'gallery-*', path: gallery-parts }
       - run: node tests/gallery/merge-shards.mjs gallery-parts --expect 8
 
@@ -250,11 +253,11 @@ jobs:
     continue-on-error: true
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.1
         with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
       - run: pnpm install --frozen-lockfile
       - run: uv sync --project services/knowledge --frozen --extra embed --extra extract
@@ -265,7 +268,7 @@ jobs:
       # Perf mode must not ship: none of the timer counter may be in the release build.
       - run: node apps/cockpit/scripts/no-perf.mjs
       - name: Baseline from the last run on this runner
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: perf-baseline.json
           key: perf-baseline-${{ runner.os }}-${{ github.sha }}
@@ -285,7 +288,7 @@ jobs:
         run: |
           if [ -f perf-report.json ]; then cp perf-report.json perf-baseline.json; fi
           if [ -f perf-report.md ]; then cat perf-report.md >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: perf-report
@@ -302,11 +305,11 @@ jobs:
     needs: [lint]
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: pnpm }
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.1
         with: { enable-cache: true, python-version: '${{ env.PYTHON_VERSION }}' }
       - run: pnpm install --frozen-lockfile
       - run: uv sync --project services/knowledge --frozen --extra embed --extra extract
@@ -339,7 +342,7 @@ jobs:
         run: pnpm test:load
       - name: Chaos
         run: E2E_BACKEND=1 pnpm test:chaos
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: e2e-artifacts

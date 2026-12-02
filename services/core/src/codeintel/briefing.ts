@@ -82,6 +82,12 @@ export const signatureOf = (line: string | undefined): string | null => {
 export const handleOf = (rel: string, from: number, to: number): string =>
   `${rel}#L${from}-L${Math.max(from, to)}`;
 
+/**
+ * The file in an `at` (`file:line` or `file:line:column`). Only a trailing number or two are the place: a Windows
+ * path has a colon of its own after the drive, and splitting on the first colon would call "C:/a/b.ts:2:1" file "C".
+ */
+export const fileOfAt = (at: string): string => at.replace(/:\d+(?::\d+)?$/, '');
+
 /** The last line at or before `to` (1-based) that is not blank: a symbol's range can end on the blank line after it. */
 export function endLine(lines: readonly string[], from: number, to: number): number {
   let e = Math.min(to, lines.length);

@@ -51,7 +51,10 @@ test.describe('fact-check', () => {
     await expect(lastAnswer(page)).toContainText('Thames', { timeout: 15_000 });
     await expect(lastAnswer(page).locator('.msg__foot')).toBeVisible({ timeout: 15_000 });
     await lastAnswer(page).hover();
-    await lastAnswer(page).getByRole('button', { name: 'Fact-check', exact: true }).click();
+    // An answer's bar shows Copy, Regenerate and Branch; the rest, Fact-check among them, are in More
+    // (thread/messageMore.ts). A row of the menu also names its key, so the name is matched from its start.
+    await lastAnswer(page).getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: /^Fact-check/ }).click();
     await expect(lastAnswer(page).getByRole('button', { name: /^Fact-check: / })).toBeVisible({
       timeout: 30_000,
     });

@@ -920,7 +920,7 @@ function custom(dep: CustomDep): Record<string, CustomLoader> {
           // served by Cloudflare's catalog-aware REST API. The universal/compat gateway route rejects
           // them with "Invalid provider" (the gateway's compat endpoint doesn't front those upstreams),
           // so point an OpenAI-compatible client at the REST endpoint and bind it to the gateway with
-          // cf-aig-gateway-id — that keeps requests gateway-routed (analytics/caching/BYOK), not a
+          // cf-aig-gateway-id: that keeps requests gateway-routed (analytics/caching/BYOK), not a
           // bypass. models.dev ids (provider/model, dotted) pass through unchanged.
           return createOpenAICompatible({
             name: "cloudflare-ai-gateway",
@@ -1616,10 +1616,13 @@ const layer = Layer.effect(
               release_date: model.release_date ?? existingModel?.release_date ?? "",
               variants: {},
             }
+            // Configured reasoning options replace the catalog variants; configured variants still apply on top.
             const variants =
-              existingModel?.api.npm === parsedModel.api.npm
-                ? (existingModel.variants ?? ProviderTransform.variants(parsedModel))
-                : ProviderTransform.variants(parsedModel)
+              model.reasoning_options !== undefined
+                ? (ProviderTransform.reasoningVariants(model, parsedModel) ?? ProviderTransform.variants(parsedModel))
+                : existingModel?.api.npm === parsedModel.api.npm
+                  ? (existingModel.variants ?? ProviderTransform.variants(parsedModel))
+                  : ProviderTransform.variants(parsedModel)
             const merged = mergeDeep(variants, model.variants ?? {})
             parsedModel.variants = mapValues(
               pickBy(merged, (v) => !v.disabled),

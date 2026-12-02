@@ -30,6 +30,7 @@
 import type { CodeDiagnostic } from '@nvx/contracts';
 import { logFor } from '../obs/logger';
 import type { ToolScope, ToolSpec } from '../tools/registry';
+import { fileOfAt } from './briefing';
 import type { CodeIntel } from './service';
 
 const log = logFor('codeintel');
@@ -91,7 +92,7 @@ export class AfterEdit {
     if (!fresh.length) return null;
     const cap = this.deps.maxErrors ?? 8;
     return {
-      file: errors[0]?.at.split(':')[0] ?? path,
+      file: errors[0] ? fileOfAt(errors[0].at) : path,
       errors: fresh.length,
       items: fresh.slice(0, cap).map((e) => ({ at: e.at, message: e.message, code: e.code, line: e.line })),
       more: Math.max(0, fresh.length - cap),

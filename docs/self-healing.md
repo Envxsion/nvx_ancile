@@ -66,6 +66,19 @@ Core probes every dependency every 15 s: Postgres, Knowledge, Controller, each e
 
 Health shows each service's state, consecutive failures, last success, last error and restart history. **Restart** does the same thing by hand, with a confirmation chain.
 
+### In the desktop app (the shell's own supervision)
+
+The desktop app does not use the settings above; its Rust supervisor (`src-tauri/src/supervisor.rs`, `dbwatch.rs`) restarts what it started.
+
+| What | Rule |
+|---|---|
+| Core, Knowledge, the Controller, the lab | Restarted after 1, 2, 4 … 30 s. Five exits in two minutes and the service is left stopped, with its log named. |
+| Postgres (PG1) | Its port is tried every 2 s; two misses in a row mean it is down. It is started again after 1, 2, 4, 8, 16 then 30 s. Six attempts in a row (fewer than two minutes up between them) and it is left stopped with a plain message; two minutes up forgets earlier attempts. |
+| A full disk | Postgres is not restarted in a loop. The tray and a notification say the drive is full and that at least 512 MB is needed; the space is looked at every 15 s and Postgres is started again by itself once there is room. |
+| Damaged files | Stops. The files are not changed, moved or deleted. The message names the backups folder, Settings, Storage and history, and the restore runbook (`runbooks/restore-backup.md`). |
+
+How the cause is told: only the part of Postgres's own log written since it was last seen up is read (an old line from a problem that was mended must not read as today's), and the free space on the data drive is measured. While it restarts, the status bar says "Warming up: the database". Core's database pools and its LISTEN connections come back by themselves when Postgres answers again (`test/db/reconnect.test.ts` kills a real Postgres and starts it again), and until then a request that needs it says `system.database_unreachable`.
+
 ## Runs survive restarts
 
 Each step of a run (context, memory, retrieval, model call, each tool call) is saved before the next begins. A worker holds a lease on the run and renews it every 10 s. If Core dies:

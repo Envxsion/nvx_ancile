@@ -352,7 +352,7 @@ describe('scope, and what has to be on', () => {
     await s.approved(args);
     expect(read('lib/c.ts')).toContain('logger.info(z)');
     expect(read('src/a.ts')).toBe(A);
-    expect(runs()[0]?.argv.at(-1)).toBe(join(proj, 'lib'));
+    expect(runs()[0]?.argv.at(-1)).toBe(realpathSync.native(join(proj, 'lib')));
   });
 
   it('says ast-grep is not turned on when there is no program', async () => {

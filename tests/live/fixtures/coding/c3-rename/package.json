@@ -1,0 +1,8 @@
+{
+  "name": "c3-rename",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

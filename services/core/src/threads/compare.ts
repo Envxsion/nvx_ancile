@@ -19,11 +19,15 @@ import {
   type BranchComparison as BranchComparisonT,
   type CompareResult,
 } from '@nvx/contracts';
+import { logFor } from '../obs/logger';
+import { noteSkippedForPrivacy } from '../privacy/helper-scope';
 import type { SummaryRecord } from './branches';
 import { compactedPath, transcript } from './compact';
 import { ancestorPath, lowestCommonAncestor } from './path';
 import { asTree, type MessageRecord, type TreeRecord, textOf } from './repo';
 import { readJson, runUtility, type UtilityDeps } from './utility';
+
+const log = logFor('threads.compare');
 
 export function sideMetrics(msgs: MessageRecord[]) {
   const replies = msgs.filter((m) => m.role === 'assistant');
@@ -43,8 +47,15 @@ export function sideMetrics(msgs: MessageRecord[]) {
 const words = (msgs: MessageRecord[]) =>
   msgs.reduce((n, m) => n + (textOf(m.parts).match(/\S+/g)?.length ?? 0), 0);
 
-/** Without a model: say what can be counted, and nothing more. */
-export function computedComparison(a: MessageRecord[], b: MessageRecord[]): BranchComparisonT {
+/**
+ * Without a model: say what can be counted, and nothing more. `why` is said first when the reason is not "none was
+ * available": a private notebook may only use a model on this computer, and none is.
+ */
+export function computedComparison(
+  a: MessageRecord[],
+  b: MessageRecord[],
+  why: 'private' | null = null,
+): BranchComparisonT {
   const ma = sideMetrics(a);
   const mb = sideMetrics(b);
   const differences = [
@@ -61,7 +72,10 @@ export function computedComparison(a: MessageRecord[], b: MessageRecord[]): Bran
       b: mb.models.join(', ') || 'none',
     });
   return {
-    summary: 'No model was available to read both branches, so this compares only what can be counted.',
+    summary:
+      why === 'private'
+        ? 'This notebook is private and no model on this computer is available to read both branches, so this compares only what can be counted. Add one in Settings → Models for a written comparison. Nothing was sent.'
+        : 'No model was available to read both branches, so this compares only what can be counted.',
     differences,
     better_for: { a: 'Read it to judge.', b: 'Read it to judge.' },
   };
@@ -93,6 +107,7 @@ export async function compareBranches(
 
   let comparison: BranchComparisonT | null = null;
   let model: string | null = null;
+  const skipped = { forPrivacy: false };
   if (aRest.length || bRest.length) {
     const sharedView = compactedPath(shared, opts.summaries, 2);
     const sharedText = [
@@ -117,10 +132,14 @@ export async function compareBranches(
       ...(opts.signal && { signal: opts.signal }),
       maxOutputTokens: 1_200,
       scope: { threadId: opts.threadId, notebookId: opts.notebookId ?? null },
-      // A private thread with no model on this computer is refused here, and the plain comparison stands in.
-    }).catch(() => null);
+    }).catch((err: unknown) => {
+      // A private thread with no model on this computer is refused, and the plain comparison stands in,
+      // saying so (a failure of any other kind is the usual "no model").
+      skipped.forPrivacy = noteSkippedForPrivacy(log, 'branch comparison', opts.threadId, err);
+      return null;
+    });
     const parsed = res ? readJson(res.text, BranchComparison) : null;
-    comparison = parsed ?? computedComparison(aRest, bRest);
+    comparison = parsed ?? computedComparison(aRest, bRest, skipped.forPrivacy ? 'private' : null);
     model = parsed ? (res?.modelId ?? null) : null;
   }
 

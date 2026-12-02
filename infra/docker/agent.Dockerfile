@@ -12,7 +12,7 @@
 #           |  agentEnv()'s isolated environment.
 # ------------------------------------------------------------------
 
-FROM oven/bun:1.3 AS build
+FROM oven/bun:1.4.4 AS build
 WORKDIR /src
 COPY vendor/opencode/ ./
 RUN bun install --frozen-lockfile || bun install

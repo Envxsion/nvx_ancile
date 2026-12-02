@@ -19,6 +19,7 @@
 
 import { tracedFetch } from '../context';
 import { logFor } from '../obs/logger';
+import { assertOnlyOff, LAB_TOOLS_OFF } from './tools-off';
 
 const log = logFor('lab');
 
@@ -139,7 +140,8 @@ export class HttpEngine implements Engine {
     await this.call(
       'POST',
       `/session/${sessionId}/prompt_async`,
-      { parts: [{ type: 'text', text }] },
+      // Every prompt hides the engine's subagent tool (lab/tools-off.ts): a subagent's asks are not answered.
+      { parts: [{ type: 'text', text }], tools: assertOnlyOff(LAB_TOOLS_OFF) },
       { directory },
     );
   }

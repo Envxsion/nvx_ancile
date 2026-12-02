@@ -46,10 +46,10 @@ test.describe('memory', () => {
     await page.getByRole('tab', { name: 'History' }).click();
     const latest = page.getByRole('tabpanel', { name: 'History' }).getByRole('listitem').first();
     await expect(latest).toBeVisible();
+    // The one History view (HI1): open the newest change, and Restore puts it back with a revert commit, which
+    // then heads the list. (It used to be Undo this change, then Press again to undo.)
     await latest.getByRole('button', { expanded: false }).first().click();
-    const undo = latest.getByRole('button', { name: /Undo this change/ });
-    await undo.click();
-    await latest.getByRole('button', { name: /Press again to undo/ }).click();
+    await latest.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect(page.getByRole('tabpanel', { name: 'History' }).getByRole('listitem').first()).toContainText(
       /Revert|undo/i,
       { timeout: 10_000 },

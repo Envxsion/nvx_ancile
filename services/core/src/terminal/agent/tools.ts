@@ -31,7 +31,7 @@
  * ------------------------------------------------------------------
  */
 
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import {
   AncileError,
@@ -40,7 +40,9 @@ import {
   OUTPUT_READ_MAX_LINES,
   type OutputRange,
 } from '@nvx/contracts';
+import { canonicalPathSync } from '../../files/canonical';
 import { isInside } from '../../files/confine';
+import { isSamePath } from '../../files/pathrules';
 import { runnerGrammar } from '../../permissions/auto/grammar';
 import { scrub } from '../../permissions/secretGuard';
 import type { ToolScope, ToolSpec } from '../../tools/registry';
@@ -192,28 +194,19 @@ export function cwdOf(base: string, given: string | undefined, roots?: readonly 
     .split('\\')
     .join('/')
     .replace(/^\/workspace(?=\/|$)/, '');
-  const real = isAbsolute(given) && isInside(resolve(given), root) ? resolve(given) : null;
+  // Folders are compared where they really are (files/canonical.ts): the base may be spelt with a Windows short name
+  // or through a link while a path typed or printed by a tool is the real one, and as text the two never match.
+  // A folder that is not there yet is read through its nearest parent, and reported below.
+  const physicalRoot = canonicalPathSync(root);
+  const real =
+    isAbsolute(given) && isInside(canonicalPathSync(resolve(given)), physicalRoot) ? resolve(given) : null;
   const dir = real ?? resolve(root, clean.replace(/^\//, ''));
-  let physical = dir;
-  try {
-    physical = realpathSync(dir);
-  } catch {
-    // A folder that is not there is reported below.
-  }
-  let physicalRoot = root;
-  try {
-    physicalRoot = realpathSync(root);
-  } catch {
-    // The base itself is missing: nothing to compare with.
-  }
+  const physical = canonicalPathSync(dir);
   // QF15e: a project folder that reaches only some of its parts: a folder named here must be one of them
   // (the default, the folder itself, is what the gate reads a command against).
-  const limited = !!roots?.length && !roots.some((r) => resolve(r) === root);
-  if (
-    !isInside(dir, root) ||
-    !isInside(physical, physicalRoot) ||
-    (limited && !roots.some((r) => isInside(dir, resolve(r))))
-  )
+  const reach = (roots ?? []).map((r) => canonicalPathSync(resolve(r)));
+  const limited = reach.length > 0 && !reach.some((r) => isSamePath(r, physicalRoot));
+  if (!isInside(physical, physicalRoot) || (limited && !reach.some((r) => isInside(physical, r))))
     throw new AncileError({
       code: 'fs.path_escape',
       title: 'That folder is outside the workspace.',

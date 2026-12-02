@@ -401,6 +401,94 @@ describe('lab event mirror', () => {
     await t.send('session.idle', { sessionID: 'ses_1' });
     expect((await done).error?.title).toBe('The lab could not reach a model');
   });
+
+  // PV6: the engine reports a call Core refused for a private notebook as "the model failed". The run says what it was.
+  it('says a refused private-notebook call in its own words, not "try again"', async () => {
+    const t = setup();
+    await t.attach();
+    t.mirror.markStarted('ses_1');
+    const done = t.mirror.wait('ses_1');
+    await t.send('session.error', {
+      sessionID: 'ses_1',
+      error: {
+        name: 'APIError',
+        data: {
+          message: 'This notebook is private, so the lab needs a model on this computer',
+          statusCode: 403,
+          isRetryable: false,
+          responseBody: '{"error":{"code":"lab.needs_local_model","type":"lab.needs_local_model"}}',
+        },
+      },
+    });
+    await t.send('session.idle', { sessionID: 'ses_1' });
+    const error = (await done).error;
+    expect(error).toMatchObject({
+      code: 'lab.needs_local_model',
+      title: 'This notebook is private, so the lab needs a model on this computer',
+    });
+    expect(error?.hint).toContain('Add a model on this computer');
+    expect(error?.hint).not.toContain('Try again');
+  });
+
+  it('keeps the usual words for any other model failure', async () => {
+    const t = setup();
+    await t.attach();
+    t.mirror.markStarted('ses_1');
+    const done = t.mirror.wait('ses_1');
+    await t.send('session.error', {
+      sessionID: 'ses_1',
+      error: {
+        name: 'APIError',
+        data: { message: 'boom', responseBody: '{"error":{"code":"upstream_failed"}}' },
+      },
+    });
+    await t.send('session.idle', { sessionID: 'ses_1' });
+    expect((await done).error).toEqual({
+      title: 'The model behind the lab failed',
+      hint: 'Try again; Ancile falls back where it can.',
+    });
+  });
+});
+
+describe('which run a model call belongs to (PV6)', () => {
+  it('names the run and thread of a session a run follows, and of a subagent however deep', async () => {
+    const t = setup();
+    await t.attach();
+    expect(t.mirror.turnFor('ses_1')).toEqual({ runId: 'run_1', threadId: 'thr_1' });
+    await t.send('session.created', { sessionID: 'ses_c', info: { id: 'ses_c', parentID: 'ses_1' } });
+    await t.send('session.created', { sessionID: 'ses_g', info: { id: 'ses_g', parentID: 'ses_c' } });
+    expect(t.mirror.turnFor('ses_c')).toEqual({ runId: 'run_1', threadId: 'thr_1' });
+    expect(t.mirror.turnFor('ses_g')).toEqual({ runId: 'run_1', threadId: 'thr_1' });
+    // A call may name only its parent.
+    expect(t.mirror.turnFor('ses_unseen', 'ses_g')).toEqual({ runId: 'run_1', threadId: 'thr_1' });
+  });
+
+  it('names nothing for a session no run follows', async () => {
+    const t = setup();
+    await t.attach();
+    await t.send('session.created', { sessionID: 'ses_x', info: { id: 'ses_x', parentID: 'ses_nobody' } });
+    expect(t.mirror.turnFor('ses_x')).toBeNull();
+    expect(t.mirror.turnFor('ses_other')).toBeNull();
+    expect(t.mirror.turnFor(undefined, undefined)).toBeNull();
+  });
+
+  it('keeps naming the run for a while after it stops following the session, for the engine’s last calls', async () => {
+    const t = setup();
+    await t.attach();
+    await t.send('session.created', { sessionID: 'ses_c', info: { id: 'ses_c', parentID: 'ses_1' } });
+    await t.mirror.detach('ses_1');
+    expect(t.mirror.turnFor('ses_1')).toEqual({ runId: 'run_1', threadId: 'thr_1' });
+    expect(t.mirror.turnFor('ses_c')).toEqual({ runId: 'run_1', threadId: 'thr_1' });
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 16 * 60_000);
+    try {
+      expect(t.mirror.turnFor('ses_1')).toBeNull();
+      // A subagent the gateway still accepts, whose run can no longer be named: the case lab/private-calls.ts answers.
+      expect(t.mirror.knowsSession('ses_c')).toBe(true);
+      expect(t.mirror.turnFor('ses_c')).toBeNull();
+    } finally {
+      later.mockRestore();
+    }
+  });
 });
 
 describe('lab runs that cannot hang', () => {

@@ -16,7 +16,7 @@ let other: string;
 let link: string | null = null;
 
 beforeAll(() => {
-  base = mkdtempSync(join(tmpdir(), 'sc1lab-'));
+  base = realpathSync.native(mkdtempSync(join(tmpdir(), 'sc1lab-')));
   place = { realDir: join(base, 'labs', 'thr_a'), virtualDir: '/workspace/labs/thr_a' };
   other = join(base, 'labs', 'thr_b');
   mkdirSync(place.realDir, { recursive: true });
@@ -76,10 +76,10 @@ describe('lab path confinement follows the volume (PT3)', () => {
     caseProbe: async (): Promise<CaseMode> => mode,
   });
   const lab = () => ({
-    realDir: join(realpathSync(base), 'labs', 'Thr_g'),
+    realDir: join(realpathSync.native(base), 'labs', 'Thr_g'),
     virtualDir: '/workspace/labs/Thr_g',
   });
-  const inOtherCapitals = () => join(realpathSync(base), 'labs', 'thr_g', 'a.ts');
+  const inOtherCapitals = () => join(realpathSync.native(base), 'labs', 'thr_g', 'a.ts');
 
   it('lets an edit in this lab through when the volume ignores case, even in other capitals', async () => {
     expect(await labRefusal(ask('edit', inOtherCapitals()), lab(), mac('insensitive'))).toBeNull();

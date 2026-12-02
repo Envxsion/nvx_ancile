@@ -264,8 +264,9 @@ describe('scope: only files inside the notebook’s project folder', () => {
     await search(s, { pattern: 'foo($A)', language: 'ts', path: 'lib' });
     await search(s, { pattern: 'foo($A)', language: 'ts' });
     const [one, all] = runs().map((r) => r.argv.slice(1).filter((a) => !a.startsWith('--')));
-    expect(one).toEqual([join(proj, 'lib')]);
-    expect(all).toEqual([proj]);
+    // The program is told the real spelling of each folder (a temp folder is often reached by its short name).
+    expect(one).toEqual([realpathSync.native(join(proj, 'lib'))]);
+    expect(all).toEqual([realpathSync.native(proj)]);
   });
 
   it('keeps a limited folder to its allowed part', async () => {
@@ -308,7 +309,7 @@ describe('how the program is run', () => {
     const s = setup();
     await search(s, { pattern: 'foo($A)', language: 'ts' });
     const cwd = runs()[0]?.cwd ?? '';
-    expect(cwd.toLowerCase()).toBe(realpathSync(join(base, 'data', 'astgrep')).toLowerCase());
+    expect(cwd.toLowerCase()).toBe(realpathSync.native(join(base, 'data', 'astgrep')).toLowerCase());
   });
 
   it('hands the child to the stray registry for the length of the search, and lets it go', async () => {

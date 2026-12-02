@@ -30,6 +30,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { gitProgram } from '../git/binary';
 
 const run = promisify(execFile);
 
@@ -49,7 +50,7 @@ export async function hiddenMemoryFiles(
   env: NodeJS.ProcessEnv,
 ): Promise<string[]> {
   const { stdout } = await run(
-    'git',
+    await gitProgram(),
     ['log', '--all', '--name-only', '--pretty=format:', '--no-renames', '-z', '--', 'PROJECTS'],
     { cwd: memoryDir, env, maxBuffer: 64 * 1024 * 1024 },
   );
@@ -63,15 +64,16 @@ export async function hiddenMemoryFiles(
 }
 
 /** git with input on stdin; the output as text. */
-function git(
+async function git(
   cwd: string,
   args: string[],
   env: NodeJS.ProcessEnv,
   input?: string,
   timeoutMs = 120_000,
 ): Promise<string> {
+  const bin = await gitProgram();
   return new Promise((resolve, reject) => {
-    const p = spawn('git', args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    const p = spawn(bin, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     let out = '';
     let err = '';
     const timer = setTimeout(() => p.kill(), timeoutMs);
@@ -171,7 +173,7 @@ async function withoutFiles(
 export async function pushMemoryBackup(o: BackupPush): Promise<{ hidden: number }> {
   const hidden = o.allowed ? await hiddenMemoryFiles(o.memoryDir, o.allowed, o.env) : [];
   if (hidden.length === 0) {
-    await run('git', ['push', '--quiet', o.remote, 'HEAD'], {
+    await run(await gitProgram(), ['push', '--quiet', o.remote, 'HEAD'], {
       cwd: o.memoryDir,
       timeout: o.timeoutMs,
       env: o.env,
@@ -183,13 +185,13 @@ export async function pushMemoryBackup(o: BackupPush): Promise<{ hidden: number 
     const branch = (
       await git(o.memoryDir, ['symbolic-ref', '--short', 'HEAD'], o.env, undefined, o.timeoutMs)
     ).trim();
-    await run('git', ['clone', '--quiet', '--no-local', '--no-hardlinks', o.memoryDir, dir], {
+    await run(await gitProgram(), ['clone', '--quiet', '--no-local', '--no-hardlinks', o.memoryDir, dir], {
       timeout: o.timeoutMs,
       env: o.env,
     });
     const head = (await git(dir, ['rev-parse', 'HEAD'], o.env, undefined, o.timeoutMs)).trim();
     const cleaned = await withoutFiles(dir, head, hidden, o.env, o.timeoutMs);
-    await run('git', ['push', '--quiet', o.remote, `${cleaned}:refs/heads/${branch}`], {
+    await run(await gitProgram(), ['push', '--quiet', o.remote, `${cleaned}:refs/heads/${branch}`], {
       cwd: dir,
       timeout: o.timeoutMs,
       env: o.env,

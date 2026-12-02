@@ -83,14 +83,15 @@ fn words(name: &str) -> &'static str {
     }
 }
 
-/// Services still starting once Core is open (Core and the database are not in this list).
+/// Services still starting once Core is open (Core is not in this list). The database is, when it died and is
+/// being started again (PG1): the status bar then says "Warming up: the database".
 pub fn warming(services: &[ServiceStatus]) -> Vec<String> {
     if !core_ready(services) {
         return Vec::new();
     }
     services
         .iter()
-        .filter(|s| !matches!(s.name, "core" | "database"))
+        .filter(|s| s.name != "core")
         .filter(|s| {
             matches!(
                 s.state,
@@ -732,7 +733,9 @@ impl Supervisor {
         self.layout.sidecar(&format!("pg0/{}", exe("pg0")))
     }
 
-    fn start_database(&self) -> Result<(), String> {
+    /// Start Postgres and make it ready. Every step is safe to repeat, so the database watch (dbwatch.rs) runs
+    /// the same function to start it again after it died.
+    pub(crate) fn start_database(&self) -> Result<(), String> {
         self.update(
             Some("database"),
             Some(State::Starting),
@@ -1191,6 +1194,8 @@ impl Supervisor {
             e
         };
         self.start_database().map_err(|e| fail(self, e))?;
+        // PG1: Postgres is a daemon pg0 started, not a child, so the per-service watcher never sees it die.
+        crate::dbwatch::spawn(self);
         // The installed code on data the checkout may have migrated: look before anything starts.
         if prepared.guard && self.followed().is_none() {
             self.follow_guard(&prepared)?;
@@ -1567,6 +1572,24 @@ mod ready_tests {
             svc("database", State::Failed),
             svc("core", State::Ready)
         ]));
+    }
+
+    #[test]
+    fn a_database_being_started_again_after_it_died_is_said_as_warming() {
+        // PG1: Core is open, Postgres died, and the watch is starting it again.
+        let v = vec![
+            svc("database", State::Restarting),
+            svc("knowledge", State::Ready),
+            svc("core", State::Ready),
+        ];
+        assert!(core_ready(&v), "the window stays open");
+        assert_eq!(warming(&v), vec!["the database"]);
+        assert_eq!(summary(&v), "Ready. Warming up: the database");
+        // When it cannot be started, that is a failure, said as one.
+        let mut f = v.clone();
+        f[0].state = State::Failed;
+        assert!(warming(&f).is_empty());
+        assert_eq!(summary(&f), "Ready, but the database did not start");
     }
 
     #[test]

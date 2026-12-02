@@ -12,7 +12,9 @@
  *           |  Undo puts back the folder as it was before that run, so
  *           |  it is only offered while nothing has happened since: no
  *           |  run is live in the thread, no later lab run exists, and
- *           |  this one has not been undone already.
+ *           |  this one has not been undone already. A run in a notebook
+ *           |  that keeps its data here starts only when a model on this
+ *           |  computer is on its route (lab/private-calls.ts).
  * ------------------------------------------------------------------
  */
 
@@ -35,6 +37,7 @@ import { fileOutsideRepo, fileRefs, listFiles, withFileRefs } from './files';
 import { readLabFormat, writeLabFormat } from './format-setting';
 import { type LabCheckpoint, labPlace } from './handler';
 import { initDraft } from './init';
+import type { LabPrivacy } from './private-calls';
 
 export interface LabRouteDeps {
   engine: Engine | null;
@@ -48,6 +51,8 @@ export interface LabRouteDeps {
   undo: Undo;
   /** Where the lab settings are kept (LB3). */
   settings?: SettingsStore;
+  /** PV6: a run in a notebook that keeps its data here does not start without a model on this computer. */
+  privacy?: Pick<LabPrivacy, 'assertCanStart'>;
   /** The owner's registered repositories: /init (LB2), and @file for the repository a thread is linked to (LB46). */
   repos?: {
     get(id: string): Promise<{ root: string; name: string }>;
@@ -93,6 +98,8 @@ export function labRoutes(deps: LabRouteDeps) {
     // Fast refusal; create() below is the atomic check.
     const live = (await deps.runs.activeForThread(thread.id))[0];
     if (live) throw alreadyRunning(live.id);
+    // PV6: a private notebook's run uses models on this computer only; with none it does not start, and says so.
+    await deps.privacy?.assertCanStart(thread.id);
     // LB46: files the person pointed at with @ go in as paths to read; a path outside the repository is refused here.
     let prompt = textOf(m.parts);
     const repo = await linkedRepo(thread);

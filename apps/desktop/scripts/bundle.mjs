@@ -71,8 +71,8 @@ const IS_WIN = process.platform === 'win32';
 const args = new Set(process.argv.slice(2));
 const only = [...args].filter((a) => !a.startsWith('--'));
 const want = (part) => only.length === 0 || only.includes(part);
-/** The Bun that compiles the lab (the engine's own build asks for 1.3.14 or later). */
-const LAB_BUN = '1.3.14';
+/** The Bun that compiles the lab (the engine pins the same version as its `packageManager`). */
+const LAB_BUN = '1.4.4';
 
 const sh = (cmd, cmdArgs, opts = {}) =>
   execFileSync(cmd, cmdArgs, { stdio: 'inherit', shell: IS_WIN, cwd: ROOT, ...opts });

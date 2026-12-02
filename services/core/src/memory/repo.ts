@@ -8,7 +8,9 @@
  *           |  git repository under ANCILE_DATA_DIR/memory. Every change
  *           |  is a commit with a meaningful message; history, diff and
  *           |  revert come from git itself.
- *  How      |  simple-git, one write at a time (a promise queue: git's
+ *  How      |  simple-git over the git NVX Ancile found or fetched
+ *           |  (git/binary.ts: none on PATH is not a failure), one write
+ *           |  at a time (a promise queue: git's
  *           |  index is not safe to share). Anything that reads a file
  *           |  to change it (update, writeMany) does so inside that queue,
  *           |  so two writers never build on the same old text, and a
@@ -42,6 +44,7 @@ import {
   type MemoryWrite,
 } from '@nvx/plugin-sdk';
 import { type SimpleGit, simpleGit } from 'simple-git';
+import { gitClient, gitProgram } from '../git/binary';
 import { logFor } from '../obs/logger';
 import { parseMemory } from './format';
 
@@ -216,7 +219,8 @@ export class GitMemoryProvider implements MemoryProvider {
   ensure(): Promise<void> {
     this.ready ??= this.serial(async () => {
       await mkdir(this.root, { recursive: true });
-      this.git = simpleGit(this.root);
+      // The git that runs, wherever it is (git/binary.ts): a desktop app often has none on its PATH.
+      this.git = await gitClient(this.root);
       const isRepo = await stat(join(this.root, '.git'))
         .then(() => true)
         .catch(() => false);
@@ -606,7 +610,7 @@ export class GitMemoryProvider implements MemoryProvider {
     await this.ensure();
     const args = ['archive', '--format=zip', 'HEAD'];
     if (paths) args.push('--', ...paths.map((p) => safeMemoryPath(p)));
-    const { stdout } = await run('git', args, {
+    const { stdout } = await run(await gitProgram(), args, {
       cwd: this.root,
       encoding: 'buffer',
       maxBuffer: 512 * 1024 * 1024,
@@ -620,7 +624,7 @@ export class GitMemoryProvider implements MemoryProvider {
     const dir = await mkdtemp(join(tmpdir(), 'ancile-bundle-'));
     try {
       const file = join(dir, 'memory.bundle');
-      await run('git', ['bundle', 'create', file, '--all'], { cwd: this.root });
+      await run(await gitProgram(), ['bundle', 'create', file, '--all'], { cwd: this.root });
       return await readFile(file);
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -664,7 +668,7 @@ export async function mergeFile(
     await writeFile(t as string, theirs);
     try {
       const { stdout } = await run(
-        'git',
+        await gitProgram(),
         [
           'merge-file',
           '-p',

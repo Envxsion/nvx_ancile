@@ -23,6 +23,7 @@ import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { BranchInfo, CommitInfo, RepoStatus } from '@nvx/contracts';
 import { AncileError } from '@nvx/contracts';
+import { gitBinary } from '../git/binary';
 import { authorshipOfTrailers } from './trailers';
 
 export interface GitResult {
@@ -60,13 +61,15 @@ function gitEnv(): NodeJS.ProcessEnv {
   };
 }
 
-export function runGit(cwd: string, args: string[], opts: GitOptions = {}): Promise<GitResult> {
+export async function runGit(cwd: string, args: string[], opts: GitOptions = {}): Promise<GitResult> {
   const max = opts.maxBytes ?? DEFAULT_MAX;
+  // The git Core runs (git/binary.ts): the one on PATH, where installers put it, or a fetched copy.
+  const bin = (await gitBinary().locate())?.path ?? 'git';
   return new Promise((resolve, reject) => {
     let child: ReturnType<typeof spawn>;
     try {
       // -c settings that keep git non-interactive and its output stable.
-      child = spawn('git', ['-c', 'core.quotepath=off', '-c', 'color.ui=false', ...args], {
+      child = spawn(bin, ['-c', 'core.quotepath=off', '-c', 'color.ui=false', ...args], {
         cwd,
         env: { ...gitEnv(), ...opts.env },
         windowsHide: true,

@@ -38,6 +38,7 @@ import type {
   NotebookFolders,
   ReachOffer,
 } from '@nvx/contracts';
+import { canonicalPath } from '../files/canonical';
 import { isCoveredPath, isInsidePath, isSamePath } from '../files/pathrules';
 import { codePointers, folderMentions, folderOfDrop, labelOf, mentionsDownload } from './detect';
 import { reachErrors } from './errors';
@@ -107,6 +108,13 @@ export class ReachService {
     };
   }
 
+  /**
+   * A folder as it really is, which is how a link is vetted (`realpath`): the folders it is compared with (the ones a
+   * person has, the limits, the private ones) may be spelt with a Windows short name or through a link, and as text
+   * the two would never match (files/canonical.ts).
+   */
+  private real = (p: string) => canonicalPath(resolve(p));
+
   private same = (a: string, b: string) => isSamePath(a, b, this.platform, 'unknown');
   private within = (child: string, root: string) => isCoveredPath(child, root, this.platform, 'unknown');
 
@@ -141,7 +149,7 @@ export class ReachService {
 
   private async known(notebookId: string): Promise<string[]> {
     const mains = (await this.d.mainFolders()).map((m) => m.path);
-    return [...(await this.d.recent(notebookId)), ...mains];
+    return Promise.all([...(await this.d.recent(notebookId)), ...mains].map(this.real));
   }
 
   /** The folders of private notebooks: their main folders and what is linked to them. */
@@ -153,7 +161,7 @@ export class ReachService {
       ...mains.map((m) => ({ nb: m.notebookId, path: m.path })),
       ...links.map((l) => ({ nb: l.notebook_id, path: l.path })),
     ])
-      if (await this.d.isPrivate(e.nb)) out.push(e.path);
+      if (await this.d.isPrivate(e.nb)) out.push(await this.real(e.path));
     return out;
   }
 
@@ -168,7 +176,8 @@ export class ReachService {
     if (!(await stat(real).catch(() => null))?.isDirectory()) throw reachErrors.notAFolder();
     if (await this.d.excluded?.(real)) throw reachErrors.neverLinked('excluded');
     // A notebook whose limits name folders reaches only those: a link is never a way round them.
-    const scoped = (await this.d.scopeFolders?.(a.notebookId)) ?? null;
+    const limits = (await this.d.scopeFolders?.(a.notebookId)) ?? null;
+    const scoped = limits && (await Promise.all(limits.map(this.real)));
     if (scoped !== null && !scoped.some((s) => isInsidePath(real, s, this.platform, 'unknown')))
       throw reachErrors.outsideScope();
     if (!(await this.d.isPrivate(a.notebookId)))
@@ -186,7 +195,8 @@ export class ReachService {
 
   /** Is this folder reachable already (inside the main folder), and how is it linked now? */
   private async state(notebookId: string, real: string) {
-    const main = (await this.d.mainFolders()).find((m) => m.notebookId === notebookId)?.path;
+    const mainPath = (await this.d.mainFolders()).find((m) => m.notebookId === notebookId)?.path;
+    const main = mainPath ? await this.real(mainPath) : undefined;
     const inMain = !!main && this.within(real, main);
     const link = (await this.d.store.links(notebookId)).find((l) => this.within(real, l.path));
     return { inMain, link };

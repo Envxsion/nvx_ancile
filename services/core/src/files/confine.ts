@@ -37,6 +37,7 @@ import { constants } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, rmdir, unlink } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { AncileError } from '@nvx/contracts';
+import { canonicalPath } from './canonical';
 import { type CaseMode, type CaseProbe, caseModeOf, isInsidePath, isSamePath } from './pathrules';
 
 export const PATH_ESCAPE = 'fs.path_escape';
@@ -107,7 +108,9 @@ async function rootRules(roots: string[], opts: ConfineOptions): Promise<RootRul
   const platform = opts.platform ?? process.platform;
   const out: RootRule[] = [];
   for (const r of roots) {
-    const root = await realpath(r).catch(() => resolve(r));
+    // A root that is not made yet is read through its nearest folder that is, the way a path below it is (resolveReal),
+    // or its Windows short name or link would never match the real spelling of what is inside it.
+    const root = await canonicalPath(resolve(r));
     out.push({ root, mode: await caseModeOf(root, platform, opts.caseProbe) });
   }
   return out;

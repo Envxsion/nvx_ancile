@@ -132,6 +132,16 @@ export const EnvSchema = z
     ANCILE_MEMORY_AUTHOR_EMAIL: z.string().default('memory@ancile.local'),
     /** Seed for a new memory repository; defaults to memory-template/ next to config/. */
     ANCILE_MEMORY_TEMPLATE_DIR: z.string().optional(),
+    /** The git program to use, when it is not where git installers put it (IN1, git/locate.ts). */
+    ANCILE_GIT: z
+      .string()
+      .optional()
+      .transform((v) => v?.trim() || undefined),
+    /** `0` or `off`: never download a portable git when none is found (git/binary.ts). Default: download one on Windows. */
+    ANCILE_GIT_FETCH: z
+      .string()
+      .optional()
+      .transform((v) => !['0', 'off', 'false', 'no'].includes((v ?? '').trim().toLowerCase())),
 
     OTEL_EXPORTER_OTLP_ENDPOINT: optionalUrl,
     OTEL_SERVICE_NAMESPACE: z.string().default('ancile'),

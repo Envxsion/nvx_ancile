@@ -23,6 +23,7 @@
  */
 
 import { AncileError, type ModelConfig } from '@nvx/contracts';
+import type { Logger } from 'pino';
 import { isLocalModel } from '../engines/local';
 import type { ScopeRef, ScopeResolver } from '../scopes';
 import { keepsLocal } from '../scopes/combine';
@@ -46,6 +47,25 @@ export function helperNeedsLocal(): AncileError {
 /** Was this call refused because the scope is private and no model here could answer? */
 export const refusedForPrivacy = (err: unknown): boolean =>
   err instanceof AncileError && err.code === HELPER_NEEDS_LOCAL;
+
+/**
+ * A job that carries on without its model because the scope is private and none on this computer could answer
+ * (a title stays its first words, a suggestion is not made): say why in the log, with the job, the thread and the
+ * code, never the text. False for any other failure, which the caller reports as it did before.
+ */
+export function noteSkippedForPrivacy(
+  log: Pick<Logger, 'info'>,
+  job: string,
+  threadId: string | null,
+  err: unknown,
+): boolean {
+  if (!refusedForPrivacy(err)) return false;
+  log.info(
+    { code: HELPER_NEEDS_LOCAL, job, thread_id: threadId },
+    `${job} skipped: this notebook is private and no model on this computer is available. Nothing was sent.`,
+  );
+  return true;
+}
 
 /**
  * May no hosted model see what this thread or notebook holds? Fails closed: with no resolver, nothing to

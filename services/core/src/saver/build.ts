@@ -38,9 +38,12 @@ const EXTRA = 6;
 /** tsc: `src/a.ts(12,5): error TS2322: Type …` or the pretty `src/a.ts:12:5 - error TS2322: …`. */
 const TSC =
   /^(?<file>[^\s(][^(]*?)(?:\((?<l1>\d+),(?<c1>\d+)\)|:(?<l2>\d+):(?<c2>\d+) -)\s*:?\s*(?<sev>error|warning)\s+(?<code>TS\d+):\s*(?<msg>.*)$/;
-/** gcc, clang, rustc's short form and biome's plain form: `file:12:5: error: message [code]`. */
+/**
+ * gcc, clang, rustc's short form and biome's plain form: `file:12:5: error: message [code]`. A Windows file
+ * (`C:\proj\a.c:12:5: ...`) has a colon of its own after the drive, which is part of the file, not the place.
+ */
 const GCC =
-  /^(?<file>[^\s:][^:]*?):(?<l>\d+):(?<c>\d+):\s*(?<sev>error|warning|fatal error)(?:\[(?<code>[\w-]+)\])?:\s*(?<msg>.*)$/;
+  /^(?<file>(?:[A-Za-z]:)?[^\s:][^:]*?):(?<l>\d+):(?<c>\d+):\s*(?<sev>error|warning|fatal error)(?:\[(?<code>[\w-]+)\])?:\s*(?<msg>.*)$/;
 /** cargo: `error[E0425]: cannot find value` then ` --> src/main.rs:3:5`. */
 const CARGO = /^(?<sev>error|warning)(?:\[(?<code>[A-Z]\d+)\])?:\s*(?<msg>.+)$/;
 const CARGO_AT = /^\s*-->\s*(?<file>.+?):(?<l>\d+):(?<c>\d+)\s*$/;

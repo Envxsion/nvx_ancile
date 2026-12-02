@@ -19,6 +19,8 @@ import { promisify } from 'node:util';
 import type { Sql } from 'postgres';
 import { MIGRATIONS_DIR } from '../db/migrate';
 import { canChat, type ModelRegistry } from '../gateway/registry';
+import { gitBinary } from '../git/binary';
+import { gitErrors } from '../git/errors';
 import type { Probe } from '../health/supervisor';
 import type { SecretBox } from '../secrets';
 import type { CheckOutcome, CheckSpec } from './runner';
@@ -192,11 +194,27 @@ export function buildChecks(d: CheckDeps): CheckSpec[] {
   checks.push({
     id: 'memory.git',
     group: 'memory',
-    title: 'Git is installed',
-    fix: 'Install Git (https://git-scm.com): memory keeps its history with it.',
+    title: 'Git is available',
+    fix: 'Install Git (https://git-scm.com): memory keeps its history with it. On Windows NVX Ancile downloads a small copy itself when it finds none.',
     run: async () => {
-      const { stdout } = await run('git', ['--version'], { timeout: 10_000 });
-      return ok(stdout.trim());
+      // IN1: the git Core runs (git/binary.ts), wherever it is, not only the one on PATH.
+      const git = gitBinary();
+      await git.locate();
+      const s = git.status();
+      if (s.state === 'ready')
+        return ok(
+          `git ${s.version} ${
+            s.source === 'fetched' ? 'fetched by NVX Ancile' : 'found on this computer'
+          } (${s.path}).${s.licence ? ` ${s.licence}` : ''}`,
+        );
+      if (s.state === 'fetching')
+        return warn(
+          'NVX Ancile is downloading a small copy of Git for memory.',
+          'Memory works again when it is done, in a minute or two.',
+        );
+      const detail = s.tried.map((t) => `${t.path}: ${t.why}`).join('; ');
+      const { title, hint } = s.error ?? gitErrors.missing(detail ? { detail } : {});
+      return fail(`${title}.`, hint);
     },
   });
 

@@ -21,7 +21,9 @@ test('run in the lab, approve its write, see the change, undo it', async ({ page
 
   const mine = page.locator('article.msg[data-role="user"]').last();
   await mine.hover();
-  await mine.getByRole('button', { name: 'Run in the lab' }).click();
+  // Your message's bar shows Edit, Copy and Branch; Run in the lab is in More (thread/messageMore.ts).
+  await mine.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: /^Run in the lab/ }).click();
   await expect(lastAnswer(page).locator('.model-tag')).toHaveText('The lab', { timeout: 20_000 });
   await lastAnswer(page).getByRole('button', { name: 'Review the request' }).click({ timeout: 30_000 });
   await page.getByRole('dialog').getByRole('button', { name: 'Approve once' }).click();

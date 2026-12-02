@@ -13,6 +13,10 @@
  *           |  Every package runs, so one failure never hides another
  *           |  (pnpm's --no-bail); the exit code is 1 when any failed.
  *           |  CI_TEST_JOBS sets how many run at once (default 2).
+ *           |  A package that exits non-zero always gets one ::error
+ *           |  annotation with its name and the last 40 lines it printed
+ *           |  (scripts/ci-annotate.mjs), whatever runner it used and
+ *           |  however it failed; so does a crash of this script.
  *  Note     |  Why not `pnpm -r run test`: pnpm puts the package's name
  *           |  in front of every line it prints ("services/core test: "),
  *           |  and GitHub reads a workflow command (::error, which the
@@ -30,6 +34,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { crashAnnotation, escapeProperty, failureAnnotation } from './ci-annotate.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const [script = 'test', ...extra] = process.argv.slice(2);
@@ -63,14 +68,27 @@ const packages = workspaceDirs()
     where: relative(ROOT, dir).replace(/\\/g, '/'),
   }));
 
+// A failure of the runner itself, not of a package, must be said in the annotations too: without this the job ends with
+// only "Process completed with exit code 1".
+for (const event of ['uncaughtException', 'unhandledRejection']) {
+  process.on(event, (err) => {
+    const what = event === 'uncaughtException' ? 'an unhandled error' : 'an unhandled promise rejection';
+    if (ON_GITHUB) console.log(crashAnnotation(`The test runner stopped on ${what}`, err));
+    console.error(err);
+    process.exit(1);
+  });
+}
+
 if (packages.length === 0) {
-  console.error(`No workspace package has a "${script}" script.`);
+  const why = `No workspace package has a "${script}" script.`;
+  if (ON_GITHUB) console.log(crashAnnotation(why, why));
+  console.error(why);
   process.exit(1);
 }
 console.log(`Running "${script}" in ${packages.length} packages, ${JOBS} at a time.`);
 
 /** Run one package and give back what it printed, in one piece. */
-function run({ dir, where }) {
+function run({ dir, where, name }) {
   return new Promise((done) => {
     const started = Date.now();
     const chunks = [];
@@ -84,10 +102,24 @@ function run({ dir, where }) {
     child.stderr.on('data', (d) => chunks.push(d));
     child.on('error', (e) => {
       chunks.push(Buffer.from(`Could not start pnpm: ${e.message}\n`));
-      done({ where, code: 1, out: Buffer.concat(chunks).toString('utf8'), ms: Date.now() - started });
+      done({
+        where,
+        name,
+        code: 1,
+        signal: null,
+        out: Buffer.concat(chunks).toString('utf8'),
+        ms: Date.now() - started,
+      });
     });
-    child.on('close', (code) =>
-      done({ where, code: code ?? 1, out: Buffer.concat(chunks).toString('utf8'), ms: Date.now() - started }),
+    child.on('close', (code, signal) =>
+      done({
+        where,
+        name,
+        code: code ?? 1,
+        signal,
+        out: Buffer.concat(chunks).toString('utf8'),
+        ms: Date.now() - started,
+      }),
     );
   });
 }
@@ -99,13 +131,6 @@ const unescapeProperty = (s) =>
     .replace(/%0D/g, '\r')
     .replace(/%0A/g, '\n')
     .replace(/%25/g, '%');
-const escapeProperty = (s) =>
-  s
-    .replace(/%/g, '%25')
-    .replace(/\r/g, '%0D')
-    .replace(/\n/g, '%0A')
-    .replace(/:/g, '%3A')
-    .replace(/,/g, '%2C');
 
 /**
  * Vitest names the failing file by its full path on the runner. An annotation wants it from the
@@ -135,9 +160,9 @@ async function worker() {
     if (ON_GITHUB) console.log('::endgroup::');
     if (r.code !== 0) {
       failed.push(r.where);
-      // One line that names the package, so a run whose own tests wrote no annotation still says where.
-      if (ON_GITHUB)
-        console.log(`::error title=${script} failed in ${r.where}::pnpm run ${script} exited with ${r.code}`);
+      // Always one annotation for a package that did not pass, with the last lines it printed: a crash, an
+      // unhandled error, a runner that is not vitest, or a process stopped from outside writes none of its own.
+      if (ON_GITHUB) console.log(failureAnnotation({ ...r, script }));
     }
   }
 }

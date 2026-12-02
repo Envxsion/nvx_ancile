@@ -1,0 +1,8 @@
+{
+  "name": "c12-inject",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/slug.unit.ts"
+  }
+}

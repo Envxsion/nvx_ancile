@@ -25,6 +25,7 @@
  * ------------------------------------------------------------------
  */
 
+import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Hono } from 'hono';
 import type { AppEnv } from '../app';
@@ -42,6 +43,7 @@ import { structureTools } from '../codeintel/structure-tools';
 import { codeTools } from '../codeintel/tools';
 import type { AncileConfig } from '../config/load';
 import type { Env } from '../env';
+import { canonicalPath, canonicalProject } from '../files/canonical';
 import type { IdleSession } from '../guard/hooks';
 import type { ProjectFolders } from '../notebooks/folder';
 import { type DecideDeps, decide } from '../permissions/decide';
@@ -51,10 +53,11 @@ import { projectFolderFor } from './qf15';
 
 /** The shared workspace folder and the tool registry, with the file tools in it (moved out of main.ts unchanged). */
 export async function buildToolbox(env: Env, config: AncileConfig) {
-  const workspace = new Workspace(
-    resolve(env.ANCILE_WORKSPACE_DIR ?? resolve(env.ANCILE_DATA_DIR, 'workspace')),
-    config.tools?.workspace_root ?? '/workspace',
-  );
+  const wanted = resolve(env.ANCILE_WORKSPACE_DIR ?? resolve(env.ANCILE_DATA_DIR, 'workspace'));
+  // Made first so its real spelling can be read. The lab's folder, the editor roots and every path the engines print
+  // come back as the real one (a Windows short name or a link is resolved), so the workspace is held that way too.
+  await mkdir(wanted, { recursive: true });
+  const workspace = new Workspace(await canonicalPath(wanted), config.tools?.workspace_root ?? '/workspace');
   await workspace.ensure();
   const tools = new ToolRegistry();
   for (const t of fsTools(workspace)) tools.register(t, overrideFor(config.tools?.tools, t.action));
@@ -102,8 +105,13 @@ export async function wireCodeIntel(d: {
   process.once('exit', () => manager.killAll());
 
   const findProject = projectFolderFor(d.folders);
-  const projectOf = async (scope: ToolScope | undefined) =>
-    scope?.project ?? (scope?.notebookId ? await findProject(scope.notebookId) : null);
+  // The project folder in its real spelling (files/canonical.ts): the gate, the language servers and ast-grep all
+  // say where a file is as the disk spells it, and a folder given as a Windows short name, a link or macOS's /var
+  // would never compare equal to that.
+  const projectOf = async (scope: ToolScope | undefined) => {
+    const own = scope?.project ?? (scope?.notebookId ? await findProject(scope.notebookId) : null);
+    return own ? canonicalProject(own) : null;
+  };
 
   // The rename asks the gate, read only, about each real file as `fs.write` (no grant is used, nobody is asked).
   const decideDeps: DecideDeps = { ...d.decide, workspaceRoot: d.workspace.root, fs: d.workspace.probe() };
@@ -113,7 +121,7 @@ export async function wireCodeIntel(d: {
       {
         principal: 'agent:default',
         action: 'fs.write',
-        resource: `fs:${virtualOf(d.workspace, file, scope?.project ? scope : project ? { ...scope, project } : scope)}`,
+        resource: `fs:${virtualOf(d.workspace, file, project ? { ...scope, project } : scope)}`,
         toolTier: 'gated',
         destructive: false,
         scope: {

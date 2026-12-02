@@ -26,6 +26,7 @@ import { z } from 'zod';
 import { ALWAYS_ON, type JobSwitches } from '../automations/settings';
 import type { JobModels } from '../jobs/store';
 import { logFor } from '../obs/logger';
+import { noteSkippedForPrivacy } from '../privacy/helper-scope';
 import { type ThreadRecord, type ThreadRepo, textOf } from './repo';
 import { readJson, runUtility, type UtilityDeps } from './utility';
 
@@ -69,7 +70,9 @@ export function threadNamer(
       taskClass: 'utility.title',
       scope: { threadId: thread.id, notebookId: thread.notebook_id ?? null },
     }).catch((err: unknown) => {
-      log.info({ err, thread_id: thread.id }, 'could not write a title; the first words stay');
+      // A private notebook with no model on this computer: the first words stay, and the log says why.
+      if (!noteSkippedForPrivacy(log, 'title', thread.id, err))
+        log.info({ err, thread_id: thread.id }, 'could not write a title; the first words stay');
       return null;
     });
     const title = res ? cleanTitle(readJson(res.text, Title)?.title ?? '') : null;

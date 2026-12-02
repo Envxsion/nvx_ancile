@@ -34,6 +34,7 @@ import {
   type CodeRewriteChange,
   type CodeRewritePlan,
 } from '@nvx/contracts';
+import { canonicalProject } from '../files/canonical';
 import { type OwnedProcesses, ownedProcesses } from '../guard/strays';
 import type { ToolScope } from '../tools/registry';
 import { languageOf, MAX_PATTERN_CHARS, MAX_REPLACEMENT_CHARS, type RawMatch, runAstGrep } from './astgrep';
@@ -92,8 +93,11 @@ export class StructureCode {
     const pattern = checkPattern(q.pattern);
     const language = languageOf(q.language);
     if (!language) throw codeErrors.badLanguage(String(q.language ?? ''));
-    const project = await this.deps.project(scope);
-    if (!project) throw codeErrors.noProject();
+    const given = await this.deps.project(scope);
+    if (!given) throw codeErrors.noProject();
+    // The program reports real paths, so the folder it is told to look in and the roots a match is checked against
+    // are the real spelling too (a Windows short name or a link would otherwise put every match "outside").
+    const project = await canonicalProject(given);
     const paths = q.path
       ? [await confine(project, q.path)]
       : project.roots.length

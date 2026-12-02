@@ -13,7 +13,7 @@
  *           |  app switches off (OPENCODE_DISABLE_EMBEDDED_WEB_UI) and
  *           |  without upstream's release bookkeeping (it reads
  *           |  .github/ files the vendored copy does not carry).
- *           |  bun scripts/build-lab.ts   (Bun 1.3.14 or later)
+ *           |  bun scripts/build-lab.ts   (Bun 1.4.4 or later)
  *  Note     |  models.dev is fetched once at build time, as upstream
  *           |  does; MODELS_DEV_API_JSON=<file> builds offline.
  * ------------------------------------------------------------------

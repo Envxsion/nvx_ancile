@@ -3,7 +3,7 @@
  * repository they know, one they have never used here), a system folder, a key folder and Downloads. Nothing
  * outside the temp folder is read or written.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AncileError } from '@nvx/contracts';
@@ -41,7 +41,9 @@ const dir = (...p: string[]) => {
 };
 
 export function world(over: Partial<ReachDeps> = {}): World {
-  const root = mkdtempSync(join(tmpdir(), 'rp2b-'));
+  // The real spelling: reach vets a folder as it really is, and a hosted Windows runner reaches its temp folder by a
+  // short name (the names this fixture hands out are compared with what the service stores).
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'rp2b-')));
   const home = dir(root, 'home', 'me');
   const data = dir(root, 'data');
   const sys = dir(root, 'sys', 'etc');

@@ -544,12 +544,14 @@ describe('several languages in one repository, and Windows paths', () => {
     expect(ts.server).toBe('typescript');
     expect(py.server).toBe('python');
     expect(py.items[0]?.at).toBe('api/app.py:1');
+    // The servers are rooted at the real spelling of the project folder (a temp folder may be given by a short name).
+    const realProj = realpathSync.native(proj);
     expect(
       s.owned
         .alive()
         .map((p) => p.owner)
         .sort(),
-    ).toEqual([`lsp:python:${join(proj, 'api')}`, `lsp:typescript:${proj}`]);
+    ).toEqual([`lsp:python:${join(realProj, 'api')}`, `lsp:typescript:${realProj}`]);
   });
 
   it.runIf(process.platform === 'win32')(

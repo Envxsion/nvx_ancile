@@ -81,3 +81,27 @@ export async function assertKnowledgeCallAllowed(
   for (const id of ids)
     if (await keepsLocal(id)) throw keptLocalError(model, { notebookId: id }, verdict.notLocal);
 }
+
+/**
+ * The models of a chain that may be sent these notebooks' data, in order, and the first refusal when any
+ * were left out. The internal chat endpoint uses this for Knowledge's calls and for the lab's: one check,
+ * not two copies of it. An empty `allowed` means nothing may answer.
+ */
+export async function allowedChain(
+  keepsLocal: KeepsLocal | undefined,
+  chain: readonly ModelConfig[],
+  notebookIds: readonly string[] | null | undefined,
+): Promise<{ allowed: ModelConfig[]; refused: AncileError | null }> {
+  const allowed: ModelConfig[] = [];
+  let refused: AncileError | null = null;
+  for (const m of chain) {
+    try {
+      await assertKnowledgeCallAllowed(keepsLocal, m, notebookIds);
+      allowed.push(m);
+    } catch (e) {
+      if (!(e instanceof AncileError)) throw e;
+      refused ??= e;
+    }
+  }
+  return { allowed, refused };
+}

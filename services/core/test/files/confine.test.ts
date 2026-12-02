@@ -37,7 +37,8 @@ let canJunction = process.platform === 'win32';
 let dirLink: string | null = null;
 
 beforeAll(() => {
-  base = mkdtempSync(join(tmpdir(), 'sc1-'));
+  // The real spelling: a hosted Windows runner reaches its temp folder by a short name, and these rules are about case, not names.
+  base = realpathSync.native(mkdtempSync(join(tmpdir(), 'sc1-')));
   a = join(base, 'labs', 'A');
   b = join(base, 'labs', 'B');
   mkdirSync(a, { recursive: true });
@@ -170,8 +171,8 @@ describe('folder rules compare paths the way the disk does (PT3)', () => {
     async () =>
       mode;
   const mac = (mode: CaseMode) => ({ platform: 'darwin' as const, caseProbe: sees(mode) });
-  const ghost = () => join(realpathSync(base), 'labs', 'Ghost');
-  const cased = () => join(realpathSync(base), 'labs', 'ghost');
+  const ghost = () => join(realpathSync.native(base), 'labs', 'Ghost');
+  const cased = () => join(realpathSync.native(base), 'labs', 'ghost');
 
   it('on macOS /Users/x/Proj/secret is inside the root /Users/x/proj', () => {
     expect(isInside('/Users/x/Proj/secret', '/Users/x/proj', 'darwin')).toBe(true);

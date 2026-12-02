@@ -22,8 +22,8 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.EVAL_ANTHROPIC_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.EVAL_OPENAI_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.1
         with: { enable-cache: true, python-version: '3.12' }
       - run: uv sync --project services/knowledge --frozen
       - run: psql postgres://ancile:ancile@localhost:5433/ancile -f infra/db/init.sql
@@ -36,6 +36,6 @@ jobs:
       # TODO(phase-6): the fact-check eval against a real verifier model
       # (services/core eval:factcheck with the registry pointed at it), using
       # the EVAL_* keys above; CI already gates the offline verifier.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: eval-reports, path: tests/eval/**/report*.json, if-no-files-found: ignore }

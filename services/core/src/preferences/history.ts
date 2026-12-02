@@ -28,6 +28,7 @@ import { appendFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { SettingChange, SettingsDocument } from '@nvx/contracts';
 import { type SimpleGit, simpleGit } from 'simple-git';
+import { gitClient } from '../git/binary';
 import { gitConfig } from '../memory/repo';
 
 /** A change as kept: the contract's record with its raw values. */
@@ -195,7 +196,7 @@ export class GitSettingsHistory extends ChangeLog implements SettingsHistory {
   ensure(): Promise<void> {
     this.ready ??= this.serial(async () => {
       await mkdir(join(this.root, 'docs'), { recursive: true });
-      this.git = simpleGit(this.root);
+      this.git = await gitClient(this.root);
       const isRepo = await stat(join(this.root, '.git'))
         .then(() => true)
         .catch(() => false);

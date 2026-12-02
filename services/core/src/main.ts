@@ -110,7 +110,7 @@ import {
 import { findPgTools, listBackups, takeBackup } from './db/backup';
 import { ensureOwner } from './db/bootstrap';
 import { connect } from './db/client';
-import { setLastTested } from './db/damage';
+import { setDatabasePort, setLastTested } from './db/damage';
 import { type Prepared, prepareDatabase } from './db/prepare';
 import { RestoreTester, readLastTest } from './db/restoreTest';
 import { controllerMigrationsDir, knowledgeVersionsDir, schemaState } from './db/version';
@@ -193,6 +193,7 @@ import { FakeProvider } from './gateway/fake';
 import { Gateway } from './gateway/gateway';
 import { AiSdkClient, DEFAULT_SECRET, languageModelFor } from './gateway/providers';
 import { canChat, ModelRegistry, RoutingClient } from './gateway/registry';
+import { configureGit, gitBinary } from './git/binary';
 import { createGuard } from './guard/wire';
 import { supervisorHooks } from './health/hooks';
 import { coreProbes } from './health/probes';
@@ -465,6 +466,7 @@ import { CacheLedger, PgCacheLedgerStore } from './usage/cache-ledger';
 import { PgCallLedger } from './usage/ledger';
 import { PgUsageSource, spendUsd, usageHistory } from './usage/report';
 import { usageRoutes } from './usage/routes';
+import { wirePv6 } from './wiring/pv6';
 import { projectAt, projectFolderFor, taskWorkHooks, testRunPreview } from './wiring/qf15';
 import * as w22 from './wiring/w22';
 
@@ -527,6 +529,8 @@ async function main() {
       : 'the install key for the Cockpit API is in place',
   );
 
+  // PG1: so a refused connection to this port is told in words ("The database is not answering"), not as a bug.
+  setDatabasePort(env.DATABASE_URL);
   const database = await connect(env.DATABASE_URL, { poolMax: env.DATABASE_POOL_MAX });
   // Never backwards, never without a backup, never onto a full disk (db/prepare.ts).
   const preflight = process.argv.includes('--preflight');
@@ -672,6 +676,27 @@ async function main() {
   // Every notice is kept for the notification centre (90 days).
   const notifications = new PgNotificationStore(sql, owner.userId);
   startNotificationSink(events, notifications);
+  // IN1: the git that memory, notes, settings history and backups run. The person's own when there is one (on PATH or
+  // where installers put it); none found on Windows: a pinned, hashed portable copy is fetched into the data folder,
+  // once, and the person is told (a notification). Nothing is fetched when ANCILE_GIT_FETCH is off.
+  configureGit({
+    dir: resolve(env.ANCILE_DATA_DIR, 'tools'),
+    configured: env.ANCILE_GIT,
+    autoFetch: env.ANCILE_GIT_FETCH,
+    guardWait: () => hostGuard.guard.hold('download', 'Downloading Git'),
+    notify: (n) =>
+      void events
+        .publish({
+          type: 'notification',
+          id: n.id,
+          level: n.level,
+          title: n.title,
+          body: n.body,
+          action: { label: 'Open Health', href: '/settings/health' },
+          category: 'health',
+        })
+        .catch(() => undefined),
+  });
   const settings = new PgSettings(sql);
   // The effort and thinking every thread gets when it chose none (Models › Defaults and routing).
   const modelDefaults = new ModelDefaultsStore(settings);
@@ -1615,12 +1640,17 @@ async function main() {
     },
     enabled: async () => (await preferences.get('everywhere')).values['advanced.projectFacts'] !== false,
   });
-  try {
-    await memory.start();
-  } catch (err) {
-    // Answers still work without memory; Health and the Memory page say why.
-    log.error({ err }, 'memory could not start: is git installed?');
-  }
+  // Answers still work without memory; Health and the Memory page say why. With no git found, a portable copy is
+  // being fetched (IN1) and that can take a minute: start-up does not wait for it, and memory starts when it is there.
+  const startMemory = () =>
+    memory.start().catch((err: unknown) => log.error({ err }, 'memory could not start'));
+  if (await gitBinary().locate()) await startMemory();
+  else
+    void gitBinary()
+      .ensure()
+      .then(startMemory, (err: unknown) =>
+        log.error({ err }, 'memory could not start: there is no git to keep its history with'),
+      );
   // One-click local models (docs/models.md): Ollama's pull, or fastembed via Knowledge.
   const localModels = new LocalModels({
     catalogue: config.localModels?.models ?? [],
@@ -1697,6 +1727,8 @@ async function main() {
           version: VERSION,
         })
       : null;
+  // PV6: a lab run in a notebook that keeps its data here is answered by models on this computer only.
+  const labPrivacy = wirePv6({ mirror, threads, scopes, registry });
   // Live Claude Code sessions (docs/claude-code.md): turns run in the person's own
   // Claude Code through the bridge; Ancile's MCP server gives them the notebook's sources.
   const claudePasses = new LabPasses();
@@ -2881,6 +2913,7 @@ async function main() {
             workspaceRoot: workspace.root,
             undo: undo.lab,
             files: labFiles,
+            ...(labPrivacy && { privacy: labPrivacy }),
             deadlineMs: env.ANCILE_LAB_TIMEOUT_S * 1000,
             // LB2: only a repository the owner registered and linked is theirs to take instructions from.
             projectRoot: async (threadId) => {
@@ -2929,6 +2962,7 @@ async function main() {
         ? { url: env.AGENT_ENGINE_URL, token: env.AGENT_ENGINE_TOKEN }
         : undefined,
     dataDir: resolve(env.ANCILE_DATA_DIR),
+    desktop: env.ANCILE_RUNTIME === 'desktop',
   });
   // The dev runner (`pnpm start`) can restart the other services; it passes its address.
   const control =
@@ -3758,6 +3792,7 @@ async function main() {
       registry,
       gateway: gateway.as('knowledge'),
       keepsLocal: (id) => notebookKeepsLocal(id),
+      ...(labPrivacy && { labPrivacy }),
       hasFeature: hasProFeature,
       // The chunk context job runs only when nothing else does: no run active, none started or finished in 60 s.
       admitBackground: async () => {
@@ -4507,6 +4542,7 @@ async function main() {
         undo,
         settings,
         repos,
+        ...(labPrivacy && { privacy: labPrivacy }),
       }),
       ...w22.answerRoutes({ sql, threads, tools, scopes, owner, overrides: config.tools?.tools }),
       ...w22.wireDi3(sql, tools, scopes, owner, autonomy, permissions, worker, taintLedger, heldRuns, config),

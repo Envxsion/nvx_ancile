@@ -1,0 +1,3 @@
+Notes for the installer team.
+This file uses Unix line endings and is not part of the change.
+Version: 1.4.0 is mentioned here on purpose; leave this file alone.

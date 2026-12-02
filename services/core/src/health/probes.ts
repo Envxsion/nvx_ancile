@@ -61,12 +61,15 @@ export function coreProbes(opts: {
   controllerUrl?: string | undefined;
   agent?: { url: string; token: string } | undefined;
   dataDir: string;
+  /** The desktop app runs Postgres and starts it again when it dies (PG1): the fix to name is its own. */
+  desktop?: boolean | undefined;
 }): Probe[] {
   const probes: Probe[] = [
     {
       service: 'postgres',
-      remediation:
-        'Restart Ancile (`pnpm start` in development), which starts the embedded database. If you set DATABASE_URL yourself, check that server is running.',
+      remediation: opts.desktop
+        ? 'NVX Ancile starts the database again by itself, and the status bar says "Warming up: the database" while it does. If it stays down, the app says why in a notification and in the tray icon: a full disk (free some space), damaged files (restore a backup from Settings, Storage and history) or too many stops (quit and open NVX Ancile again). Nothing in the database is deleted.'
+        : 'Restart Ancile (`pnpm start` in development), which starts the embedded database. If you set DATABASE_URL yourself, check that server is running.',
       check: async () => {
         await opts.sql`select 1`;
       },

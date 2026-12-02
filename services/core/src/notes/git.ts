@@ -27,6 +27,7 @@ import { appendFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } fro
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { AncileError, type NoteActor } from '@nvx/contracts';
 import { type SimpleGit, simpleGit } from 'simple-git';
+import { gitClient } from '../git/binary';
 import { gitConfig, undoStep as undoCommitStep } from '../memory/repo';
 
 const undoStep = (step: string, path: string, fn: () => Promise<unknown>) =>
@@ -160,7 +161,7 @@ export class NotesGit {
   ensure(): Promise<void> {
     this.ready ??= (async () => {
       await mkdir(this.root, { recursive: true });
-      this.git = simpleGit(this.root);
+      this.git = await gitClient(this.root);
       const isRepo = await stat(join(this.root, '.git'))
         .then(() => true)
         .catch(() => false);

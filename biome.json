@@ -17,6 +17,7 @@
       "!tests/gallery/baseline.json",
       "!tests/gallery/baseline",
       "!**/fixtures/**/*.json",
+      "!tests/live/fixtures",
       "!services/core/test/native/codex-schema",
       "!perf-report*.json",
       "!tests/gallery/.cache",

@@ -36,6 +36,7 @@ import {
   type CodeOpened,
   type CodeServerId,
 } from '@nvx/contracts';
+import { canonicalProject } from '../files/canonical';
 import type { ToolScope } from '../tools/registry';
 import { endLine, finish, handleOf, numbered, parseHandle, SYMBOL_KINDS, signatureOf } from './briefing';
 import { SERVERS, type ServerDef } from './catalogue';
@@ -92,10 +93,15 @@ export class CodeIntel {
     return this.deps.budget ?? DEFAULT_BUDGET;
   }
 
+  /**
+   * The notebook's project folder, with its folder and roots in their real spelling: a server and the disk report
+   * real paths (a Windows short name, a link or macOS's /var all come back as what they point at), and a result is
+   * "inside the project" only when it is compared with the same spelling.
+   */
   async projectOf(scope: ToolScope | undefined): Promise<Project> {
     const p = await this.deps.project(scope);
     if (!p) throw codeErrors.noProject();
-    return p;
+    return canonicalProject(p);
   }
 
   /**

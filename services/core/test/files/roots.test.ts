@@ -39,7 +39,7 @@ describe('within', () => {
 describe('locate and virtualPath', () => {
   let base: string;
   beforeAll(() => {
-    base = realpathSync(mkdtempSync(join(tmpdir(), 'pt3roots-')));
+    base = realpathSync.native(mkdtempSync(join(tmpdir(), 'pt3roots-')));
   });
   afterAll(() => rmSync(base, { recursive: true, force: true }));
 

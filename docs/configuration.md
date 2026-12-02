@@ -147,6 +147,8 @@ The Hugging Face token is stored and checked here, but is not yet handed to new 
 | `ANCILE_APPROVAL_TTL_AUTOMATION_S` | `86400` | Expiry for approvals raised by unattended automations. |
 | `ANCILE_MEMORY_REMOTE` | empty | Git remote for memory backups. Can also be set in Settings → Models → Accounts and keys; this variable wins. |
 | `ANCILE_MEMORY_AUTHOR_NAME` / `_EMAIL` | `NVX Ancile` / `memory@ancile.local` | Author of automatic memory commits. |
+| `ANCILE_GIT` | empty | The git program memory, notes and Undo use, when it is not on `PATH` or where git installers put it. Empty: the git on `PATH`, then the usual install places, then a copy NVX Ancile fetched itself. |
+| `ANCILE_GIT_FETCH` | on | `0` or `off`: never download a portable git when none is found (for a computer that must not download programs). Windows only: elsewhere `git.missing` says how to install it. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | Optional OTLP export, for example to Phoenix. |
 | `ANCILE_LOG_RETENTION_DAYS` / `_SPAN_` / `_RUN_EVENT_` | `14` / `30` / `7` | Retention. |
 | `NVX_TIER` | empty | Running from source only: `free` never loads Pro; `pro` loads it from `pro/`. Empty: Pro when `pro/` is present, free otherwise. Release builds ignore it: their edition is what was bundled. |

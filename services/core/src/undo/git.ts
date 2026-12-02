@@ -25,6 +25,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { AncileError } from '@nvx/contracts';
+import { gitBinary } from '../git/binary';
 import { childEnv, childEnvPass } from '../permissions/childEnv';
 
 export interface ShadowGitOptions {
@@ -112,10 +113,12 @@ export function shadowEnv(
 let gitProgram: Promise<string> | null = null;
 export function gitExe(): Promise<string> {
   gitProgram ??= (async () => {
-    if (process.platform !== 'win32') return 'git';
+    // The git Core runs (git/binary.ts): the one on PATH, where installers put it, or a fetched copy.
+    const base = (await gitBinary().locate())?.path ?? 'git';
+    if (process.platform !== 'win32') return base;
     const r = await new Promise<string>((resolve) => {
       try {
-        const c = spawn('git', ['--exec-path'], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+        const c = spawn(base, ['--exec-path'], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
         let out = '';
         c.stdout?.on('data', (b: Buffer) => {
           out += b.toString('utf8');
@@ -127,7 +130,7 @@ export function gitExe(): Promise<string> {
       }
     });
     const real = r ? join(r, 'git.exe') : '';
-    return real && existsSync(real) ? real : 'git';
+    return real && existsSync(real) ? real : base;
   })();
   return gitProgram;
 }
