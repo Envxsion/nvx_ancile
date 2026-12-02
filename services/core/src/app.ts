@@ -36,6 +36,7 @@ import { type WindowStreamOptions, WindowStreams, windowRoutes } from './events/
 import type { ServiceState } from './health/supervisor';
 import { cockpitPageHeaders } from './http/csp';
 import { cockpitOrigins, requestGuard } from './http/guard';
+import { type HostKind, type HostPolicy, hostGate } from './http/hosts';
 import type { LocalAuth, Presented } from './http/localAuth';
 import { type NonceStore, nonceGuard } from './http/nonce';
 import type { OwnerAction } from './http/owner';
@@ -58,6 +59,8 @@ export type AppEnv = {
     presented?: Presented;
     /** SC3a: set only by the request guard, for a request that proved the paired browser (http/owner.ts). */
     owner?: OwnerAction;
+    /** Which kind of name the request came in on (http/hosts.ts). Set by the host gate, the first thing every request meets. */
+    hostKind?: HostKind;
   };
 };
 
@@ -81,6 +84,12 @@ export interface AppDeps {
    * Required, not optional, so no caller of createApp can leave the Cockpit API open by leaving it out.
    */
   localAuth: LocalAuth;
+  /**
+   * The host names Core answers on (http/hosts.ts): any other Host is refused with 421 before a route runs, which
+   * ends DNS rebinding, and a browser is kept off the names other apps share. Required for the same reason as
+   * localAuth: no app without it.
+   */
+  hosts: HostPolicy;
   serviceToken: string;
   /** A narrower token (the lab's): model calls under /internal/v1/openai only. */
   gatewayToken?: string | undefined;
@@ -142,6 +151,7 @@ export function createApp(deps: AppDeps) {
   const app = new Hono<AppEnv>();
   app.use('*', traceMiddleware());
   app.onError(errorHandler);
+  app.use('*', hostGate({ policy: deps.hosts, servesCockpit: deps.cockpitDist !== undefined }));
 
   app.get('/health', (c) => c.json({ ok: true, service: 'core', version: deps.version }));
   app.get('/ready', async (c) => {

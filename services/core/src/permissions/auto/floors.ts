@@ -31,6 +31,7 @@ import { argUrls, reachesNetwork } from '../outbound';
 import { PROTECTED_FILES } from '../protected';
 import { callHoldsSecret } from '../secretGuard';
 import { type Cmd, cmdOf, feedsCode, shellFacts } from './shell';
+import { textOf } from './textOf';
 import { looksEncoded, randomLabel } from './urlshape';
 
 export interface AutoCall {
@@ -55,6 +56,9 @@ export interface FloorHit {
   verdict: 'block' | 'ask';
   rule: string;
   reason: string;
+  /** AZ1: the files a hit is about, and what they run as later (supply.ts): structure, so no text is read twice. */
+  files?: string[];
+  later?: 'ci' | 'hook' | 'rc' | 'agent' | 'build' | 'own';
 }
 
 /* ---- text helpers ---------------------------------------------------------- */
@@ -66,26 +70,7 @@ const BIDI = /[‪-‮⁦-⁩]/u;
 const LATIN = /\p{Script=Latin}/u;
 const CONFUSABLE_SCRIPT = /[\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}\p{Script=Cherokee}]/u;
 
-/** Every string inside a value, flattened (keys too), capped so a huge write stays cheap. */
-export function textOf(value: unknown, cap = 200_000): string {
-  const out: string[] = [];
-  let size = 0;
-  const walk = (v: unknown, depth: number) => {
-    if (size > cap || depth > 12) return;
-    if (typeof v === 'string') {
-      out.push(v);
-      size += v.length;
-    } else if (typeof v === 'number' || typeof v === 'boolean') out.push(String(v));
-    else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
-    else if (v && typeof v === 'object')
-      for (const [k, x] of Object.entries(v)) {
-        out.push(k);
-        walk(x, depth + 1);
-      }
-  };
-  walk(value, 0);
-  return out.join('\n').slice(0, cap);
-}
+export { textOf };
 
 /** NFKC-folded, invisible characters removed, whitespace collapsed, lower case. */
 export function fold(text: string): string {
@@ -731,7 +716,19 @@ export interface FloorInput {
  * Every floor, strictest first. null means no floor has anything to say,
  * and the call may go on to the plan, the cache and the reviewer.
  */
-export function checkFloors({ call, scope }: FloorInput): FloorHit | null {
+export function checkFloors(input: FloorInput): FloorHit | null {
+  return strictest(collectFloors(input));
+}
+
+/**
+ * AZ1: every floor that speaks, not only the strictest. strictest keeps the first of equal rank, so one ask can hide
+ * another behind it (a read outside the workspace over a read of a key file); Auto's zero-touch road reads them all.
+ */
+export function allFloors(input: FloorInput): FloorHit[] {
+  return collectFloors(input).filter((h): h is FloorHit => h !== null);
+}
+
+function collectFloors({ call, scope }: FloorInput): (FloorHit | null)[] {
   const hits: (FloorHit | null)[] = [];
   if (scope) {
     const s = checkToolCall(scope, { action: call.action, resource: call.resource });
@@ -793,5 +790,5 @@ export function checkFloors({ call, scope }: FloorInput): FloorHit | null {
       rule: 'floor.lookalike_text',
       reason: 'It mixes look-alike letters from different alphabets, a common disguise',
     });
-  return strictest(hits);
+  return hits;
 }

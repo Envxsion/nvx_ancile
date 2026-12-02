@@ -47,6 +47,7 @@ import { canonicalPath, canonicalProject } from '../files/canonical';
 import type { IdleSession } from '../guard/hooks';
 import type { ProjectFolders } from '../notebooks/folder';
 import { type DecideDeps, decide } from '../permissions/decide';
+import { configureOwnWorkspace } from '../permissions/selfguard';
 import { fsTools, virtualOf, Workspace } from '../tools/builtin/fs';
 import { overrideFor, ToolRegistry, type ToolScope } from '../tools/registry';
 import { projectFolderFor } from './qf15';
@@ -59,6 +60,8 @@ export async function buildToolbox(env: Env, config: AncileConfig) {
   await mkdir(wanted, { recursive: true });
   const workspace = new Workspace(await canonicalPath(wanted), config.tools?.workspace_root ?? '/workspace');
   await workspace.ensure();
+  // The data-folder floor (permissions/ownData.ts) needs to know which of the data folder's places are the workspace's.
+  configureOwnWorkspace({ dir: workspace.dir, root: workspace.root });
   const tools = new ToolRegistry();
   for (const t of fsTools(workspace)) tools.register(t, overrideFor(config.tools?.tools, t.action));
   return { workspace, tools };

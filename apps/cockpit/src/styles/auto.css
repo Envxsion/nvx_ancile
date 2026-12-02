@@ -438,3 +438,48 @@
     min-height: 40px;
   }
 }
+
+/* AZ1: what Auto decided. Closed by default, drawn only when Auto decided something; tokens only. */
+.auto-decided {
+  margin-top: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hair);
+  font-size: var(--t-body);
+}
+.auto-decided > summary {
+  cursor: pointer;
+  color: var(--fg-2);
+}
+/* Large targets (touch, or the largest text): the closed line is a 44 px control, with its words in the middle of it. */
+:root[data-targets='large'] .auto-decided > summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-block: 11px;
+}
+.auto-decided__group h3 {
+  margin: 12px 0 4px;
+  font-size: var(--t-small);
+  color: var(--fg-2);
+  font-weight: 600;
+}
+.auto-decided__group ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.auto-decided__row {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.auto-decided__what {
+  font-size: var(--t-small);
+}
+.auto-decided__why,
+.auto-decided__undo {
+  font-size: var(--t-small);
+  color: var(--fg-2);
+}

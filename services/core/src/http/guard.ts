@@ -18,8 +18,11 @@
  *           |    3. an Origin header, when there is one, must be one of
  *           |       the Cockpit's
  *           |    4. a request must carry the install key (Bearer) or
- *           |       the session cookie (localAuth.ts), else 401
- *           |       auth.local_key_required
+ *           |       the session cookie (localAuth.ts: a random token
+ *           |       Core handed out and still holds, never one made from
+ *           |       the key), else 401 auth.local_key_required; a
+ *           |       cookie of the old, key-derived kind answers 401
+ *           |       auth.session_replaced
  *           |    5. a change (not GET, HEAD or OPTIONS) made with the
  *           |       cookie alone must name the Cockpit in Origin: a
  *           |       request with no Origin passes only with the key
@@ -36,11 +39,15 @@
  *           |       permissions, privacy, safety limits or the licence
  *  Note     |  The check is on the request's own headers, never on the
  *           |  address it came from: another process on this machine
- *           |  comes from 127.0.0.1 too.
+ *           |  comes from 127.0.0.1 too. Before any of this the host
+ *           |  gate (hosts.ts) has refused a Host that is not Core's
+ *           |  (DNS rebinding) and kept a browser off `localhost` and
+ *           |  `127.0.0.1`, so a session only ever lives on the
+ *           |  Cockpit's own name.
  * ------------------------------------------------------------------
  */
 
-import { AncileError, BROWSER_SESSION_REQUIRED, LOCAL_KEY_REQUIRED } from '@nvx/contracts';
+import { AncileError, BROWSER_SESSION_REQUIRED, LOCAL_KEY_REQUIRED, SESSION_REPLACED } from '@nvx/contracts';
 import type { Context, MiddlewareHandler } from 'hono';
 import type { AppEnv } from '../app';
 import { accessFor, isMutating, type LocalAuth } from './localAuth';
@@ -48,8 +55,12 @@ import { mintOwnerAction } from './owner';
 
 const BODY_TYPES = ['application/json', 'multipart/form-data'];
 
-/** Where the Cockpit runs: the dev server, Core itself in production, and the desktop app. */
-export function cockpitOrigins(publicUrl?: string, extra: string[] = []): string[] {
+/**
+ * Where the Cockpit runs: the dev server, Core itself in production, and the desktop app. `own` is the Cockpit's own
+ * origins (`http://<label>.ancile.localhost:<port>`, hosts.ts), where a browser is actually paired; the loopback
+ * ones stay for a script that names one in Origin.
+ */
+export function cockpitOrigins(publicUrl?: string, extra: string[] = [], own: string[] = []): string[] {
   const out = new Set([
     'http://localhost:7701',
     'http://127.0.0.1:7701',
@@ -66,7 +77,7 @@ export function cockpitOrigins(publicUrl?: string, extra: string[] = []): string
       /* the environment check already rejects a bad URL */
     }
   }
-  for (const o of extra) if (o.trim()) out.add(o.trim().replace(/\/+$/, ''));
+  for (const o of [...own, ...extra]) if (o.trim()) out.add(o.trim().replace(/\/+$/, ''));
   return [...out];
 }
 
@@ -86,6 +97,17 @@ export const keyRequired = (detail?: string) =>
     title: 'This browser or tool is not connected to NVX Ancile',
     ...(detail && { detail }),
     hint: 'In a browser, run `pnpm pair` in the NVX Ancile folder, or open the desktop app. A script sends its install key as `Authorization: Bearer <key>` (the key is in local-api.key in the data folder).',
+    status: 401,
+    errorClass: 'permanent',
+  });
+
+/** The old kind of cookie (made from the install key) came in. Said gently: the owner's own browsers do this once. */
+export const sessionReplaced = () =>
+  new AncileError({
+    code: SESSION_REPLACED,
+    title: 'This browser needs to be connected again',
+    detail: 'It was connected with an older kind of sign-in, which NVX Ancile no longer accepts.',
+    hint: 'This is a one-time step. Run `pnpm pair` in the NVX Ancile folder, or open the desktop app, then confirm in a window that is already connected (or in the terminal, if none is).',
     status: 401,
     errorClass: 'permanent',
   });
@@ -139,6 +161,7 @@ export function requestGuard(opts: GuardOptions): MiddlewareHandler {
       cookie: c.req.header('cookie'),
     });
     if (!presented.bearer && !presented.cookie) {
+      if (presented.legacy) throw sessionReplaced();
       throw keyRequired(
         c.req.header('authorization')
           ? "The key sent in Authorization is not this install's key."

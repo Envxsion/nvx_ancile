@@ -135,16 +135,16 @@ export const PRESET_OF_TIER: Record<AutonomyTier, TierPreset> = {
 };
 
 /**
- * A saved preset id as a tier. `hands_off` (retired 12 Nov) reads as Auto (a fast decision model
- * deciding each step is what Hands-off was for); anything unknown reads as Balanced.
+ * A saved preset id as a tier. `hands_off` (retired 12 Nov) reads as Balanced, as the header says: folding it into
+ * Auto would add a reviewer nobody chose, and Auto no longer asks anyone (AZ1). Anything unknown reads as Balanced.
  */
 export function tierOfPreset(preset: string | null | undefined): AutonomyTier {
   if (preset === 'careful' || preset === 'manual') return 'manual';
-  if (preset === 'auto' || preset === 'hands_off') return 'auto';
+  if (preset === 'auto') return 'auto';
   return 'balanced';
 }
 
-/** A saved preset value as one of the three tier presets: `hands_off` reads as `auto`, unknown values as `balanced`. */
+/** A saved preset value as one of the three tier presets: `hands_off` and unknown values read as `balanced`. */
 export const readPreset = (preset: string | null | undefined): TierPreset =>
   PRESET_OF_TIER[tierOfPreset(preset)];
 

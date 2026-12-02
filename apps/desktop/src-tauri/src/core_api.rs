@@ -19,20 +19,20 @@
 //           |  request. A failure is retried with a growing pause, and a
 //           |  Core that does not hold (an older one) is asked every 2 s
 //           |  as it always was.
-//           |  The window itself is connected to Core the same way
-//           |  `pnpm pair` connects a browser: pair_address() asks for
-//           |  a one-time code with the install key (the file
-//           |  local-api.key that Core keeps in this app's data
-//           |  folder) and returns the address that spends it. Core
-//           |  sets the window's session cookie and redirects to the
-//           |  Cockpit, so the key never goes into an address, a log,
-//           |  the window's scripts or a child process.
-//  Note     |  The token and the key are never logged.
+//           |  The window itself is connected to Core without a click:
+//           |  pair_address() asks for a one-time code with the secret
+//           |  this app handed Core on its pipe when it started it
+//           |  (host_secret.rs), and returns the address that spends
+//           |  it. Core makes the window's session at once and sends it
+//           |  to the Cockpit. The install key, a file any program of
+//           |  yours can read, is not used, and the secret never goes
+//           |  into an address, a log, the window's scripts or an
+//           |  environment variable.
+//  Note     |  The token and the secret are never logged.
 // ------------------------------------------------------------------
 
 use crate::notify::Item;
 use serde::Deserialize;
-use std::path::Path;
 use std::time::Duration;
 use tauri::Url;
 
@@ -46,9 +46,6 @@ const MIN_GAP: Duration = Duration::from_millis(100);
 pub const POLL_EVERY: Duration = Duration::from_secs(2);
 /// After a failure: 1 s, then 2, 4, 8, 15, and 15 from then on (Core still starting, or restarting).
 const RETRY_STEPS_S: [u64; 5] = [1, 2, 4, 8, 15];
-
-/// The file in Core's data folder that holds the install key (packages/contracts/src/session.ts).
-const LOCAL_KEY_FILE: &str = "local-api.key";
 
 /// What Core holds of the licence, for the keychain. No Debug: the values never reach a log.
 #[derive(Deserialize)]
@@ -68,40 +65,36 @@ struct PairCode {
     code: String,
 }
 
-/// The install key, if Core has made it: 32 bytes as 43 base64url characters.
-fn read_key(data: &Path) -> Result<String, String> {
-    let key = std::fs::read_to_string(data.join(LOCAL_KEY_FILE))
-        .map_err(|_| "Core has not made its install key yet".to_string())?;
-    let key = key.trim();
-    if key.len() == 43
-        && key
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
-    {
-        Ok(key.to_string())
-    } else {
-        Err("the install key file is not a key".to_string())
-    }
+/// The address that connects this window to Core, then goes on to `next` (a path on Core's site).
+/// The one-time code in it is good for 60 seconds, once, and Core makes a session of it at once, because the
+/// request that asked for it carried this app's own secret (host_secret.rs), which Core was handed when it
+/// started. The install key is not used: it is a file any program of yours can read.
+/// The code is asked for on the loopback address, as every call here is; the address returned is on `open_at`,
+/// the Cockpit's own host name (layout.rs cockpit_url), because the session cookie it sets belongs to that name.
+pub fn pair_address(port: u16, open_at: &str, next: &str) -> Result<String, String> {
+    pair_address_with(
+        &format!("http://127.0.0.1:{port}"),
+        open_at,
+        crate::host_secret::secret(),
+        next,
+    )
 }
 
-/// The address that connects this window to Core, then goes on to `next` (a path on Core's site).
-/// The one-time code in it is good for 60 seconds, once. The key itself is not in it.
-pub fn pair_address(data: &Path, port: u16, next: &str) -> Result<String, String> {
-    let key = read_key(data)?;
-    let base = format!("http://127.0.0.1:{port}");
-    let body = ureq::post(&format!("{base}/api/v1/session/pair-codes"))
-        .set("authorization", &format!("Bearer {key}"))
+fn pair_address_with(base: &str, open_at: &str, secret: &str, next: &str) -> Result<String, String> {
+    let body = ureq::post(&format!("{base}/api/v1/session/host-pair-codes"))
+        .set("authorization", &format!("Bearer {secret}"))
         .timeout(Duration::from_secs(4))
         .call()
         .map_err(|e| match e {
-            // The status only: never the request, which carries the key.
+            // The status only: never the request, which carries the secret.
             ureq::Error::Status(code, _) => format!("Core answered {code} to the pairing request"),
             _ => "Core did not answer the pairing request".to_string(),
         })?
         .into_string()
         .map_err(|e| e.to_string())?;
     let PairCode { code } = serde_json::from_str(&body).map_err(|e| e.to_string())?;
-    let mut url = Url::parse(&format!("{base}/api/v1/session/pair")).map_err(|e| e.to_string())?;
+    let mut url =
+        Url::parse(&format!("{open_at}/api/v1/session/pair")).map_err(|e| e.to_string())?;
     {
         let mut q = url.query_pairs_mut();
         q.append_pair("code", &code);
@@ -111,7 +104,6 @@ pub fn pair_address(data: &Path, port: u16, next: &str) -> Result<String, String
     }
     Ok(url.to_string())
 }
-
 /// One thread in the tray menu (packages/contracts/src/desktop.ts DesktopTray).
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 pub struct TrayThread {
@@ -374,32 +366,87 @@ mod tests {
         );
     }
 
-    #[test]
-    fn the_install_key_is_read_only_when_it_is_a_key() {
-        let dir = std::env::temp_dir().join(format!("ancile-key-test-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        assert!(read_key(&dir).is_err(), "no file yet");
-        std::fs::write(dir.join(LOCAL_KEY_FILE), "not a key\n").unwrap();
-        assert!(read_key(&dir).is_err(), "wrong shape");
-        let key = "A".repeat(43);
-        std::fs::write(dir.join(LOCAL_KEY_FILE), format!("{key}\n")).unwrap();
-        assert_eq!(read_key(&dir).unwrap(), key);
-        std::fs::remove_dir_all(&dir).ok();
+    /// A stand-in for Core: answers one request on a loopback port, and hands back the request it saw.
+    fn fake_core(
+        status: &'static str,
+        body: &'static str,
+    ) -> (String, std::thread::JoinHandle<String>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+        let seen = std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            let mut buf = [0u8; 4096];
+            let n = s.read(&mut buf).unwrap();
+            let _ = write!(
+                s,
+                "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            String::from_utf8_lossy(&buf[..n]).to_string()
+        });
+        (base, seen)
     }
 
     #[test]
-    fn a_refused_pairing_never_repeats_the_key() {
-        let dir = std::env::temp_dir().join(format!("ancile-pair-test-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let key = "B".repeat(43);
-        std::fs::write(dir.join(LOCAL_KEY_FILE), &key).unwrap();
+    fn the_window_asks_with_its_launchers_secret_and_never_the_install_key() {
+        let secret = "S".repeat(43);
+        let (base, seen) = fake_core("201 Created", r#"{"code":"CODE","expires_in_s":60}"#);
+        let url = pair_address_with(&base, &base, &secret, "/notebooks").unwrap();
+        let request = seen.join().unwrap();
+        assert!(
+            request.starts_with("POST /api/v1/session/host-pair-codes "),
+            "{request}"
+        );
+        assert!(request
+            .to_lowercase()
+            .contains(&format!("authorization: bearer {secret}").to_lowercase()));
+        // The address holds the one-time code and where to go, and no secret.
+        assert!(
+            url.starts_with(&format!("{base}/api/v1/session/pair?")),
+            "{url}"
+        );
+        assert!(url.contains("code=CODE") && url.contains("next=%2Fnotebooks"));
+        assert!(!url.contains(&secret));
+    }
+
+    #[test]
+    fn the_code_is_asked_for_on_loopback_and_spent_on_the_cockpits_own_name() {
+        let secret = "U".repeat(43);
+        let (base, seen) = fake_core("201 Created", r#"{"code":"CODE","expires_in_s":60}"#);
+        let own = "http://abcdefghij234567.ancile.localhost:17700";
+        let url = pair_address_with(&base, own, &secret, "/").unwrap();
+        // The request for the code went to the loopback address the fake stands on...
+        assert!(seen.join().unwrap().starts_with("POST /api/v1/session/host-pair-codes "));
+        // ...and the address the window opens is on the Cockpit's own name, never on 127.0.0.1.
+        assert!(url.starts_with(&format!("{own}/api/v1/session/pair?code=CODE")), "{url}");
+        assert!(!url.contains("127.0.0.1"), "{url}");
+    }
+
+    #[test]
+    fn a_refused_pairing_never_repeats_the_secret() {
+        let secret = "T".repeat(43);
+        let (base, seen) = fake_core("401 Unauthorized", r#"{"error":{"code":"x"}}"#);
+        let err = pair_address_with(&base, &base, &secret, "/").unwrap_err();
+        seen.join().unwrap();
+        assert!(err.contains("401"), "{err}");
+        assert!(!err.contains(&secret));
         // Nothing listens on port 9: the error says Core did not answer, and carries no secret.
-        let err = pair_address(&dir, 9, "/").unwrap_err();
+        let err = pair_address(9, "http://x.ancile.localhost:9", "/").unwrap_err();
         assert!(err.contains("did not answer"), "{err}");
-        assert!(!err.contains(&key));
-        std::fs::remove_dir_all(&dir).ok();
+        assert!(!err.contains(crate::host_secret::secret()));
     }
 
+    #[test]
+    fn the_window_never_reads_the_install_key_file() {
+        // The key is a file any program of yours can read; the desktop's window does not need it.
+        let src = include_str!("core_api.rs");
+        let code = src.split("#[cfg(test)]").next().unwrap();
+        assert!(!code.contains(concat!("local-api", ".key")));
+        assert!(!code.contains("read_to_string"));
+        assert!(!code.contains(concat!("LOCAL_KEY", "_FILE")));
+    }
     #[test]
     fn an_old_core_with_less_to_say_still_parses() {
         let p: Poll = serde_json::from_str(r#"{"seq":0}"#).unwrap();

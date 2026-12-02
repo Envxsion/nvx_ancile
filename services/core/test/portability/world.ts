@@ -227,12 +227,18 @@ export async function world(
 
 export type World = Awaited<ReturnType<typeof world>>;
 
-/** Wait until the job leaves "running". */
+/**
+ * Wait until the job leaves "running". The wait is a deadline, not a count of short sleeps: 400 sleeps of 5 ms made a 2 s
+ * wall budget (a Windows timer rounds 5 ms up to about 16), which a slow shared runner passed or failed by its speed.
+ * It returns the moment the job is done, so a long deadline costs a fast machine nothing; a job that hangs still fails
+ * here, inside the test's own time limit, with this message.
+ */
 export async function finished(svc: PortabilityService, id: string) {
-  for (let i = 0; i < 400; i++) {
+  const until = Date.now() + 30_000;
+  while (Date.now() < until) {
     const j = svc.get(id);
     if (j.status !== 'running') return j;
     await new Promise((r) => setTimeout(r, 5));
   }
-  throw new Error('the job did not finish');
+  throw new Error('the job did not finish within 30 seconds');
 }

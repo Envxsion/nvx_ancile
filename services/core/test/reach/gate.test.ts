@@ -55,6 +55,13 @@ const yes = {
 const open = (preset: Preset, project = base) =>
   gateIn(preset, { grants: EVERYTHING, reviewer: yes, projectFolder: finder(project) });
 
+/** Where a person would be asked, Auto asks nobody and declines the step with its reason (AZ1: an `az.*` code). */
+const asked = (preset: Preset, d: { outcome: string; policyId?: string }, why?: string) => {
+  if (preset === 'auto')
+    expect(d, why).toMatchObject({ outcome: 'deny', policyId: expect.stringMatching(/^az[.]/) });
+  else expect(d.outcome, why).toBe('ask');
+};
+
 describe('a linked read-only folder: reads go through, writes ask', () => {
   for (const preset of PRESETS) {
     it(`${preset}: a read there is judged as a read in the main folder`, async () => {
@@ -68,13 +75,13 @@ describe('a linked read-only folder: reads go through, writes ask', () => {
     it(`${preset}: a write there asks, with a grant for everything and a reviewer that says yes`, async () => {
       const gate = await open(preset);
       for (const p of [`${RO}/src/a.ts`, `${RO}/new.txt`, `${RO}/deep/er/x.md`]) {
-        const d = await gate.check(write(p));
-        expect(d.outcome, p).toBe('ask');
+        asked(preset, await gate.check(write(p)), p);
       }
-      expect(
-        (await gate.check(req({ action: 'fs.delete', resource: `fs:${RO}/a.ts`, destructive: true })))
-          .outcome,
-      ).toBe('ask');
+      asked(
+        preset,
+        await gate.check(req({ action: 'fs.delete', resource: `fs:${RO}/a.ts`, destructive: true })),
+        'delete',
+      );
     });
 
     it(`${preset}: a shell command that changes it asks; one that only reads does not`, async () => {
@@ -88,7 +95,7 @@ describe('a linked read-only folder: reads go through, writes ask', () => {
         `touch ${RO}/n && ls ${MAIN}`,
         `node ${RO}/build.js`,
       ]) {
-        expect((await gate.check(shell(c))).outcome, c).toBe('ask');
+        asked(preset, await gate.check(shell(c)), c);
       }
       if (preset !== 'careful') {
         expect((await gate.check(shell(`cat ${RO}/src/a.ts`))).outcome).toBe('allow');
@@ -141,7 +148,7 @@ describe('what is not linked stays outside', () => {
   for (const preset of PRESETS) {
     it(`${preset}: a write in a folder nobody linked still asks`, async () => {
       const gate = await open(preset);
-      expect((await gate.check(write(`${OTHER}/a.ts`))).outcome).toBe('ask');
+      asked(preset, await gate.check(write(`${OTHER}/a.ts`)));
       expect((await gate.check(write(`${MAIN}/src/a.ts`))).outcome).toBe(
         (await (await open(preset)).check(write(`${MAIN}/src/a.ts`))).outcome,
       );
@@ -152,10 +159,10 @@ describe('what is not linked stays outside', () => {
     const limited = { dir: MAIN, roots: [`${MAIN}/src`] };
     for (const preset of ['balanced', 'hands_off', 'auto'] as const) {
       const gate = await open(preset, limited);
-      expect((await gate.check(read(`${MAIN}/excluded/s.txt`))).outcome).toBe('ask');
-      expect((await gate.check(shell(`cat ${MAIN}/excluded/s.txt`))).outcome).toBe('ask');
+      asked(preset, await gate.check(read(`${MAIN}/excluded/s.txt`)));
+      asked(preset, await gate.check(shell(`cat ${MAIN}/excluded/s.txt`)));
       expect((await gate.check(read(`${RO}/src/a.ts`))).outcome).toBe('allow');
-      expect((await gate.check(write(`${RO}/src/a.ts`))).outcome).toBe('ask');
+      asked(preset, await gate.check(write(`${RO}/src/a.ts`)));
     }
   });
 });

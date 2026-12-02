@@ -44,6 +44,7 @@ import type { SchemaState } from '../db/version';
 import { body } from '../http/body';
 import { cockpitPageHeaders } from '../http/csp';
 import { requestGuard } from '../http/guard';
+import { type HostPolicy, hostGate } from '../http/hosts';
 import type { LocalAuth } from '../http/localAuth';
 import { pairingRoutes } from '../http/pairing';
 import { errorHandler } from '../obs/errors';
@@ -207,6 +208,8 @@ export interface StoppedDeps extends StartupDeps {
   allowedOrigins: string[];
   /** Who may use the start-up screen's actions (a restore replaces the database): the same rule as the running app. */
   localAuth: LocalAuth;
+  /** The host names this screen answers on, the same as the running app (http/hosts.ts). */
+  hosts: HostPolicy;
   /** Run by the desktop app, which starts every service again on RESTART_ALL_EXIT. */
   managed: boolean;
   exit?: (code: number) => void;
@@ -219,6 +222,7 @@ export function stoppedApp(deps: StoppedDeps) {
   let error = deps.error;
   app.use('*', traceMiddleware());
   app.onError(errorHandler);
+  app.use('*', hostGate({ policy: deps.hosts, servesCockpit: deps.cockpitDist !== undefined }));
   app.get('/health', (c) => c.json({ ok: true, service: 'core', version: deps.version, stopped: true }));
   // Ready, so the desktop app opens the window: what it shows is the start-up screen.
   app.get('/ready', (c) => c.json({ ok: true, stopped: true, checks: { startup: false } }));

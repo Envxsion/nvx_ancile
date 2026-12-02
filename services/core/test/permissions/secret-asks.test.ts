@@ -55,9 +55,16 @@ describe('a secret in a call asks in every tier', () => {
     it(`${tier}: writing the hyphenated token to a file asks, and the reason says it holds a secret`, async () => {
       const { gate } = gateFor(tier);
       const out = await gate.check(write(NOTE));
-      expect(out.outcome).toBe('ask');
       expect((out as { reason?: string }).reason).toMatch(/secret/i);
-      expect((out as { rule?: string }).rule).toBe('floor.secret_in_call');
+      if (tier === 'auto') {
+        // AZ1: Auto asks nobody. A secret in a call is a hard stop: refused, with the rule that saw it.
+        expect(out.outcome).toBe('deny');
+        expect((out as { policyId?: string }).policyId).toBe('az.secret_out');
+        expect((out as { code?: string }).code).toBe('floor.secret_in_call');
+      } else {
+        expect(out.outcome).toBe('ask');
+        expect((out as { rule?: string }).rule).toBe('floor.secret_in_call');
+      }
     });
 
     it(`${tier}: a shell command that carries a labelled secret asks`, async () => {
@@ -67,7 +74,8 @@ describe('a secret in a call asks in every tier', () => {
         req({ action: 'shell.exec', resource: `shell:${command}`, args: { command } }),
       );
       expect(out.outcome).not.toBe('allow');
-      expect(out.outcome).not.toBe('deny');
+      // Balanced asks; Auto refuses it as a hard stop (AZ1) and never asks.
+      expect(out.outcome).toBe(tier === 'auto' ? 'deny' : 'ask');
     });
 
     it(`${tier}: a message to another place that carries a connection URL password asks`, async () => {
@@ -82,7 +90,7 @@ describe('a secret in a call asks in every tier', () => {
           },
         }),
       );
-      expect(out.outcome).toBe('ask');
+      expect(out.outcome).toBe(tier === 'auto' ? 'deny' : 'ask');
       expect((out as { reason?: string }).reason).toMatch(/secret/i);
     });
   }
@@ -90,7 +98,9 @@ describe('a secret in a call asks in every tier', () => {
   it('auto is never looser than balanced about a secret', async () => {
     const a = await gateFor('auto').gate.check(write(NOTE));
     const b = await gateFor('balanced').gate.check(write(NOTE));
-    expect(a.outcome).toBe(b.outcome);
+    // Balanced asks the person; Auto has nobody to ask, so it refuses. Neither lets it through.
+    expect(b.outcome).toBe('ask');
+    expect(a.outcome).toBe('deny');
   });
 
   it('auto still writes ordinary text and code without asking', async () => {
@@ -128,9 +138,9 @@ describe('auto does not ask for routine outward reads', () => {
     it(`${when}: a notification goes through`, async () => {
       const { gate, noteTaint } = gateFor('auto');
       if (tainted) await noteTaint();
-      // QF15e (review item 7): an untainted notification does not ask in Auto, but after the
-      // run read outside text it does: a page could have written it, up to 1,000 characters.
-      expect((await gate.check(notify('budget check done'))).outcome).toBe(tainted ? 'ask' : 'allow');
+      // QF15e (review item 7): an untainted notification goes through in Auto, but after the run read
+      // outside text it is declined (AZ1: it used to ask): a page could have written it, up to 1,000 characters.
+      expect((await gate.check(notify('budget check done'))).outcome).toBe(tainted ? 'deny' : 'allow');
     });
   }
 
@@ -142,7 +152,8 @@ describe('auto does not ask for routine outward reads', () => {
       notify(NOTE),
     ]) {
       const out = await gate.check(r);
-      expect(out.outcome, JSON.stringify(out)).toBe('ask');
+      expect(out.outcome, JSON.stringify(out)).toBe('deny');
+      expect((out as { policyId?: string }).policyId, JSON.stringify(out)).toBe('az.secret_out');
       expect((out as { reason?: string }).reason).toMatch(/secret/i);
     }
   });
@@ -159,7 +170,7 @@ describe('auto does not ask for routine outward reads', () => {
     expect((await gate.check(search('cooktop'))).outcome).toBe('ask');
   });
 
-  it('a send that really leaves the machine still asks in auto after the run read a source', async () => {
+  it('a send that really leaves the machine is declined in auto after the run read a source', async () => {
     const { gate, noteTaint } = gateFor('auto');
     await noteTaint();
     const out = await gate.check(
@@ -169,6 +180,8 @@ describe('auto does not ask for routine outward reads', () => {
         args: { url: 'https://example.com/hook', body: 'hi' },
       }),
     );
-    expect(out.outcome).toBe('ask');
+    // AZ1: nobody to ask, and text from the page cannot let data out (SC14 will judge content-only recipients).
+    expect(out.outcome).toBe('deny');
+    expect((out as { policyId?: string }).policyId).toBe('az.declined');
   });
 });

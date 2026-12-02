@@ -19,7 +19,7 @@ import {
   stageRestore,
 } from '../../src/system/stagedRestore';
 import { RESTART_ALL_EXIT, startupRoutes, startupStatus } from '../../src/system/startup';
-import { headersFor, SCRIPT, testLocalAuth } from '../support/local';
+import { headersFor, SCRIPT, testHosts, testLocalAuth } from '../support/local';
 
 const dirs: string[] = [];
 const tmp = () => {
@@ -211,6 +211,7 @@ describe('applying it at the next start', () => {
         ...deps(dataDir),
         allowedOrigins: ['http://localhost:7701'],
         localAuth,
+        hosts: testHosts(),
         managed: true,
         exit: (c) => exits.push(c),
         lingerMs: 10,

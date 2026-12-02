@@ -37,6 +37,7 @@ import { CODE_SERVER_SPECS } from './settings-code-servers';
 import { FOLLOW_SPECS } from './settings-follow';
 import { JOB_SPECS } from './settings-jobs';
 import { LAYOUT_SPECS } from './settings-layout';
+import { PAIRING_SPECS } from './settings-pairing';
 // CC1: the sidebar's Display rows and the start card's row, in their own file for the same reason.
 import { RAIL_SPECS } from './settings-rail';
 import { SEARCH_FREE_SPECS } from './settings-search-free';
@@ -205,6 +206,7 @@ export const PANEL_IDS = [
   'codeServers',
   // BA1: Settings › This computer › Desktop › Follow a checkout.
   'followCheckout',
+  'pairedBrowsers',
 ] as const;
 export type PanelId = (typeof PANEL_IDS)[number];
 
@@ -3358,6 +3360,7 @@ const COMPUTER: Spec[] = [
     control: panel('desktop'),
     phrases: ['downgrade', 'rollback', 'previous version', 'undo update'],
   },
+  ...PAIRING_SPECS,
   {
     id: 'computer.backup',
     section: 'Backup and moving',

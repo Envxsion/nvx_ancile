@@ -100,6 +100,8 @@ describe('every contract', () => {
           // R1
           'auto.tiers',
           'auto.review-settings',
+          // AZ1
+          'auto.decided',
           'approvals.similar',
           // RF1a
           'efficiency.value-map',

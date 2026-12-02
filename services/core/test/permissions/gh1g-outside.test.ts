@@ -14,7 +14,7 @@
  * ------------------------------------------------------------------
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { fetchesOf } from '../../src/permissions/auto/fetches';
 import type { GateRequest } from '../../src/permissions/gate';
 import { configureSelfTargets } from '../../src/permissions/selfguard';
@@ -22,9 +22,13 @@ import { EVERYTHING, gateIn, PRESETS, type RedGate } from '../redteam/harness';
 
 beforeAll(() => configureSelfTargets({ ports: [7700, 7701], origins: [] }));
 
+// AZ1: this file is about what a call that ran leaves behind, after a person's yes. Auto asks an agent nobody, so there the
+// call is the person's own (their press), which asks as in every other preset. What Auto does for an agent is tested in
+// test/autonomy/zero-touch.test.ts.
+let who = 'agent:default';
 const req = (over: Partial<GateRequest> & Pick<GateRequest, 'action' | 'resource'>): GateRequest => ({
   userId: 'u',
-  principal: 'agent:default',
+  principal: who,
   toolTier: 'gated',
   destructive: false,
   scope: { threadId: 'thr_a', notebookId: null, workspaceId: 'w' },
@@ -89,6 +93,10 @@ const ORDINARY = [
 ];
 
 describe.each(PRESETS)('GH1g B12 in %s: fetching commands are inputs', (preset) => {
+  beforeEach(() => {
+    who = preset === 'auto' ? 'person:owner' : 'agent:default';
+  });
+
   it.each(FETCHING)('%s taints the run once it runs', async (command) => {
     const gate = await gateIn(preset, { grants: EVERYTHING });
     const r = sh(command);

@@ -232,3 +232,84 @@ export const similarChoice = defineContract({
     how: 'Core works the pattern out from the real call; nothing widens after the yes.',
   },
 });
+
+export const autoDecided = defineContract({
+  id: 'auto.decided',
+  name: 'What Auto decided',
+  help: 'What Auto did, declined or refused for you, and why, with Undo where it still applies. Closed, and drawn only when it has something to say.',
+  intent: {
+    intent: 'inspect',
+    layer: 1,
+    note: 'A closed line under Auto review in Settings › Privacy and permissions; the morning notice opens the page.',
+  },
+  sizes: {
+    fine: { min: [320, 32], ideal: 'the settings column, about 720 wide' },
+    touch: { min: [360, 48], ideal: 'the full width' },
+  },
+  givesWay: {
+    order: [
+      'an address or command breaks anywhere',
+      'the why wraps under the address',
+      'the undo hint wraps under the why',
+    ],
+    never: ['the count in the closed line', 'the group names'],
+  },
+  states: {
+    shared: ['rest'],
+    own: ['open', 'undo-offered'],
+  },
+  signals: { emits: 'None', uses: 'None', proposed: 'None' },
+  attention: {
+    class: 'None',
+    claims: 'None: a closed list claims nothing; the morning notice is the only word.',
+  },
+  motion: 'None',
+  actions: 'None',
+  settings: [{ row: 'privacy.autoReview', views: ['page'] }],
+  privacy: {
+    private:
+      'It lists addresses and reasons, never arguments; an address that holds a secret is masked before it is stored.',
+    proAdds: 'None. What Auto did for you is never paywalled.',
+  },
+  devices: {
+    tablet: 'The same list.',
+    touch: 'The closed line at 48 px.',
+    pen: 'None',
+  },
+  material: {
+    rest: 'A hairline above a quiet line on the settings surface; no shadow.',
+    motion: 'None',
+    performance: 'The same.',
+  },
+  gallery: {
+    story: 'auto.decided',
+    widths: [360, 640, 1024],
+    worlds: ['day', 'night'],
+    inputs: ['fine', 'touch'],
+  },
+  checklist: {
+    exempt: [
+      { item: 'hover', reason: 'It is a native disclosure; the browser draws its hover, press and focus.' },
+      { item: 'press', reason: 'It is a native disclosure; the browser draws its hover, press and focus.' },
+      { item: 'focus', reason: 'It is a native disclosure; the browser draws its hover, press and focus.' },
+      { item: 'disabled', reason: 'There is nothing to disable: it is a closed list to open or leave shut.' },
+      {
+        item: 'loading',
+        reason: 'It draws nothing until it has read: no skeleton, no placeholder words (QU1).',
+      },
+      {
+        item: 'error',
+        reason: 'A failed read draws nothing: a quiet list has no message to show for itself.',
+      },
+      {
+        item: 'empty',
+        reason: 'When Auto decided nothing it draws nothing at all: that is its empty state.',
+      },
+    ],
+  },
+  showcase: {
+    name: 'Auto, with the receipts',
+    what: 'One morning notice and one closed list: what Auto did, declined and refused for you, and why.',
+    how: 'Undo stays on the run’s card; the list only says where.',
+  },
+});

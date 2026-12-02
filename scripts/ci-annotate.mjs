@@ -66,6 +66,40 @@ export function failureAnnotation(f) {
   return `::error title=${escapeProperty(`${f.script} failed in ${f.name}`)}::${escapeData(message)}`;
 }
 
+/**
+ * The `::error` for one file that `node --test` ran and that had failing tests (scripts/ci-node-reporter.mjs): the file
+ * and the line of the first failure, the name of every failing test with the first line of its error, and the last lines
+ * the file printed. Node's runner has no GitHub reporter of its own, so without this a failure here left no annotation.
+ * @param {{ file: string, failures: { name: string, line?: number | null, message: string }[], out: string }} f
+ */
+export function nodeTestAnnotation(f) {
+  const count = f.failures.length;
+  const lines = tail(f.out);
+  const message = [
+    `${count} test${count === 1 ? '' : 's'} failed in ${f.file}:`,
+    ...f.failures.map((t) => `- ${t.name}${t.line ? ` (line ${t.line})` : ''}: ${firstLine(t.message)}`),
+    lines.length
+      ? `Last ${lines.length} line${lines.length === 1 ? '' : 's'} of its output:`
+      : 'It printed nothing.',
+    ...lines,
+  ].join('\n');
+  const line = f.failures.find((t) => t.line)?.line;
+  const where = `file=${escapeProperty(f.file)}${line ? `,line=${line}` : ''}`;
+  const names = f.failures.map((t) => t.name).join('; ');
+  const title = `node --test: ${names.length > 120 ? `${names.slice(0, 119)}…` : names}`;
+  return `::error ${where},title=${escapeProperty(title)}::${escapeData(message)}`;
+}
+
+/** The first line of an error's message that says anything, cut to `LINE_CHARS`. */
+function firstLine(text) {
+  const line = String(text ?? '')
+    .replace(ANSI, '')
+    .split(/\r?\n/)
+    .find((l) => l.trim() !== '');
+  const s = (line ?? 'it failed').trim();
+  return s.length > LINE_CHARS ? `${s.slice(0, LINE_CHARS - 1)}…` : s;
+}
+
 /** The `::error` for the runner itself failing (it could not start a package, or crashed). */
 export function crashAnnotation(what, err) {
   const text = err instanceof Error ? (err.stack ?? err.message) : String(err);

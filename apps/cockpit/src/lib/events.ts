@@ -38,6 +38,7 @@ import {
   WindowLagged,
 } from '@nvx/contracts/bus';
 import { GlobalEvent } from '@nvx/contracts/events';
+import { PAIR_ASK_NOTICE_PREFIX } from '@nvx/contracts/session';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { onActivityChanged } from '../activity/api';
@@ -56,6 +57,7 @@ import { refreshModels } from '../models/watch';
 import { decisionChime } from '../notify/chime';
 import { AUTOMATIONS_KEY } from '../ops/builtins';
 import { onMcpServerChanged, onMcpToolsChanged } from '../ops/mcp';
+import { pairingKeys } from '../pairing/api';
 import { feedFromCore } from '../runtime/signalFeed';
 import { COMING_UP_KEY } from '../schedule/keys';
 import { SCOPE_KEYS } from '../scopes/api';
@@ -173,6 +175,8 @@ const onSourceProgress = (e: Extract<GlobalEvent, { type: 'source.progress' }>) 
  */
 export const BINDINGS: { [N in TopicName]: Binding<N> } = {
   notification: {
+    // A browser asked to be paired: the question a connected window asks reads the waiting list again now.
+    stale: (e) => (e.id.startsWith(PAIR_ASK_NOTICE_PREFIX) ? [pairingKeys.asks] : []),
     run: (e, ctx) =>
       notify({
         id: e.id,

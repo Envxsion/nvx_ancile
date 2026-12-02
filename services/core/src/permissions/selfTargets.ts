@@ -46,5 +46,6 @@ export function selfTargetsOf(env: SelfTargetEnv): SelfTargetInput {
       (u): u is string => typeof u === 'string' && u.length > 0,
     ),
     folders: [resolve(env.ANCILE_CONFIG_DIR), resolve(env.ANCILE_DATA_DIR)],
+    dataDir: resolve(env.ANCILE_DATA_DIR),
   };
 }

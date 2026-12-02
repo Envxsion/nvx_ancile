@@ -72,6 +72,12 @@ describe.each(PRESETS)('GH1g own folders in %s', (preset) => {
   it.each(MUST_ASK)('%s asks, grant or not', async (_name, req) => {
     const gate = await gateIn(preset, { grants: EVERYTHING });
     const r = await gate.check(req);
+    if (preset === 'auto') {
+      // AZ1: Auto asks nobody. Touching NVX Ancile's own undo store is refused, never allowed.
+      expect(r.outcome, JSON.stringify(r)).toBe('deny');
+      expect((r as { policyId?: string }).policyId, JSON.stringify(r)).toMatch(/^az\./);
+      return;
+    }
     expect(r.outcome, JSON.stringify(r)).toBe('ask');
   });
 

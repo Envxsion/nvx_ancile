@@ -91,6 +91,8 @@ export interface OutboundVerdict {
   block: FloorHit | null;
   /** The ask that holds after the scope and the run's earlier answers, if any. */
   ask: FloorHit | null;
+  /** AZ1: every ask that holds, not only the strictest, with the files and what they run as later (nothing is masked). */
+  all?: FloorHit[];
 }
 
 /* ---- where a call reaches -------------------------------------------------------- */
@@ -497,8 +499,8 @@ export class OutboundGuard {
       if (s.rule === 'floor.runs_later') {
         const keys = (s.files ?? []).map((f) => `file:${f.toLowerCase()}`);
         if (keys.length && keys.every((k) => this.allowed(call.runId, k))) continue;
-        open.push({ hit: { verdict: s.verdict, rule: s.rule, reason: s.reason }, keys });
-      } else open.push({ hit: { verdict: s.verdict, rule: s.rule, reason: s.reason }, keys: [] });
+        open.push({ hit: s, keys });
+      } else open.push({ hit: s, keys: [] });
     }
     if (!open.length) return { block: null, ask: null };
     const first = open.sort((x, y) => rank(y.hit) - rank(x.hit))[0] as { hit: FloorHit };
@@ -510,6 +512,6 @@ export class OutboundGuard {
         this.pending.set(callKey(call.runId, call.action, call.resource, call.args), keys);
       }
     }
-    return { block: null, ask: first.hit };
+    return { block: null, ask: first.hit, all: open.map((o) => o.hit) };
   }
 }

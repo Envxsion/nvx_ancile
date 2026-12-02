@@ -450,7 +450,7 @@ describe('a question that waits', () => {
     expect((fourth as { why: string }).why).toContain('say what you assumed');
   });
 
-  it('on Auto waits only for taste (previews) or what cannot be undone, and otherwise goes on with the default', async () => {
+  it('on Auto no question waits (AZ1): it is shown with its default, and a lasting one is told to take the safe road', async () => {
     const { store } = await setup({ tier: 'auto' });
     const t = await h.newThread();
     const plain = await h.send(t, call(PLAIN));
@@ -460,12 +460,13 @@ describe('a question that waits', () => {
     expect((r?.result as { what_to_do: string }).what_to_do).toContain('Auto');
     expect([...store.rows.values()][0]).toMatchObject({ status: 'shown', wait: false });
 
+    // A question of taste used to wait on Auto. It no longer does: the run goes on, with nothing waiting.
     const taste = await h.send(t, call(WAITING), { parent_id: plain.assistant_message_id });
-    expect((await h.settle(taste.run_id)).status).toBe('waiting_approval');
-    expect(await store.waiting(t)).toHaveLength(1);
+    expect((await h.settle(taste.run_id)).status).toBe('succeeded');
+    expect(await store.waiting(t)).toHaveLength(0);
   });
 
-  it('on Auto also waits for a critical decision, up to 6 minutes, and refuses critical with no assumption', async () => {
+  it('on Auto a critical or lasting question is not waited for either, and a critical one with no assumption is still refused', async () => {
     const { store, svc } = await setup({ tier: 'auto' });
     const critical = {
       ...PLAIN,
@@ -483,27 +484,19 @@ describe('a question that waits', () => {
 
     const scope = { threadId: 'thr_c', notebookId: null };
     const a = await svc.admit({ kind: 'choices', spec: critical.spec as never }, scope, null);
-    expect(a).toMatchObject({ ok: true, mode: 'wait', waitMs: 6 * 60_000 });
+    expect(a).toMatchObject({ ok: true, mode: 'show' });
+    expect((a as { why: string }).why).toContain('safest option');
     const lasting = { ...PLAIN.spec, irreversible: true };
     expect(await svc.admit({ kind: 'choices', spec: lasting as never }, scope, null)).toMatchObject({
-      mode: 'wait',
-      waitMs: 6 * 60_000,
+      mode: 'show',
     });
     expect(await svc.admit({ kind: 'choices', spec: PLAIN.spec as never }, scope, null)).toMatchObject({
       mode: 'show',
     });
 
     const sent = await h.send(t, call(critical), { parent_id: bare.assistant_message_id });
-    expect((await h.settle(sent.run_id)).status).toBe('waiting_approval');
-    const [row] = await store.waiting(t);
-    expect(row?.deadline && Date.parse(row.deadline) - Date.now()).toBeGreaterThan(5 * 60_000);
-    // one waiting question a thread still holds on Auto
-    const second = await svc.admit(
-      { kind: 'choices', spec: critical.spec as never },
-      { threadId: t, notebookId: null },
-      null,
-    );
-    expect(second).toMatchObject({ ok: false });
+    expect((await h.settle(sent.run_id)).status).toBe('succeeded');
+    expect(await store.waiting(t)).toHaveLength(0);
   });
 
   it('never waits longer than the approvals own limit', async () => {

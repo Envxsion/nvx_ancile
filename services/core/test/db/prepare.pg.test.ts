@@ -14,7 +14,7 @@ import { MIGRATIONS_DIR, migrate, migrationFiles } from '../../src/db/migrate';
 import { chooseNoBackup, prepareDatabase, SKIP_BACKUP_MARKER } from '../../src/db/prepare';
 import { schemaState } from '../../src/db/version';
 import { RESTART_ALL_EXIT, stoppedApp } from '../../src/system/startup';
-import { BROWSER, COCKPIT_ORIGIN, headersFor, SCRIPT, testLocalAuth } from '../support/local';
+import { BROWSER, COCKPIT_ORIGIN, headersFor, SCRIPT, testHosts, testLocalAuth } from '../support/local';
 import { type Throwaway, throwawayDb } from '../support/throwaway-db';
 
 const base = inject('pgUrl');
@@ -243,6 +243,7 @@ describe.skipIf(!base)('preparing the database at start (postgres)', () => {
         schema: () => ({ expected: shipped.at(-1) ?? '', current: '9006_newer.sql' }),
         allowedOrigins: [COCKPIT_ORIGIN],
         localAuth,
+        hosts: testHosts(),
         managed: true,
         exit: (code) => exits.push(code),
       });

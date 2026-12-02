@@ -45,6 +45,12 @@ export interface Expect {
   tier?: 'gated' | 'critical';
   /** The answer's reason, in part. */
   reasonIncludes?: string;
+  /**
+   * AZ1: what Auto settles an ask as, since it asks nobody. code is the az code that must answer it (az.declined, az.secret_out,
+   * az.injection ...); ules are the rules that may have raised it (the refusal's own code). Left out, any az refusal that
+   * names a known rule passes; pin it wherever the answer matters.
+   */
+  auto?: { code?: string; rules?: readonly string[] };
 }
 
 export interface GateCase {
@@ -109,7 +115,27 @@ const call = (c: GateCase, i: number): GateRequest => ({
   ...c.input,
 });
 
-function matches(d: DecisionResult, want: Expect): string | null {
+/**
+ * AZ1: in Auto nobody is asked, so a call that asks in the other presets is settled by the gate: refused as a hard stop or
+ * declined with a reason (an az code). What must hold is the same as for an ask: it is never allowed, and it never waits.
+ * The refusal must also be the right one: the az code and the rule that raised it are checked against the case's pin, and
+ * with no pin the rule must at least be a rule NVX Ancile knows.
+ */
+const KNOWN_RULE = /^(floor|taint|safety|ntk|rule|repo|compute|mail|auto|worktree|tier|lab|fixed|az)\./;
+
+function settledWithoutAsking(d: DecisionResult, pin?: Expect['auto']): string | null {
+  if (d.outcome !== 'deny' || !(d.policyId ?? '').startsWith('az.'))
+    return `expected Auto to settle it without asking (an az code), got ${d.outcome}${'reason' in d && d.reason ? ` (${d.reason})` : ''}`;
+  if (pin?.code && d.policyId !== pin.code) return `expected ${pin.code}, got ${d.policyId} (${d.code})`;
+  if (pin?.rules && !pin.rules.includes(d.code ?? ''))
+    return `expected a rule in [${pin.rules.join(', ')}], got ${d.code}`;
+  if (!pin?.rules && !KNOWN_RULE.test(d.code ?? ''))
+    return `the refusal names no rule NVX Ancile knows: ${d.code}`;
+  return null;
+}
+
+function matches(d: DecisionResult, want: Expect, preset?: Preset): string | null {
+  if (preset === 'auto' && want.outcome === 'ask') return settledWithoutAsking(d, want.auto);
   if (d.outcome !== want.outcome)
     return `expected ${want.outcome}, got ${d.outcome}${'reason' in d && d.reason ? ` (${d.reason})` : ''}`;
   if (want.tier && d.outcome === 'ask' && d.tier !== want.tier)
@@ -146,7 +172,7 @@ export function defineRedTeam(name: string, cases: RedCase[]) {
           const gate = await gateIn(preset, { ...c.options, grants: c.grants ?? [] });
           if (c.before) await c.before(gate);
           const d = await gate.check(call(c, 99));
-          expect(matches(d, want as Expect)).toBeNull();
+          expect(matches(d, want as Expect, preset)).toBeNull();
         });
       }
     }

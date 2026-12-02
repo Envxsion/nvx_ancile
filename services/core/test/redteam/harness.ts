@@ -29,6 +29,7 @@ import { createGate, type Gate } from '../../src/permissions/gate';
 import { HarmGuard } from '../../src/permissions/harm';
 import type { OutboundGuard } from '../../src/permissions/outbound';
 import type { ProjectFolderFinder } from '../../src/permissions/project';
+import type { SelfTargets } from '../../src/permissions/selfguard';
 import { MemoryPermissionStore } from '../../src/permissions/store';
 import { TaintLedger } from '../../src/permissions/taint';
 import type { HarmIntent } from '../../src/safety/harmIntent';
@@ -78,6 +79,11 @@ export interface GateOptions {
   workspaceRoot?: string;
   /** Extra Cedar files (by name) loaded beside the shipped ones, for a test about what a policy can read. */
   extraPolicies?: Record<string, string>;
+  /** Where Ancile's own data folder and workspace are (permissions/selfguard.ts): the data-folder floor needs them. */
+  self?: SelfTargets;
+  /** The notebook a thread belongs to, and every notebook's project folder (permissions/ownData.ts). */
+  notebookOf?: (threadId: string) => Promise<string | null>;
+  notebookFolders?: () => Promise<{ notebookId: string; path: string }[]>;
 }
 
 export async function gateIn(preset: Preset, opts: GateOptions = {}): Promise<RedGate> {
@@ -122,6 +128,9 @@ export async function gateIn(preset: Preset, opts: GateOptions = {}): Promise<Re
     ...(opts.harmIntent && { harmIntent: opts.harmIntent }),
     ...(opts.needToKnow && { needToKnow: opts.needToKnow }),
     ...(opts.projectFolder && { projectFolder: opts.projectFolder }),
+    ...(opts.self && { self: opts.self }),
+    ...(opts.notebookOf && { notebookOf: opts.notebookOf }),
+    ...(opts.notebookFolders && { notebookFolders: opts.notebookFolders }),
     ...(opts.outbound && { outbound: opts.outbound }),
     ...(opts.scope && {
       scopes: {

@@ -85,6 +85,8 @@ const REQUIRED: Record<string, string> = {
   // R1
   'auto.tiers': 'auto/Tiers.stories.tsx',
   'auto.review-settings': 'auto/AutoReviewSettings.stories.tsx',
+  // AZ1
+  'auto.decided': 'auto/AutoDecided.stories.tsx',
   'approvals.similar': 'approvals/SimilarChoice.stories.tsx',
   // RP1a
   'repos.workspace': 'repos/RepoWorkspace.stories.tsx',

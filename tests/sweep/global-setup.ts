@@ -9,8 +9,13 @@
  * Note     |  The key is sent as a Bearer token and never printed.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  COCKPIT_HOST_FILE,
+  cockpitHostName,
+  parseCockpitLabel,
+} from '../../packages/contracts/src/cockpit-host';
 
 export const SWEEP_AUTH_STATE = fileURLToPath(new URL('./.auth/state.json', import.meta.url));
 const EVERYDAY = new Set(['7700', '7701', '7911']);
@@ -52,30 +57,36 @@ export default async function globalSetup() {
   const [pair = ''] = setCookie.split(';');
   const eq = pair.indexOf('=');
   const origin = url.origin;
+  // A browser is paired on the Cockpit's own host name (cockpit-host beside the key), where the dev server sends a page
+  // opened on localhost; the specs' own API calls stay on the base address. The session is given to both.
+  let cockpit: string | null = null;
+  try {
+    const label = parseCockpitLabel(readFileSync(join(dirname(keyFile), COCKPIT_HOST_FILE), 'utf8'));
+    cockpit = label ? cockpitHostName(label) : null;
+  } catch {
+    /* Core has not made it: the base address is all there is */
+  }
+  const ui = [
+    {
+      name: 'nvx.ancile.ui',
+      value: JSON.stringify({ state: { live: { modelId: 'offline/test' } }, version: 0 }),
+    },
+  ];
   const state = {
-    cookies: [
-      {
-        name: pair.slice(0, eq),
-        value: pair.slice(eq + 1),
-        domain: url.hostname,
-        path: '/',
-        expires: Math.floor(Date.now() / 1000) + 24 * 60 * 60,
-        httpOnly: true,
-        secure: false,
-        sameSite: 'Strict' as const,
-      },
-    ],
-    origins: [
-      {
-        origin,
-        localStorage: [
-          {
-            name: 'nvx.ancile.ui',
-            value: JSON.stringify({ state: { live: { modelId: 'offline/test' } }, version: 0 }),
-          },
-        ],
-      },
-    ],
+    cookies: [url.hostname, ...(cockpit ? [cockpit] : [])].map((domain) => ({
+      name: pair.slice(0, eq),
+      value: pair.slice(eq + 1),
+      domain,
+      path: '/',
+      expires: Math.floor(Date.now() / 1000) + 24 * 60 * 60,
+      httpOnly: true,
+      secure: false,
+      sameSite: 'Strict' as const,
+    })),
+    origins: [origin, ...(cockpit ? [`http://${cockpit}:${url.port}`] : [])].map((o) => ({
+      origin: o,
+      localStorage: ui,
+    })),
   };
   mkdirSync(dirname(SWEEP_AUTH_STATE), { recursive: true });
   writeFileSync(SWEEP_AUTH_STATE, JSON.stringify(state), { mode: 0o600 });

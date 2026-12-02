@@ -43,17 +43,16 @@ describe('the install key', () => {
     expect(redactText(`child env: KEY=${key}`)).not.toContain(key);
   });
 
-  it('is named in a handful of files only: Core makes and checks it, the desktop shell reads it to pair', () => {
+  it('is named in a handful of files only: Core makes and checks it, and the desktop shell does not touch it', () => {
     // Every file that reads the key file or holds the key. A spawn site is never one of them.
     const allowed = new Set([
       'services/core/src/http/localAuth.ts',
       'services/core/src/http/guard.ts',
+      'services/core/src/http/localSetup.ts',
       'services/core/src/http/pairing.ts',
-      'services/core/src/main.ts',
       'services/core/src/permissions/selfguard.ts',
       'services/core/src/system/startup.ts',
       'services/core/src/app.ts',
-      'apps/desktop/src-tauri/src/core_api.rs',
     ]);
     const files = [
       ...walk(join(ROOT, 'services/core/src'), /\.ts$/),
@@ -71,6 +70,12 @@ describe('the install key', () => {
     expect(
       naming.filter((f) => !allowed.has(f)),
       'a file reads or holds the install key that is not on the list',
+    ).toEqual([]);
+    // The desktop window pairs with a secret its launcher hands Core over a pipe (host_secret.rs), so nothing in the
+    // shell reads the key file: a program that can read it must not be able to ask the shell for anything.
+    expect(
+      naming.filter((f) => f.startsWith('apps/desktop/')),
+      'the desktop shell names the key file',
     ).toEqual([]);
   });
 

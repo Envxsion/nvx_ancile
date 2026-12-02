@@ -2,11 +2,11 @@
   "name": "@nvx/ancile-perf",
   "version": "0.1.2",
   "private": true,
-  "description": "The efficiency harness behind `pnpm perf` (EF1): boots a stack of its own and measures it. Plain scripts; this package exists so its tests run with the others.",
+  "description": "The efficiency harness behind `pnpm perf` (EF1): boots a stack of its own and measures it. Plain scripts; this package exists so its tests, and the node --test script tests (pnpm test:scripts), run with the others.",
   "type": "module",
   "license": "GPL-3.0-or-later",
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run && pnpm --workspace-root run test:scripts"
   },
   "devDependencies": {
     "vitest": "^3.2.0"

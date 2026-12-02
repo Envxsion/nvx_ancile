@@ -13,19 +13,37 @@
  *  How      |  Reads the install key (data/local-api.key; the test
  *           |  profile's is in data/e2e), asks Core for a one-time code
  *           |  and opens the default browser at the address that spends
- *           |  it. Core sets the session cookie and sends the browser to
- *           |  the Cockpit. The key never goes into an address, and
- *           |  nothing printed here is the key or a code.
- *  Note     |  Flags: --e2e (the test profile)  --url=<address> (the
- *           |  Cockpit or Core address to open, e.g. a production
- *           |  Core)  --no-open (do not open a browser; print the
- *           |  one-time link instead, good for 60 seconds, once).
+ *           |  it. That makes a request, not a session: the browser
+ *           |  waits, showing a code, until you confirm it. If a window
+ *           |  is already connected, it asks there ("Pair this
+ *           |  browser?"). If none is (a fresh install), this terminal
+ *           |  asks you, and shows who is asking. The key never goes
+ *           |  into an address, and nothing printed here is the key.
+ *           |  The browser is opened on the Cockpit's own host name,
+ *           |  <label>.ancile.localhost, never on localhost (a session
+ *           |  cookie belongs to a name, and other apps share localhost).
+ *  Note     |  Flags: --e2e (the test profile, where a code is a
+ *           |  session at once)  --url=<address> (the Cockpit or Core
+ *           |  address to open, e.g. a production Core)  --no-open (do
+ *           |  not open a browser; print the one-time link instead,
+ *           |  good for 60 seconds, once)  --no-wait (do not stay to
+ *           |  answer in this terminal).
  * ------------------------------------------------------------------
  */
 
 import net from 'node:net';
 import { c, mark, readEnv } from './lib.mjs';
-import { keyFileIn, noKeyHelp, openBrowser, pairUrl, readKeyFile } from './local-api.mjs';
+import {
+  askYesNo,
+  cockpitAddress,
+  confirmInTerminal,
+  describeRequest,
+  keyFileIn,
+  noKeyHelp,
+  openBrowser,
+  pairUrl,
+  readKeyFile,
+} from './local-api.mjs';
 import { composeEnv } from './runtime.mjs';
 
 const args = process.argv.slice(2);
@@ -61,7 +79,13 @@ if (!key) fail(noKeyHelp(file));
 const coreUrl = `http://127.0.0.1:${env.ANCILE_PORT}`;
 // The Cockpit's dev address when it is running (it forwards the API to Core), else Core's own.
 const cockpitUp = await reachable(Number(env.COCKPIT_PORT));
-const where = flag('url') ?? (cockpitUp ? `http://localhost:${env.COCKPIT_PORT}` : coreUrl);
+// A browser is opened on the Cockpit's own host name (cockpit-host in the data folder), never on localhost: a session
+// cookie belongs to a name, and every other app on this computer shares localhost. Core and the dev server send a
+// browser that opens localhost there anyway; opening the right address first saves the hop.
+const where = cockpitAddress(
+  flag('url') ?? (cockpitUp ? `http://localhost:${env.COCKPIT_PORT}` : coreUrl),
+  env.ANCILE_DATA_DIR,
+);
 
 let url;
 try {
@@ -79,5 +103,31 @@ if (args.includes('--no-open')) {
 } else {
   fail(
     'No browser could be opened from here. Run pnpm pair --no-open and open the address it prints yourself.',
+  );
+}
+
+// The browser now waits for a confirm. Where a window is already connected, it asks there. On a fresh install
+// (nothing connected yet) this terminal is where you answer.
+if (process.stdin.isTTY && !args.includes('--no-wait') && !args.includes('--e2e')) {
+  const outcome = await confirmInTerminal({
+    coreUrl,
+    key,
+    ask: (r) =>
+      askYesNo(
+        `${mark.warn} A browser asks to be paired as you:\n    ${describeRequest(r)}.\n  The browser shows the same code. Pair it? [y/N] `,
+      ),
+  });
+  const words = {
+    confirmed: `${mark.ok} Paired. That browser can now act as you. Remove it any time in Settings, This computer, Paired browsers.`,
+    declined: `${mark.ok} Declined. Nothing was paired.`,
+    'in-browser': `${mark.ok} A browser is already connected, so answer there: NVX Ancile asks "Pair this browser?". It waits for two minutes.`,
+    timeout: `${mark.warn} Nobody answered. Run pnpm pair again.`,
+  };
+  console.log(`\n${words[outcome]}\n`);
+} else if (!args.includes('--no-wait') && !args.includes('--e2e')) {
+  console.log(
+    c.dim(
+      '  Answer the request in NVX Ancile, in a window that is already connected. On a fresh install, run pnpm pair in a terminal to answer here.\n',
+    ),
   );
 }

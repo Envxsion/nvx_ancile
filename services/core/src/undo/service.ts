@@ -34,6 +34,7 @@ import { logFor } from '../obs/logger';
 import { coverLine, type Effect } from './effects';
 import { finishPlan, mergeOutcome } from './finish';
 import { missingGit } from './git';
+import { fileHeld, hasBaseline, isRebuildable } from './holds';
 import { Records } from './records';
 import { recordRefs } from './refs';
 import { aggregate, planFrom, type Span, spansBetween } from './restore';
@@ -106,6 +107,22 @@ export class UndoService {
     return this.off;
   }
 
+  /** AZ1 (undo/holds.ts): could Undo put this file back if a run deleted it? Every doubt says no. */
+  holds(file: string, roots: readonly string[]): Promise<boolean> {
+    return fileHeld(async () => (await this.enabled()) && this.deps.diskLevel?.() !== 'paused', file, roots);
+  }
+  /** AZ1: a file inside a covered folder that a build makes again (node_modules, dist): deleting it loses nothing. */
+  readonly rebuildable = isRebuildable;
+  /** AZ1: take (or confirm) this run's baseline of a folder before a step that changes it runs. A failed begin() is a no. */
+  async ensureBaseline(runId: string | null, folder: string): Promise<boolean> {
+    const id = runId ?? `adhoc_${randomBytes(6).toString('hex')}`;
+    await this.begin({ runId: id, folder, engine: 'auto' });
+    return this.baselineOf(id, folder);
+  }
+  /** AZ1: has this run's baseline of a folder been taken? */
+  async baselineOf(runId: string | null, folder: string): Promise<boolean> {
+    return !!runId && hasBaseline(await this.rec.run(runId), folder);
+  }
   /** Force the probe's answer (tests, and a restart after git is installed). */
   setGit(ok: boolean | null): void {
     this.gitOk = ok;

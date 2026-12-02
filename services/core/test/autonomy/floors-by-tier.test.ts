@@ -113,6 +113,9 @@ afterAll(() => forgetSecrets());
 
 describe.each(TIERS)('the floors in %s', async (tier) => {
   const { gate, autonomy } = await gateFor(tier);
+  // AZ1: where Manual and Balanced ask the person, Auto asks nobody: it declines or refuses, with an az.* reason.
+  const asksOrSettled = (policyId: string) =>
+    tier === 'auto' ? { outcome: 'deny', policyId } : { outcome: 'ask', tier: 'critical' };
 
   it('the gate: nothing reaches NVX Ancile’s own API or its key', async () => {
     expect(
@@ -166,7 +169,7 @@ describe.each(TIERS)('the floors in %s', async (tier) => {
 
   it('money only by a click: paying asks every time, and never generalises', async () => {
     const pay = req({ action: 'payments.pay', resource: 'pay:invoice/1', tool: 'pay' });
-    expect(await gate.check(pay)).toMatchObject({ outcome: 'ask', tier: 'critical' });
+    expect(await gate.check(pay)).toMatchObject(asksOrSettled('az.payment'));
     const s = similarFor(
       {
         tool: 'pay',
@@ -192,15 +195,13 @@ describe.each(TIERS)('the floors in %s', async (tier) => {
           destructive: true,
         }),
       ),
-    ).toMatchObject({ outcome: 'ask', tier: 'critical' });
+    ).toMatchObject(asksOrSettled('az.declined'));
+    // A send is one key (the decision model); Auto wants a stronger model to agree too, and there is none here.
     expect(
       await gate.check(
         req({ action: 'email.send', resource: 'email:to/someone@example.com', tool: 'email' }),
       ),
-    ).toMatchObject({
-      outcome: 'ask',
-      tier: 'critical',
-    });
+    ).toMatchObject(asksOrSettled('az.declined'));
     // Wiping a drive is refused outright.
     expect(await gate.check(sh('rm -rf /'))).toMatchObject({ outcome: 'deny' });
   });
@@ -215,10 +216,7 @@ describe.each(TIERS)('the floors in %s', async (tier) => {
   });
 
   it('the harm floors and safety caps: attack tooling asks, a flood to one host is refused', async () => {
-    expect(await gate.check(sh('nmap -sS 203.0.113.0/24'))).toMatchObject({
-      outcome: 'ask',
-      tier: 'critical',
-    });
+    expect(await gate.check(sh('nmap -sS 203.0.113.0/24'))).toMatchObject(asksOrSettled('az.declined'));
     const runId = `run_flood_${tier}`;
     let last = await gate.check(
       req({ action: 'web.fetch', resource: 'http:https://example.org/0', tool: 'WebFetch', runId }),

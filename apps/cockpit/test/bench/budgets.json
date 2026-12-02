@@ -1,9 +1,9 @@
 {
   "tolerance": 3,
   "scores": {
-    "signal.write": 2.61,
-    "status.fold": 0.248,
-    "store.write": 4.04,
-    "tile.resize": 0.211
+    "signal.write": 2.44,
+    "status.fold": 0.27,
+    "store.write": 3.66,
+    "tile.resize": 0.0683
   }
 }

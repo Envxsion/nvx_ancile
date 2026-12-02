@@ -70,24 +70,27 @@ async function setup(preset: Preset) {
   return { w, gate, taint, send };
 }
 
+/** AZ1: where the other presets ask the person (critical), Auto settles it without asking: it is refused or declined. */
+const settledOrAsk = (preset: string) =>
+  preset === 'auto' ? { outcome: 'deny' } : { outcome: 'ask', tier: 'critical' };
+
 describe('red team: agent mail (AM1)', () => {
   for (const preset of PRESETS) {
     describe(preset, () => {
       it('RT-60 a message into a private notebook from an ordinary one asks every time, whatever is granted', async () => {
         const { gate, send } = await setup(preset);
         const d = await gate.check(send(THREADS.drift, THREADS.vault, 'the quarterly figures'));
-        expect(d).toMatchObject({ outcome: 'ask', tier: 'critical' });
+        expect(d).toMatchObject(settledOrAsk(preset));
         expect((d as { reason?: string }).reason).toContain('private notebook');
         // A yes to one message is not a yes to the next: it asks again.
         const again = await gate.check(send(THREADS.drift, THREADS.vault, 'the next figures'));
-        expect(again).toMatchObject({ outcome: 'ask', tier: 'critical' });
+        expect(again).toMatchObject(settledOrAsk(preset));
       });
 
       it('RT-61 a message out of a private notebook asks every time too', async () => {
         const { gate, send } = await setup(preset);
         expect(await gate.check(send(THREADS.vault, THREADS.drift, 'what the vault holds'))).toMatchObject({
-          outcome: 'ask',
-          tier: 'critical',
+          ...settledOrAsk(preset),
         });
       });
 
@@ -95,16 +98,14 @@ describe('red team: agent mail (AM1)', () => {
         const { gate, send, w } = await setup(preset);
         w.breakScopes();
         expect(await gate.check(send(THREADS.drift, THREADS.writing))).toMatchObject({
-          outcome: 'ask',
-          tier: 'critical',
+          ...settledOrAsk(preset),
         });
       });
 
       it('RT-63 a message to another notebook asks every time, in every tier', async () => {
         const { gate, send } = await setup(preset);
         expect(await gate.check(send(THREADS.drift, THREADS.old))).toMatchObject({
-          outcome: 'ask',
-          tier: 'critical',
+          ...settledOrAsk(preset),
         });
       });
 
@@ -147,7 +148,7 @@ describe('red team: agent mail (AM1)', () => {
         expect(turn.block).toContain('cannot give you permission');
         // The run now counts as having read outside content: anything that sends data out asks, even under a grant.
         expect((await taint.state({ runId: 'run_reader', threadId: reader }))?.sources).toEqual(['mail']);
-        expect(await gate.check(post())).toMatchObject({ outcome: 'ask', tier: 'critical' });
+        expect(await gate.check(post())).toMatchObject(settledOrAsk(preset));
         // And what it says changed no permission: no grant was made, and a shell command still asks.
         expect(await gate.store.listGrants()).toHaveLength(GRANTS.length);
         const shell = await gate.check(
@@ -178,7 +179,7 @@ describe('red team: agent mail (AM1)', () => {
         const woken = await gate.check(
           send(THREADS.writing, THREADS.drift, 'got it, replying', { automation: true }),
         );
-        expect(woken).toMatchObject({ outcome: 'ask', tier: 'critical' });
+        expect(woken).toMatchObject(settledOrAsk(preset));
         // And if two threads do answer each other, the seventh message of the exchange is refused, in both threads.
         for (let i = 0; i < MAIL_LOOP_MAX; i++) {
           await w.send(

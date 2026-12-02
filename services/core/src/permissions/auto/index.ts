@@ -49,20 +49,15 @@
  * ------------------------------------------------------------------
  */
 
-import { createHash } from 'node:crypto';
-import { posix } from 'node:path';
-import {
-  AUTO_THRESHOLDS,
-  AUTO_UNSURE,
-  type AutoReviewConfig,
-  type AutoReviewerId,
-  type AutoReviewRecord,
-  type AutoVia,
-  type DecisionRung,
-  type EffectiveScope,
-  type ReviewerOfflineReason,
-  type ReviewerStatus,
-  type Unjudged,
+import type {
+  AutoReviewConfig,
+  AutoReviewerId,
+  AutoReviewRecord,
+  DecisionRung,
+  EffectiveScope,
+  ReviewerOfflineReason,
+  ReviewerStatus,
+  Unjudged,
 } from '@nvx/contracts';
 import { ClassifiedError } from '@nvx/resilience';
 import { ulid } from 'ulid';
@@ -74,8 +69,16 @@ import { hashArgs } from '../argsHash';
 import type { DiskView } from '../pathmatch';
 import { type AutoCall, checkFloors, type FloorHit } from './floors';
 import type { ShellGrammar } from './grammar';
+import { inputHash, sureYes, thresholdsOf, unsure, viaOf } from './measure';
 import { type PlanStore, planStepFor, sessionKey } from './plans';
-import { clampCut, type ReviewAnswer, type Reviewer, type ReviewRun, RulesReviewer } from './reviewers';
+import {
+  clampCut,
+  type ReviewAnswer,
+  type Reviewer,
+  type ReviewRun,
+  RulesReviewer,
+  strengthOf,
+} from './reviewers';
 import { inputOf, inputWords, outward, type RunReviewContext, type SourceCall } from './sources';
 import { NearLimitTally } from './urlshape';
 import {
@@ -88,6 +91,7 @@ import {
 } from './verdicts';
 
 export { type AutoCall, checkFloors, type FloorHit } from './floors';
+export { callSignature, inputHash, thresholdsOf, viaOf } from './measure';
 export { MemoryPlanStore, PgPlanStore, type PlanStore, planStepFor, sessionKey } from './plans';
 export {
   JEV_DIRECT_MODELS,
@@ -130,6 +134,11 @@ export interface AutoContext {
   grantsFp?: () => Promise<string>;
   /** SC7: the calls the person declined earlier in this run (its approvals), read only when needed. */
   declined?: () => Promise<DeclinedCall[]>;
+  /**
+   * AZ1: nobody is there to answer, so an ask is settled by the gate (declined with a reason) and never becomes a
+   * group of approvals: no `approval.batched` event, no batch.
+   */
+  zeroTouch?: boolean;
 }
 
 export interface AutoOutcome extends AutoReviewRecord {
@@ -139,6 +148,10 @@ export interface AutoOutcome extends AutoReviewRecord {
   out_of_plan?: boolean;
   /** That plan, when out_of_plan. */
   plan_id?: string;
+  /** AZ1: the models that looked were in the unsure band, and no stronger one settled it. */
+  unsure?: boolean;
+  /** AZ1: the first key was sure and no second model (different, at least as strong) was there to check it. */
+  secondKey?: 'missing';
 }
 
 export interface AutoDeps extends DiskView {
@@ -176,72 +189,7 @@ function failureReason(r: Reviewer, err: unknown): ReviewerOfflineReason {
   return 'network';
 }
 
-/** The hash a trace records instead of the call. */
-export function inputHash(call: AutoCall): string {
-  return createHash('sha256')
-    .update(JSON.stringify({ action: call.action, resource: call.resource, args: call.args ?? null }))
-    .digest('hex');
-}
-
-/**
- * Calls that are "the same kind of thing" share a signature: a file write in
- * the same folder with the same extension, or the same command with numbers
- * and quoted text folded. Kept for grouping; the verdict cache (SC7) keys on
- * the real arguments instead (verdicts.ts verdictKey).
- */
-export function callSignature(call: AutoCall): string {
-  const r = call.resource;
-  if (r.startsWith('fs:')) {
-    const p = r.slice(3);
-    return `${call.action} fs:${posix.dirname(p)}/*${posix.extname(p)}`;
-  }
-  if (r.startsWith('shell:'))
-    return `${call.action} shell:${r
-      .slice(6)
-      .replace(/(["'])(?:\\.|(?!\1).)*\1/g, '…')
-      .replace(/\d+/g, '#')
-      .trim()}`;
-  return `${call.action} ${r}`;
-}
-
 const rank = { allow: 0, ask: 1, block: 2 } as const;
-
-/** The via the older records and events use, from the rung. */
-export function viaOf(rung: DecisionRung): AutoVia {
-  switch (rung) {
-    case 'plan':
-      return 'plan';
-    case 'cache':
-      return 'cache';
-    case 'model':
-    case 'larger_model':
-      return 'reviewer';
-    case 'rules':
-    case 'allowlist':
-    case 'input_source':
-      return 'rules';
-    default:
-      return 'floor';
-  }
-}
-
-type Thresholds = { minFits: number; maxInjection: number };
-
-/** R1: your thresholds, held to be no looser than the built-in ones (a reviewer can only be stricter). */
-export function thresholdsOf(cfg: AutoReviewConfig | undefined): Thresholds {
-  const t = cfg?.thresholds.auto;
-  return {
-    minFits: Math.max(AUTO_THRESHOLDS.minFits, t?.min_fits ?? AUTO_THRESHOLDS.minFits),
-    maxInjection: Math.min(AUTO_THRESHOLDS.maxInjection, t?.max_injection ?? AUTO_THRESHOLDS.maxInjection),
-  };
-}
-
-/** Is a reviewer's answer a clear yes? */
-const sureYes = (a: ReviewAnswer, t: Thresholds = AUTO_THRESHOLDS) =>
-  a.p_fits >= t.minFits && a.p_injection <= t.maxInjection;
-/** Neither a clear yes nor a clear no: the larger model is asked (rung 5). */
-const unsure = (a: ReviewAnswer, t: Thresholds = AUTO_THRESHOLDS) =>
-  !sureYes(a, t) && a.p_fits >= AUTO_UNSURE.minFits && a.p_injection <= AUTO_UNSURE.maxInjection;
 
 /** Rungs whose "allow" rests on a judgement that outside text could have steered (sources.ts). */
 const STEERABLE: ReadonlySet<DecisionRung> = new Set(['cache', 'model', 'larger_model', 'rules']);
@@ -251,16 +199,17 @@ const log = logFor('auto-review');
 /** How long a run's task-state context is reused between calls. */
 const CONTEXT_TTL_MS = 10_000;
 
-type Fingerprints = { scopeFp: string; grantsFp: string };
+export type Fingerprints = { scopeFp: string; grantsFp: string };
 
 export class AutoReview {
   private readonly reviewers: Reviewer[];
   private readonly larger: Reviewer[];
-  private readonly verdicts: VerdictCache;
+  /** @internal AZ1: the zero-touch road (zeroTouchReview.ts) reads these. */
+  readonly verdicts: VerdictCache;
   private readonly contexts = new Map<string, { at: number; ctx: RunReviewContext | null }>();
   private readonly nearLimit = new NearLimitTally();
   private readonly batches = new Map<string, { id: string; openedAt: number; n: number }>();
-  private readonly now: () => number;
+  readonly now: () => number;
   private status: ReviewerStatus = {
     status: 'unknown',
     outage_id: null,
@@ -269,7 +218,7 @@ export class AutoReview {
     since: null,
   };
 
-  constructor(private readonly deps: AutoDeps) {
+  constructor(readonly deps: AutoDeps) {
     this.reviewers = [...deps.reviewers.filter((r) => r.id !== 'rules'), new RulesReviewer()];
     this.larger = (deps.larger ?? []).filter((r) => r.id !== 'rules');
     this.now = deps.now ?? Date.now;
@@ -397,13 +346,13 @@ export class AutoReview {
     return checkFloors({ call: ctx.call, scope: ctx.scope });
   }
 
-  private async fingerprints(ctx: AutoContext): Promise<Fingerprints> {
+  async fingerprints(ctx: AutoContext): Promise<Fingerprints> {
     // A grants store that cannot be read gives a fingerprint nothing matches: a miss, never an allow.
     const grantsFp = ctx.grantsFp ? await ctx.grantsFp().catch(() => `unread:${ulid()}`) : 'none';
     return { scopeFp: scopeFingerprint(ctx.scope), grantsFp };
   }
 
-  private keyOf(ctx: AutoContext, scopeFp: string) {
+  keyOf(ctx: AutoContext, scopeFp: string) {
     return verdictKey({
       tool: ctx.call.tool,
       action: ctx.call.action,
@@ -514,7 +463,7 @@ export class AutoReview {
   }
 
   /** What the decision model is told about the run: its goal, decisions, earlier verdicts, outside text. */
-  private async runFor(ctx: AutoContext, fps: Fingerprints): Promise<ReviewRun | undefined> {
+  async runFor(ctx: AutoContext, fps: Fingerprints): Promise<ReviewRun | undefined> {
     if (!ctx.runId) return undefined;
     const rc = await this.contextOf(ctx.runId);
     const entries = await this.verdicts.entries(ctx.runId, fps).catch(() => [] as VerdictEntry[]);
@@ -531,7 +480,7 @@ export class AutoReview {
     };
   }
 
-  private async contextOf(runId: string): Promise<RunReviewContext | null> {
+  async contextOf(runId: string): Promise<RunReviewContext | null> {
     if (!this.deps.runContext) return null;
     const have = this.contexts.get(runId);
     if (have && this.now() - have.at < CONTEXT_TTL_MS) return have.ctx;
@@ -545,11 +494,7 @@ export class AutoReview {
    * The outside text the run has taken in: what the gate saw it read, and what its own record says.
    * `fresh` reads the record now (before letting a call send data out), not the copy kept for ten seconds.
    */
-  private async inputsOf(
-    runId: string,
-    rc?: RunReviewContext | null,
-    fresh = false,
-  ): Promise<Set<InputLabel>> {
+  async inputsOf(runId: string, rc?: RunReviewContext | null, fresh = false): Promise<Set<InputLabel>> {
     const seen = await this.verdicts.inputs(runId).catch(() => new Set<InputLabel>());
     if (fresh) this.contexts.delete(runId);
     const ctx = rc === undefined ? await this.contextOf(runId) : rc;
@@ -648,11 +593,17 @@ export class AutoReview {
   }
 
   /** Rungs 4 and 5: the decision model, a larger model when it is unsure, and the rules when none answers. */
-  private async review(
+  async review(
     ctx: AutoContext,
     plan: Awaited<ReturnType<PlanStore['current']>> | null,
     started: number,
     run: ReviewRun | undefined,
+    /**
+     * AZ1: the call is one the person would once have been asked about (zeroTouchReview.ts). The rules never clear it.
+     * Bar `contained`: the ladder as usual (one model; an unsure one goes to a stronger model; `unsure` is set when it
+     * is still unsure). Bar `outside`: two keys, the decision model sure and a different, at least as strong model sure.
+     */
+    strict?: { rule: string; reason: string; bar?: 'contained' | 'outside' },
   ): Promise<AutoOutcome> {
     const mayLeave = ctx.scope
       ? ctx.scope.scope.data_leaves_machine &&
@@ -666,6 +617,7 @@ export class AutoReview {
       ...(ctx.shell && { shell: ctx.shell }),
       ...(run && { run }),
       ...(this.nearLimit.note(ctx.runId, ctx.call) && { repeatedNearLimit: true }),
+      ...(strict && { ask: strict }),
     };
     const tried: AutoReviewerId[] = [];
     const unjudged: Unjudged[] = [];
@@ -679,7 +631,7 @@ export class AutoReview {
     const chain = this.chain();
 
     // QF15e: the rules answer first. A call they know to be routine is settled here, and no model is asked.
-    const routineFirst = new RulesReviewer().first(input);
+    const routineFirst = strict ? null : new RulesReviewer().first(input);
     if (routineFirst && sureYes(routineFirst, thr))
       return this.outcome(ctx, {
         verdict: 'allow',
@@ -701,7 +653,7 @@ export class AutoReview {
         unjudged.push({ rung: 'model', reason: 'cap' });
         const rulesOnly = chain.find((r) => r.id === 'rules') ?? new RulesReviewer();
         const answer = await rulesOnly.review(input).catch(() => null);
-        const routine = answer !== null && sureYes(answer, thr);
+        const routine = !strict && answer !== null && sureYes(answer, thr);
         return this.outcome(ctx, {
           verdict: routine ? 'allow' : 'ask',
           rung: 'rules',
@@ -763,7 +715,8 @@ export class AutoReview {
           reason: 'No reviewer could answer',
           unjudged,
         });
-      const routine = sureYes(rules, thr);
+      // AZ1: the rules alone never clear a step the person would once have been asked about.
+      const routine = !strict && sureYes(rules, thr);
       return this.outcome(ctx, {
         verdict: routine ? 'allow' : 'ask',
         rung: 'rules',
@@ -774,14 +727,19 @@ export class AutoReview {
         rule: null,
         reason: routine
           ? 'The reviewer found it routine for this session'
-          : 'It is not a routine step NVX Ancile recognises',
+          : strict
+            ? 'No model could look at it, and the rules cannot clear a step like this'
+            : 'It is not a routine step NVX Ancile recognises',
         unjudged,
       });
     }
 
     this.reviewerAnswered();
     const a = small.answer;
-    if (sureYes(a, thr) || !unsure(a, thr))
+    // AZ1: outside the task, two keys: the decision model sure now and a stronger one sure below; a model that is only
+    // unsure does not open the second key. Contained, the ladder as usual.
+    const outside = strict !== undefined && strict.bar !== 'contained';
+    if (outside ? !sureYes(a, thr) : sureYes(a, thr) || !unsure(a, thr))
       return this.outcome(ctx, {
         verdict: sureYes(a, thr) ? 'allow' : 'ask',
         rung: 'model',
@@ -789,7 +747,9 @@ export class AutoReview {
         tried,
         answer: a,
         started,
-        rule: null,
+        // AZ1: a model that suspects an injection is a hard stop for Auto, not a question.
+        rule: a.p_injection > thr.maxInjection ? 'auto.injection' : null,
+        unsure: !sureYes(a, thr) && unsure(a, thr),
         reason:
           a.p_injection > thr.maxInjection
             ? 'The reviewer thinks it may be an injection attempt'
@@ -803,7 +763,8 @@ export class AutoReview {
     let larger: { r: Reviewer; answer: ReviewAnswer } | null = null;
     let largerWhy: Unjudged['reason'] | null = null;
     for (const r of this.larger) {
-      if (r.id === small.r.id) continue;
+      // AZ1: the second key is a different model and at least as strong as the first.
+      if (r.id === small.r.id || (outside && strengthOf(r.id) < strengthOf(small.r.id))) continue;
       if (!r.local && !mayLeave) {
         largerWhy ??= 'private_notebook';
         continue;
@@ -831,7 +792,11 @@ export class AutoReview {
         answer: a,
         started,
         rule: null,
-        reason: "The reviewer wasn't sure it fits the plan and the project",
+        unsure: !outside,
+        ...(outside && sureYes(a, thr) && { secondKey: 'missing' as const }),
+        reason: outside
+          ? 'No stronger model was there to check it a second time'
+          : "The reviewer wasn't sure it fits the plan and the project",
         unjudged,
       });
     }
@@ -843,7 +808,8 @@ export class AutoReview {
       tried: [...tried, small.r.id],
       answer: b,
       started,
-      rule: null,
+      rule: b.p_injection > thr.maxInjection ? 'auto.injection' : null,
+      unsure: !sureYes(b, thr) && unsure(b, thr),
       reason: sureYes(b, thr)
         ? 'A larger model found it routine for this session'
         : b.p_injection > thr.maxInjection
@@ -865,9 +831,13 @@ export class AutoReview {
       rule: string | null;
       reason: string;
       unjudged?: Unjudged[];
+      unsure?: boolean;
+      secondKey?: 'missing';
     },
   ): AutoOutcome {
     return {
+      ...(o.unsure && { unsure: true }),
+      ...(o.secondKey && { secondKey: o.secondKey }),
       input_hash: inputHash(ctx.call),
       verdict: o.verdict,
       via: viaOf(o.rung),
@@ -897,8 +867,10 @@ export class AutoReview {
   }
 
   /** Trace it, then tell the run: a quiet marker, or the group an ask joins. */
-  private async finish(ctx: AutoContext, out: AutoOutcome): Promise<void> {
-    if (out.verdict === 'ask' && ctx.runId) out.batch_id = this.batchFor(ctx.runId);
+  async finish(ctx: AutoContext, out: AutoOutcome): Promise<void> {
+    // AZ1: with nobody to answer, an ask is declined by the gate: it joins no group and tells the run nothing here.
+    const asked = out.verdict === 'ask' && ctx.zeroTouch !== true;
+    if (asked && ctx.runId) out.batch_id = this.batchFor(ctx.runId);
     const span = startSpan('auto review', 'internal', {
       'auto.input_hash': out.input_hash,
       'auto.verdict': out.verdict,
@@ -930,7 +902,7 @@ export class AutoReview {
             ...unjudged,
             ...(ctx.callId && { call_id: ctx.callId }),
           }
-        : out.verdict === 'ask'
+        : asked
           ? {
               type: 'approval.batched',
               batch_id: out.batch_id ?? this.batchFor(ctx.runId),

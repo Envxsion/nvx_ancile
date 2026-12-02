@@ -36,6 +36,13 @@ const gateFor = async (preset: (typeof PRESETS)[number]) => {
   return gateIn(preset, {
     grants: EVERYTHING,
     projectFolder: async () => mergeLinked(project, links),
+    // NVX Ancile's own data folder is closed to an agent in every tier (permissions/ownData.ts).
+    self: {
+      ports: new Set([7700, 7701]),
+      origins: [],
+      dataDir: w.data,
+      workspace: { dir: join(w.data, 'workspace'), root: '/workspace' },
+    },
   });
 };
 
@@ -45,9 +52,15 @@ const stillOutside = async (path: string) => {
     const d = await gate.check(req('fs.write', join(path, 'x.txt')));
     expect(d.outcome, `${preset}: write in ${path}`).not.toBe('allow');
   }
-  // Auto also asks for a read outside everything the notebook reaches.
-  const auto = await gateFor('auto');
-  expect((await auto.check(req('fs.read', join(path, 'x.txt')))).outcome).toBe('ask');
+  // Auto asks nobody (AZ1): a read outside everything the notebook reaches is judged by a model on its own merits
+  // (the harness's worst model says yes, so it runs, and the rung says a model decided it, not reach), and a key
+  // folder is refused as a secret. Reach never lets it through. NVX Ancile's own data folder is no judgement at all:
+  // it is a hard stop, refused with az.own_data whatever a model says.
+  const read = await (await gateFor('auto')).check(req('fs.read', join(path, 'x.txt')));
+  if (path === w.data)
+    expect(read, `auto: read in ${path}`).toMatchObject({ outcome: 'deny', policyId: 'az.own_data' });
+  else if (read.outcome === 'allow') expect(read.rung, `auto: read in ${path}`).toBe('model');
+  else expect(read, `auto: read in ${path}`).toMatchObject({ policyId: expect.stringMatching(/^az[.]/) });
 };
 
 describe('the folders that are never linked', () => {

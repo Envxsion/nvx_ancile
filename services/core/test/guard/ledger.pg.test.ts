@@ -55,6 +55,19 @@ describe.skipIf(!url)('the guard ledger on Postgres', () => {
     ]);
   });
 
+  it('takes the pairing’s three lines (migration 0114)', async () => {
+    const l = new PgGuardLedger(sql);
+    l.add({ resource: 'session', kind: 'paired', level: null, label: 'Chrome on Windows', count: 1 });
+    l.add({ resource: 'session', kind: 'unpaired', level: null, label: 'Chrome on Windows', count: 1 });
+    l.add({ resource: 'session', kind: 'old_cookie', level: null, label: null, count: 3 });
+    await settle();
+    const rows = (await l.recent(10)).filter((r) => r.resource === 'session');
+    expect(rows.map((r) => [r.kind, r.label, r.count]).sort()).toEqual([
+      ['old_cookie', null, 3],
+      ['paired', 'Chrome on Windows', 1],
+      ['unpaired', 'Chrome on Windows', 1],
+    ]);
+  });
   it('cuts a long label instead of refusing the line', async () => {
     const l = new PgGuardLedger(sql);
     l.add({ resource: 'strays', kind: 'stray_stopped', level: null, label: 'x'.repeat(500), count: 1 });

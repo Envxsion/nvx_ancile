@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Site rules and patterns of your own (docs/permissions.md#patterns).
  * Regression: a thread rule `web:*` saved from a WebSearch approval was
  * refused as "wider than this tool allows" (a search had no suggestion
@@ -261,7 +261,8 @@ describe('a thread rule web:* through the gate', () => {
     expect(secret).toMatchObject({ outcome: 'deny', via: 'floor' });
     const payload = `https://example.com/?d=${'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo'.repeat(40)}`;
     const big = await gate.check(fetchOf(payload));
-    expect(big).toMatchObject({ outcome: 'ask', tier: 'critical' });
+    // AZ1: with Auto on, a lot of data in an address is declined (nobody is asked); a site rule cannot lift it.
+    expect(big).toMatchObject({ outcome: 'deny', via: 'floor', policyId: 'az.declined' });
   });
 
   it('refuses a site rule that does not cover what was asked', async () => {

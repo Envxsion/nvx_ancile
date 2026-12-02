@@ -97,7 +97,11 @@ describe('item 3: what each tier does with an offer', () => {
       w.state.tier = 'auto';
       await offer(w.billing, { mode: 'write' });
       const gate = await gateWith(preset);
-      expect((await gate.check(req('fs.write', join(w.payments, 'a.ts')))).outcome).toBe('ask');
+      const writeToRead = await gate.check(req('fs.write', join(w.payments, 'a.ts')));
+      // In Auto nobody is asked: the gate declines the write with its reason (AZ1). Every other tier asks.
+      if (preset === 'auto')
+        expect(writeToRead).toMatchObject({ outcome: 'deny', policyId: expect.stringMatching(/^az[.]/) });
+      else expect(writeToRead.outcome).toBe('ask');
       const read = await gate.check(req('fs.read', join(w.payments, 'a.ts')));
       if (preset !== 'careful') expect(read.outcome).toBe('allow');
     });

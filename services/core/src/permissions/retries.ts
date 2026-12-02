@@ -53,6 +53,12 @@ export function heldForTier(
   if (tier === 'manual') return Math.max(1, check.lines.length);
   if (tier === 'balanced') return check.lines.length;
   const repeatable = check.may_have_run.every((s) => safeToRepeat(s.tool));
-  return check.lines.filter((l) => !(repeatable && l.code === 'may_have_run' && l.severity === 'asks'))
-    .length;
+  // AZ1: a step that would ask or be refused again needs nobody in Auto: the gate settles it again on the same
+  // arguments (a decline, or a decision), so those lines no longer hold the run.
+  return check.lines.filter(
+    (l) =>
+      !(repeatable && l.code === 'may_have_run' && l.severity === 'asks') &&
+      l.code !== 'step_asks' &&
+      l.code !== 'step_denied',
+  ).length;
 }

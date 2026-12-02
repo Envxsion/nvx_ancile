@@ -242,6 +242,8 @@ export const FlowNode = z.discriminatedUnion('kind', [
       /** Pauses the turn and asks you (an approval with your answer as output). */
       question: z.string().max(2000),
       show_upstream: z.boolean().default(true),
+      /** AZ1: what the node takes in Auto, where nobody is asked, and says so in the receipt. Absent: the safest option. */
+      auto_default: z.string().max(2000).optional(),
     }),
   }),
   z.object({
@@ -599,10 +601,7 @@ export const ResolvedFlow = z.object({
   flow: Flow.nullable(),
   /** Where it came from: thread override, notebook, workspace default, or none (plain chat). */
   from: z.enum(['message', 'thread', 'notebook', 'workspace', 'none']),
-  /**
-   * The thread turned flows off ('off'), and this is the flow that would
-   * answer otherwise, so the composer can say "Flow paused" and offer it back.
-   */
+  /** The thread turned flows off ('off'); this is the flow that would answer otherwise, so the composer can offer it back. */
   paused: z
     .object({ id: z.string(), name: z.string(), from: z.enum(['thread', 'notebook', 'workspace']) })
     .nullable()

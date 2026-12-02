@@ -163,7 +163,11 @@ describe('through the real gate, in every preset', () => {
         'allow',
       );
       const d = await g.check(call('SendMessage', message, { run: 'r1', thread: 't1' }));
-      expect(d, preset).toMatchObject({ outcome: 'ask', tier: 'critical', rule: 'taint.outward' });
+      // AZ1: Auto asks nobody, so there it is declined; the rule that stopped it is the same.
+      if (preset === 'auto') {
+        expect(d, preset).toMatchObject({ outcome: 'deny', policyId: 'az.declined', code: 'taint.outward' });
+        expect(d.outcome === 'deny' && d.reason).toContain('This run read a web page');
+      } else expect(d, preset).toMatchObject({ outcome: 'ask', tier: 'critical', rule: 'taint.outward' });
       if (d.outcome === 'ask') expect(d.reason).toContain('This run read a web page');
     }
   });

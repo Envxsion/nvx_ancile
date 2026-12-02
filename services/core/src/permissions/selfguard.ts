@@ -45,6 +45,10 @@ export interface SelfTargets {
   origins: readonly { host: string; port: number }[];
   /** NVX Ancile's own config and data folders (posix form, lower case, trailing slash): a write there asks. */
   folders?: readonly string[];
+  /** The running install's data folder, as given (permissions/ownData.ts reads it in its real spelling). */
+  dataDir?: string | undefined;
+  /** The shared workspace: where it is on the disk, and the name models know it by (/workspace). */
+  workspace?: { dir: string; root: string } | undefined;
 }
 
 export interface SelfTargetInput {
@@ -54,6 +58,8 @@ export interface SelfTargetInput {
   services?: string[];
   /** Absolute paths of Ancile's own folders (the config folder, the data folder). */
   folders?: string[];
+  /** The data folder alone: no agent, automation or outside app may read or change it (ownData.ts). */
+  dataDir?: string;
 }
 
 /*
@@ -111,7 +117,18 @@ export function configureSelfTargets(opts: SelfTargetInput): void {
       /* not an address: the environment check already refused it */
     }
   }
-  current = { ports, origins, folders: (opts.folders ?? []).map(foldFolder) };
+  current = {
+    ports,
+    origins,
+    folders: (opts.folders ?? []).map(foldFolder),
+    dataDir: opts.dataDir,
+    workspace: current.workspace,
+  };
+}
+
+/** Set once the workspace is made: where it is, and the name models know it by. Kept across configureSelfTargets. */
+export function configureOwnWorkspace(workspace: { dir: string; root: string }): void {
+  current = { ...current, workspace };
 }
 
 export const currentSelfTargets = (): SelfTargets => current;

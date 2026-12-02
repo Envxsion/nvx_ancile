@@ -9,7 +9,8 @@
 //           |  until placed), the start-up screen, secrets from the OS
 //           |  keychain, then the supervisor starts the services side
 //           |  by side and the window moves to the Cockpit that Core
-//           |  serves on 127.0.0.1 as soon as Core is ready, connected
+//           |  serves on its own host name (<label>.ancile.localhost, never
+//           |  localhost: layout.rs) as soon as Core is ready, connected
 //           |  to Core first (Core answers only its owner: the window
 //           |  spends a one-time pairing code, core_api.rs, so the
 //           |  install key never reaches the page). One
@@ -38,6 +39,7 @@ mod dbwatch;
 mod deeplink;
 mod follow;
 mod hardware;
+mod host_secret;
 mod layout;
 mod links;
 mod notify;
@@ -149,11 +151,11 @@ fn navigate(app: &AppHandle, route: &str) {
         return;
     };
     let layout = sup.layout();
-    let target = match core_api::pair_address(&layout.data, layout.ports.core, route) {
+    let target = match core_api::pair_address(layout.ports.core, &layout.cockpit_url(), route) {
         Ok(address) => address,
         Err(why) => {
             log::warn!("the window could not be connected to Core: {why}");
-            format!("{}{}", layout.core_url(), route)
+            format!("{}{}", layout.cockpit_url(), route)
         }
     };
     if let Ok(url) = Url::parse(&target) {
@@ -163,6 +165,7 @@ fn navigate(app: &AppHandle, route: &str) {
 
 /// What every Cockpit window is built with: the first one and the ones opened later.
 struct Chrome {
+    /// The Cockpit's own origin (layout.rs cockpit_url): the only address a link may stay in this window on.
     core_url: String,
     /// The theme the Cockpit last saved (Core writes it to <data>/theme); None follows the system.
     theme: Option<tauri::Theme>,
@@ -305,7 +308,7 @@ fn open_window_now(app: &AppHandle, route: &str, opener: &str) -> Result<(), Str
     }
     let layout = sup.layout().clone();
     let shell = shell::shell_of(app).ok_or("the shell is not up")?;
-    let chrome = Chrome::read(&layout.data, layout.core_url());
+    let chrome = Chrome::read(&layout.data, layout.cockpit_url());
     // Where: the monitor of the window that asked, at the place that monitor remembers.
     let (screens, primary) = shell::monitors(app);
     let opener_at = shell::monitor_key_of(app, opener);
@@ -317,11 +320,11 @@ fn open_window_now(app: &AppHandle, route: &str, opener: &str) -> Result<(), Str
         &shell::window_positions(app),
     );
     // Connected to Core the way the first window is (a one-time code, core_api::pair_address).
-    let target = match core_api::pair_address(&layout.data, layout.ports.core, route) {
+    let target = match core_api::pair_address(layout.ports.core, &layout.cockpit_url(), route) {
         Ok(address) => address,
         Err(why) => {
             log::warn!("a new window could not be connected to Core: {why}");
-            format!("{}{}", layout.core_url(), route)
+            format!("{}{}", layout.cockpit_url(), route)
         }
     };
     let url = Url::parse(&target).map_err(|e| e.to_string())?;
@@ -399,7 +402,7 @@ fn main() {
                 layout.data.display()
             );
 
-            let chrome = Chrome::read(&layout.data, layout.core_url());
+            let chrome = Chrome::read(&layout.data, layout.cockpit_url());
             let window = cockpit_window(
                 &handle,
                 "main",

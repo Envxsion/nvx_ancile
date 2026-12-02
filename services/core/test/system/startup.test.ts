@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { backupsDir } from '../../src/db/backup';
 import { SKIP_BACKUP_MARKER } from '../../src/db/prepare';
 import { actionsFor, RESTART_ALL_EXIT, stoppedApp } from '../../src/system/startup';
-import { headersFor, SCRIPT, testLocalAuth } from '../support/local';
+import { headersFor, SCRIPT, testHosts, testLocalAuth } from '../support/local';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -33,6 +33,7 @@ function app(error: AncileError, managed = true) {
     schema: () => ({ expected: '0020_x.sql', current: '0021_y.sql' }),
     allowedOrigins: ['http://localhost:7701'],
     localAuth,
+    hosts: testHosts(),
     managed,
     exit: (c) => exits.push(c),
   });
@@ -63,6 +64,16 @@ const post = (body: unknown = {}) => ({
 });
 
 describe('the start-up screen', () => {
+  it('answers only the names Core answers on, like the running app (a rebinding page reaches nothing)', async () => {
+    const { raw } = app(failedBackup);
+    for (const path of ['/health', '/ready', '/api/v1/system/startup']) {
+      const refused = await raw.request(path, { headers: { host: 'evil.example:7700' } });
+      expect(refused.status, path).toBe(421);
+      expect(((await refused.json()) as { error: { code: string } }).error.code).toBe('host.not_allowed');
+    }
+    expect((await raw.request('/health', { headers: { host: '127.0.0.1:7700' } })).status).toBe(200);
+  });
+
   it('opens the window and says why Core stopped', async () => {
     const { a } = app(failedBackup);
     expect((await a.request('/ready')).status).toBe(200);

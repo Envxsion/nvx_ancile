@@ -16,7 +16,7 @@
 
 import type { DesignContract } from '@nvx/contracts/design-contract';
 import { approvalCard } from './approvalCard';
-import { autoReviewSettings, similarChoice, tierChip } from './autonomy';
+import { autoDecided, autoReviewSettings, similarChoice, tierChip } from './autonomy';
 import { bars, lists, tables } from './barsListsTables';
 import { budgetSettings } from './budget';
 import { casesIntake } from './cases';
@@ -103,6 +103,7 @@ const LISTED: readonly DesignContract[] = [
   // R1: the autonomy tier (chip, field, Settings row) and Auto review.
   tierChip,
   autoReviewSettings,
+  autoDecided,
   similarChoice,
   // RF1a: Settings › Models › Spend and limits › Value by model; a notebook's tools nobody uses.
   valueMapSettings,
@@ -151,6 +152,7 @@ export const PENDING: Readonly<Record<string, string>> = {};
 
 export {
   approvalCard,
+  autoDecided,
   autoReviewSettings,
   backupsStatus,
   bars,

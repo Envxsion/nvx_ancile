@@ -27,6 +27,7 @@ export * from './cases';
 export * from './chatimport';
 export * from './chips';
 export * from './claudecode';
+export * from './cockpit-host';
 // CD1a: language servers and code briefings.
 export * from './codeintel';
 // CD1a: language servers and code briefings.

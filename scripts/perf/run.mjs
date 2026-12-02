@@ -48,6 +48,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { c, mark, ROOT } from '../lib.mjs';
+import { cockpitAddress } from '../local-api.mjs';
 import { PerfApi } from './api.mjs';
 import { HELP, parseArgs } from './args.mjs';
 import { launchBrowser, measureRest, measureStartup } from './browser.mjs';
@@ -159,9 +160,11 @@ async function measure(args) {
         `The passage-context job would not switch off: ${context.status} ${context.text.slice(0, 200)}`,
       );
     const cookie = api.cookie();
-    const cockpitUrl = stack.urls.cockpit;
+    // The page is opened on the Cockpit's own host name, where the session cookie lives: a browser is never paired on
+    // localhost (docs/api.md, The Cockpit's address). That one name serves the dev server's port and Core's.
+    const cockpitUrl = cockpitAddress(stack.urls.cockpit, stack.dataDir).replace(/\/$/, '');
     const coreLocalhost = `http://localhost:${stack.ports.core}`;
-    const cookieUrls = [cockpitUrl, coreLocalhost];
+    const cookieUrls = [cockpitUrl];
 
     const fixture = emptyFixture();
     const get = async (p) => {

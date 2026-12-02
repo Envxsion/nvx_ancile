@@ -35,7 +35,7 @@ import { MemoryThreadRepo } from '../../src/threads/repo';
 import { MemoryCallLedger } from '../../src/usage/ledger';
 import { viewHostFrom } from '../../src/wiring/di3c';
 import { keystoneRoutesFor } from '../../src/wiring/k4';
-import { BROWSER, headersFor, SCRIPT, testLocalAuth } from '../support/local';
+import { BROWSER, headersFor, SCRIPT, testHosts, testLocalAuth } from '../support/local';
 import { FAKE_DEFS } from './viewDefs';
 
 const WS = 'wsp_01TESTWORKSPACE000000000000';
@@ -109,6 +109,7 @@ async function world(o: { bound: boolean }) {
   const app = createApp({
     version: 'test',
     localAuth: auth,
+    hosts: testHosts(),
     serviceToken: 's'.repeat(32),
     events: new MemoryEventBus(),
     runEvents: new MemoryRunEventLog(),

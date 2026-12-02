@@ -124,6 +124,36 @@ describe('Plan and Build in the lab bridge', () => {
     expect((await t.perms.forPrincipal('agent:lab')).length).toBe(grantsBefore);
   });
 
+  it('AZ1: in the Auto tier Plan declines an edit instead of asking, says why, and logs it', async () => {
+    const t = bridge('plan');
+    t.mirror.useAutoTier(async () => true);
+    await t.allowEdits();
+    await t.attach();
+    await t.send('permission.asked', ask('per_az', 'edit', { filepath: `${place.realDir}/a.md` }));
+    await vi.waitFor(() => expect(t.replies.map((r) => r.reply)).toEqual(['reject']));
+    expect(t.replies[0]?.message).toMatch(/nobody was asked/);
+    expect(await t.perms.pendingApprovals()).toEqual([]);
+    expect(t.perms.decisions[0]).toMatchObject({
+      az: 'declined',
+      policy_id: 'az.declined',
+      action: 'fs.write',
+    });
+    // One line, and it says declined: the log never first says the edit was allowed (the grant would have let it through).
+    expect(t.perms.decisions.map((d) => [d.outcome, d.az])).toEqual([['denied', 'declined']]);
+  });
+
+  it('AZ1: in any other tier Plan still asks, and a thread whose tier cannot be read asks too', async () => {
+    for (const tier of [async () => false, async () => Promise.reject(new Error('down'))]) {
+      const t = bridge('plan');
+      t.mirror.useAutoTier(tier);
+      await t.allowEdits();
+      await t.attach();
+      await t.send('permission.asked', ask('per_az2', 'edit', { filepath: `${place.realDir}/a.md` }));
+      await vi.waitFor(async () => expect((await t.perms.pendingApprovals()).length).toBe(1));
+      expect(t.replies).toEqual([]);
+    }
+  });
+
   it('Plan lets reads run without asking', async () => {
     const t = bridge('plan');
     await t.attach();

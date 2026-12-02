@@ -309,9 +309,17 @@ describe('through the real gate, in every preset, with every shell command grant
             via: 'floor',
             policyId: want.block,
           });
-        else expect(d.outcome === 'deny' && d.via === 'floor', `${preset}: ${cmd}`).toBe(false);
-        if (preset === 'auto' && typeof want === 'object' && 'ask' in want)
-          expect(d.outcome, `auto: ${cmd}`).toBe('ask');
+        else if (preset === 'auto' && typeof want === 'object' && 'ask' in want) {
+          // AZ1: Auto asks nobody. A row that asks elsewhere is settled by an az code, and the rule that asked is the one named.
+          expect(d, `auto: ${cmd}`).toMatchObject({ outcome: 'deny', via: 'floor', code: want.ask });
+          expect(d.outcome === 'deny' && d.policyId, `auto: ${cmd}`).toMatch(/^az\./);
+        } else {
+          // No other row is refused by a floor. (The run in this test has read pages, so in Auto a shell call that could send
+          // something out is declined for that one reason, taint.outward, and no other.)
+          const taintDeclined =
+            d.outcome === 'deny' && d.policyId === 'az.declined' && d.code === 'taint.outward';
+          expect(d.outcome === 'deny' && d.via === 'floor' && !taintDeclined, `: `).toBe(false);
+        }
       }
     }
   });

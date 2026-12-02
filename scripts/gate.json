@@ -64,7 +64,9 @@
   "batchOnly": {
     "services/core/test/chatimport/chatimport.test.ts": "reads its own fixture folder, not the tree",
     "services/core/test/codeintel/install.test.ts": "installs into a temporary folder",
+    "services/core/test/db/reconnect.test.ts": "a throwaway Postgres in a temporary folder, skips without the programs",
     "services/core/test/engines/runtime-fetch.test.ts": "fetch fixtures in a temporary folder",
+    "services/core/test/git/portable.test.ts": "a fake download in a temporary folder",
     "services/core/test/portability/portability.pg.test.ts": "needs Postgres",
     "services/core/test/repos": "real git in temporary folders, minutes",
     "services/core/test/stores/images.store.test.ts": "a store in a temporary folder",

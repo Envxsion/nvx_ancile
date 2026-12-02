@@ -179,16 +179,20 @@ export class SurfaceService {
     if (!wants) return { ok: true, mode: 'show' };
     const tier = await this.deps.tier(scope);
     if (tier === 'auto') {
+      // AZ1: in Auto nothing waits for a click, so no question does, whatever it is about. A question of taste, a
+      // lasting one or one that matters (the checker needs its `assumption`) used to wait up to six minutes; it
+      // is now shown with its default, and the agent is told to take the safe road where it cannot be undone.
       const taste = call.kind === 'choices' && call.spec.options.some((o) => o.preview);
       const lasting = (call.spec as { irreversible?: boolean }).irreversible === true;
-      // A decision that matters and that the person's words do not settle (the checker needs its `assumption`).
       const critical = (call.spec as { critical?: boolean }).critical === true;
-      if (!taste && !lasting && !critical)
-        return {
-          ok: true,
-          mode: 'show',
-          why: 'NVX Ancile is set to Auto, so this was not waited for. Carry on with the default and say what you assumed.',
-        };
+      return {
+        ok: true,
+        mode: 'show',
+        why:
+          taste || lasting || critical
+            ? 'NVX Ancile is set to Auto, so this was not waited for. Take the safest option, do nothing that cannot be undone, and say what you assumed.'
+            : 'NVX Ancile is set to Auto, so this was not waited for. Carry on with the default and say what you assumed.',
+      };
     }
     if (scope.threadId && (await this.deps.store.waiting(scope.threadId)).length > 0)
       return {

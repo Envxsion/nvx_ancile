@@ -94,7 +94,7 @@ import { MemoryUsageSource } from '../../src/usage/report';
 import { usageRoutes } from '../../src/usage/routes';
 import { contextCompilerOf, contextCompilerRoutes } from './context-compiler';
 import { inertHeldDeps } from './held';
-import { BROWSER, type Credentials, headersFor as headersForAuth, testLocalAuth } from './local';
+import { BROWSER, type Credentials, headersFor as headersForAuth, testHosts, testLocalAuth } from './local';
 import { type TaskStateHarnessOptions, taskStateOver } from './task-state';
 
 export const WORKSPACE_ID = 'wsp_01TESTWORKSPACE000000000000';
@@ -540,6 +540,7 @@ export async function harness(opts: HarnessOptions = {}) {
   const app = createApp({
     version: 'test',
     localAuth,
+    hosts: testHosts(),
     nonces,
     serviceToken: TOKEN,
     gatewayToken: GATEWAY,

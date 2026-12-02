@@ -53,7 +53,11 @@ describe('the folder', () => {
       expect(inScratch.outcome).toBe(inWorkspace.outcome);
       expect(JSON.stringify(inScratch)).not.toMatch(/floor\.(limited_reach|linked_read_only|outside_root)/);
       // An excluded part of the project folder still asks (nothing about scratch opened it).
-      expect((await write(posixOf(join(w.app, 'excluded', 'x.txt')))).outcome).toBe('ask');
+      // In Auto nobody is asked: the gate declines it with its reason (AZ1). Every other tier asks.
+      const excluded = await write(posixOf(join(w.app, 'excluded', 'x.txt')));
+      if (preset === 'auto')
+        expect(excluded).toMatchObject({ outcome: 'deny', policyId: expect.stringMatching(/^az[.]/) });
+      else expect(excluded.outcome).toBe('ask');
     });
   }
 });

@@ -34,7 +34,7 @@
 
 import type { RunStateEvent, StateTrust } from '@nvx/contracts';
 import { fetchesAny } from './fetches';
-import { textOf } from './floors';
+import { argsCarryData, textOf, urlPayload } from './floors';
 import type { InputLabel } from './verdicts';
 
 export interface SourceCall {
@@ -71,7 +71,9 @@ export function outward(c: SourceCall): boolean {
   // GH1e: Claude Code's SendMessage reaches other sessions, some beyond this machine (through Anthropic's servers).
   if (a === 'claude_code.SendMessage') return true;
   if (/^http\./.test(a)) return a !== 'http.get' && a !== 'http.head';
-  if (a === 'web.fetch' || a === 'web.search') return false;
+  // AZ1: a page read whose address carries the run's data is data going out in the address, so it counts as outward.
+  if (a === 'web.fetch' || a === 'web.search')
+    return urlPayload(c.resource.replace(/^[a-z]+:/i, '')) || argsCarryData({ action: a, args: c.args });
   if (a.startsWith('mcp.') || a.startsWith('plugin.')) {
     const tool = a.split('.').slice(2).join('.');
     return !READ_VERB.test(tool);
@@ -119,6 +121,8 @@ export interface RunReviewContext {
   inputs: InputLabel[];
   /** Lines left out because a tool, a web page or an extension wrote them. */
   leftOut: number;
+  /** AZ1: only what the person wrote (trust person): the goal and decisions, for a checked quote of their own words. */
+  ownWords?: string[];
 }
 
 /**
@@ -141,6 +145,7 @@ export function reviewContext(
   let goalSeen = false;
   let eventTrust: StateTrust | undefined;
   const decisions: { what: string; why: string }[] = [];
+  const ownWords: string[] = [];
   for (const e of events) {
     if (e.trust === 'web') inputs.add('web');
     if (e.trust === 'extension') inputs.add('extension');
@@ -155,6 +160,7 @@ export function reviewContext(
       if (fromApproval(e.body.payload)) continue;
       if (BELIEVED.has(e.trust)) decisions.push({ what: e.body.payload.what, why: e.body.payload.why });
       else leftOut++;
+      if (e.trust === 'person') ownWords.push(e.body.payload.what, e.body.payload.why);
     }
   }
   // QF15h: the folded goal carries the trust of the goal.set that set it, so a later turn of the thread still
@@ -169,5 +175,6 @@ export function reviewContext(
     decisions: decisions.slice(-8),
     inputs: [...inputs],
     leftOut,
+    ownWords: [...(goalTrust === 'person' && state?.goal ? [state.goal.text] : []), ...ownWords],
   };
 }

@@ -10,36 +10,70 @@
  *           |  owner before any route answers, reads included.
  *  How      |  An install key (32 random bytes, base64url) is made the
  *           |  first time Core starts and kept in Core's data folder as
- *           |  local-api.key, mode 0600. Two ways to present it:
- *           |    - `Authorization: Bearer <key>` for scripts and tools
- *           |    - an HttpOnly, SameSite=Strict session cookie for a
- *           |      browser, minted by the pairing route from a
- *           |      one-time code (60 s, single use), so the key itself
- *           |      never goes into an address or a history
- *           |  The cookie holds an HMAC of the key, not the key. Every
- *           |  comparison hashes both sides first and is constant time.
- *           |  accessFor() sorts routes into open (the pairing route),
- *           |  key (mint a code), session (approvals, grants,
- *           |  permissions, scopes, privacy and the other routes that
- *           |  decide what an agent may do) and any (the rest).
+ *           |  local-api.key, mode 0600. It is a script's proof:
+ *           |  `Authorization: Bearer <key>` reads and works, and mints
+ *           |  a one-time pairing code (60 s, single use). It is never
+ *           |  a browser's, and no session is made from it.
+ *           |  A browser's session is a random token, 32 bytes, made
+ *           |  when a pairing is confirmed and handed to that browser
+ *           |  as an HttpOnly, SameSite=Strict cookie. Core keeps only
+ *           |  the token's hash (paired-browsers.json, beside the key)
+ *           |  and compares in constant time. Redeeming a code makes
+ *           |  a PENDING pairing; it becomes a session when a browser
+ *           |  that is already paired confirms it, or, while nothing is
+ *           |  paired, when the terminal that started NVX Ancile does.
+ *           |  The desktop's own window pairs without a click, with a
+ *           |  secret its launcher hands Core over a pipe at start
+ *           |  (held in memory, never in a file or the environment).
+ *           |  A cookie made the old way, as an HMAC of the key, is
+ *           |  refused and counted: it proved nothing a program that
+ *           |  read the key could not make.
+ *           |  The cookie has no Domain, so it belongs to the one host
+ *           |  name that set it: the Cockpit's own (hosts.ts), never
+ *           |  `localhost` or `127.0.0.1`, which other apps share. Over
+ *           |  https its name takes the `__Host-` prefix.
+ *           |  accessFor() (access.ts) sorts routes into open (the
+ *           |  pairing routes), key (mint a code, the terminal's
+ *           |  confirm), session (approvals, grants, permissions,
+ *           |  scopes, privacy and the other routes that decide what an
+ *           |  agent may do) and any (the rest).
  *  Note     |  The key is never logged, never put in an error, and
  *           |  never put in a child process's environment: Core holds
  *           |  only a hash of it after start-up. Rotate it by deleting
- *           |  local-api.key and restarting Core (every script and
- *           |  browser then pairs again).
+ *           |  local-api.key and restarting Core (every script pairs
+ *           |  again; browsers stay paired, their tokens are their own).
+ *           |  Whoever can write the data folder can still add a session
+ *           |  to paired-browsers.json: that is the sandbox's job.
  * ------------------------------------------------------------------
  */
 
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { chmod, link, mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { LOCAL_KEY_FILE, PAIR_CODE_TTL_S, type PairCode, sessionCookieName } from '@nvx/contracts';
+import { basename, dirname, join } from 'node:path';
+import {
+  LOCAL_KEY_FILE,
+  PAIR_CODE_TTL_S,
+  PAIR_PENDING_TTL_S,
+  PAIRED_BROWSERS_FILE,
+  type PairCode,
+  pendingCookieName,
+  sessionCookieName,
+} from '@nvx/contracts';
 
 const KEY_SHAPE = /^[A-Za-z0-9_-]{43}$/;
 /** How long a paired browser stays paired. */
 const SESSION_MAX_AGE_S = 400 * 24 * 60 * 60;
 /** Codes waiting to be redeemed; the oldest goes when this many are out. */
 const MAX_OPEN_CODES = 20;
+/** Pairings waiting for a confirm; a new one is refused while this many wait. */
+const MAX_PENDING = 5;
+/** A browser's "last seen" moves at most this often (and is written to disk no oftener). */
+const SEEN_EVERY_MS = 60_000;
+/** The old cookie is told about at most this often. */
+const OLD_COOKIE_EVERY_MS = 60_000;
+/** What the cookie used to be made from: still computed, to recognise it and refuse it. */
+const OLD_COOKIE_LABEL = 'ancile.browser-session.v1';
 
 const sha = (s: string) => createHash('sha256').update(s).digest();
 /** Equal secrets, compared as hashes so neither length nor content leaks through timing. */
@@ -120,8 +154,204 @@ export async function ensureLocalKey(dataDir: string): Promise<LocalKey> {
 export interface Presented {
   /** `Authorization: Bearer <key>` with the right key. */
   bearer: boolean;
-  /** The session cookie of a paired browser. */
+  /** The session cookie of a paired browser: a token Core handed out and still holds. */
   cookie: boolean;
+  /** The id of that browser's pairing (for the list in Settings), when `cookie`. */
+  sessionId: string | null;
+  /** A cookie made the old way (from the key) was sent: refused, and told to the person. */
+  legacy: boolean;
+}
+
+/** How a browser came to be paired. */
+export type PairHow = 'confirmed' | 'terminal' | 'desktop' | 'test';
+
+/** One paired browser, as kept: a hash of its token, never the token. */
+export interface PairedSession {
+  id: string;
+  /** sha256 of the token, hex. */
+  hash: string;
+  name: string;
+  how: PairHow;
+  pairedAt: number;
+  lastSeenAt: number;
+}
+
+/** Where the paired browsers are kept between starts. */
+export interface SessionStore {
+  load(): PairedSession[];
+  save(list: readonly PairedSession[]): void;
+}
+
+/** Kept in memory only: a test's, and a Core that cannot write its data folder. */
+export class MemorySessionStore implements SessionStore {
+  private list: PairedSession[] = [];
+  load() {
+    return this.list.map((s) => ({ ...s }));
+  }
+  save(list: readonly PairedSession[]) {
+    this.list = list.map((s) => ({ ...s }));
+  }
+}
+
+/** A JSON file beside the install key, written whole under a temporary name and moved into place. */
+export class FileSessionStore implements SessionStore {
+  constructor(
+    private readonly path: string,
+    private readonly onProblem: (message: string) => void = () => undefined,
+  ) {}
+
+  load(): PairedSession[] {
+    let text: string;
+    try {
+      text = readFileSync(this.path, 'utf8');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT')
+        this.onProblem('the paired browsers could not be read');
+      return [];
+    }
+    try {
+      const parsed = JSON.parse(text) as { sessions?: unknown };
+      if (!Array.isArray(parsed.sessions)) return [];
+      return parsed.sessions.filter(
+        (s): s is PairedSession =>
+          !!s &&
+          typeof s === 'object' &&
+          typeof (s as PairedSession).id === 'string' &&
+          /^[0-9a-f]{64}$/.test((s as PairedSession).hash) &&
+          typeof (s as PairedSession).name === 'string' &&
+          typeof (s as PairedSession).pairedAt === 'number' &&
+          typeof (s as PairedSession).lastSeenAt === 'number',
+      );
+    } catch {
+      this.onProblem('the list of paired browsers is damaged, so every browser pairs again');
+      return [];
+    }
+  }
+
+  save(list: readonly PairedSession[]): void {
+    try {
+      mkdirSync(dirname(this.path), { recursive: true });
+      const tmp = join(dirname(this.path), `.${basename(this.path)}.${process.pid}.tmp`);
+      writeFileSync(tmp, `${JSON.stringify({ version: 1, sessions: list }, null, 2)}\n`, { mode: 0o600 });
+      renameSync(tmp, this.path);
+      if (process.platform !== 'win32') chmodSync(this.path, 0o600);
+    } catch {
+      this.onProblem('the paired browsers could not be saved');
+    }
+  }
+}
+
+export const pairedBrowsersPath = (dataDir: string) => join(dataDir, PAIRED_BROWSERS_FILE);
+
+/** A pairing waiting for someone to confirm it. */
+interface Pending {
+  id: string;
+  matchCode: string;
+  /** sha256 of the token the new browser holds in its pending cookie. */
+  tokenHash: Buffer;
+  browser: string;
+  askedBy: string | null;
+  address: string;
+  next: string;
+  createdAt: number;
+  expiresAt: number;
+  state: 'waiting' | 'approved' | 'declined';
+  /** The session token made when this was confirmed, held until the new browser collects it once. */
+  issued: string | null;
+  /** The session made when this was confirmed: taken back if the browser never collects its token. */
+  sessionId: string | null;
+}
+
+/** What a pairing says about itself to the one who confirms it. */
+export interface PairingView {
+  id: string;
+  matchCode: string;
+  browser: string;
+  askedBy: string | null;
+  address: string;
+  askedAt: number;
+  expiresInS: number;
+}
+
+/** What happened that a person should be told, and the ledger should keep. */
+export type AuthEvent =
+  | { type: 'requested'; request: PairingView }
+  | { type: 'paired'; session: PairedSession; announce: boolean }
+  | { type: 'declined'; id: string }
+  | { type: 'unpaired'; session: PairedSession }
+  | { type: 'old_cookie'; count: number };
+
+/** The outcome of spending a pairing code. */
+export type Redeemed =
+  | { kind: 'session'; token: string; session: PairedSession; next: string }
+  | { kind: 'pending'; pendingToken: string; request: PairingView; next: string }
+  | { kind: 'busy' };
+
+export interface PairClaim {
+  status: 'waiting' | 'approved' | 'declined' | 'expired';
+  matchCode: string | null;
+  expiresInS: number;
+  next: string;
+  /** The session token, once, when approved. */
+  token?: string;
+}
+
+/**
+ * The only way a test-only shortcut (a pairing that needs no confirm) can be switched on: the e2e profile, on
+ * its own ports, in its own data folder, never the desktop app. The everyday profile, a release, and a profile
+ * that merely sets a variable are none of these. Core passes the result, and nothing else, to LocalAuth.
+ */
+export function autoPairAllowed(env: {
+  ANCILE_PROFILE?: string | undefined;
+  ANCILE_PORT?: number | string | undefined;
+  ANCILE_DATA_DIR?: string | undefined;
+  ANCILE_RUNTIME?: string | undefined;
+}): boolean {
+  const dataFolder = basename((env.ANCILE_DATA_DIR ?? '').replace(/[\\/]+$/, ''));
+  return (
+    env.ANCILE_PROFILE === 'e2e' &&
+    String(env.ANCILE_PORT ?? '') !== '7700' &&
+    dataFolder === 'e2e' &&
+    env.ANCILE_RUNTIME !== 'desktop'
+  );
+}
+
+/** "Chrome on Windows", from a User-Agent header. Plain words only; never the header itself. */
+export function browserName(userAgent: string | undefined): string {
+  const ua = userAgent ?? '';
+  const os = /Windows/i.test(ua)
+    ? 'Windows'
+    : /Android/i.test(ua)
+      ? 'Android'
+      : /iPhone|iPad|iOS/i.test(ua)
+        ? 'iOS'
+        : /Mac OS X|Macintosh/i.test(ua)
+          ? 'macOS'
+          : /Linux|X11/i.test(ua)
+            ? 'Linux'
+            : null;
+  const browser = /Edg\//.test(ua)
+    ? 'Edge'
+    : /OPR\/|Opera/.test(ua)
+      ? 'Opera'
+      : /Firefox\//.test(ua)
+        ? 'Firefox'
+        : /Chrome\//.test(ua)
+          ? 'Chrome'
+          : /Safari\//.test(ua)
+            ? 'Safari'
+            : /Tauri|wry/i.test(ua)
+              ? 'NVX Ancile desktop'
+              : null;
+  if (browser && os) return `${browser} on ${os}`;
+  if (browser) return browser;
+  return ua ? 'A browser' : 'A browser that did not say what it is';
+}
+
+/** What a program that asked for the code called itself ("node", "curl/8.4"), kept short and plain. */
+function askerName(userAgent: string | undefined): string | null {
+  const ua = (userAgent ?? '').replace(/[^\x20-\x7e]/g, '').trim();
+  return ua ? ua.slice(0, 60) : null;
 }
 
 export interface LocalAuthOptions {
@@ -129,332 +359,387 @@ export interface LocalAuthOptions {
   /** Core's port: it names the session cookie, so the dev and test profiles do not overwrite each other's. */
   port: number;
   now?: () => number;
+  /** Where the paired browsers are kept. Absent: in memory only. */
+  store?: SessionStore;
+  /** A pairing needs no confirm. Core passes `autoPairAllowed(env)` and nothing else. */
+  autoConfirm?: boolean;
 }
 
 export class LocalAuth {
+  /** The session cookie's name over http (the local app); over https it takes the `__Host-` prefix. */
   readonly cookieName: string;
+  readonly pendingCookieName: string;
+  private readonly secureCookieName: string;
+  private readonly securePendingName: string;
   private readonly keyHash: Buffer;
-  private readonly sessionToken: string;
-  private readonly sessionHash: Buffer;
-  /** sha256(code) → expiry. Hashed, so a lookup never depends on the code's content. */
-  private readonly codes = new Map<string, number>();
+  /** The cookie of the old kind, hashed: held only to recognise it and say no. */
+  private readonly oldCookieHash: Buffer;
+  private readonly sessions: PairedSession[];
+  /** sha256(code) → what the code is for. Hashed, so a lookup never depends on the code's content. */
+  private readonly codes = new Map<string, { expires: number; host: boolean; askedBy: string | null }>();
+  private readonly pending = new Map<string, Pending>();
+  private readonly store: SessionStore;
+  private readonly autoConfirm: boolean;
   private readonly now: () => number;
+  private hostHash: Buffer | null = null;
+  private listener: ((e: AuthEvent) => void) | null = null;
+  private held: AuthEvent[] = [];
+  private oldCookieAt = Number.NEGATIVE_INFINITY;
+  private oldCookieHeld = 0;
 
   constructor(opts: LocalAuthOptions) {
     if (!KEY_SHAPE.test(opts.key)) throw new Error('The local API key is not 32 bytes of base64url.');
     this.cookieName = sessionCookieName(opts.port);
+    this.pendingCookieName = pendingCookieName(opts.port);
+    this.secureCookieName = sessionCookieName(opts.port, true);
+    this.securePendingName = pendingCookieName(opts.port, true);
     this.keyHash = sha(opts.key);
-    // The cookie is a different value from the key, so a copy of the cookie jar is not the key.
-    this.sessionToken = createHmac('sha256', opts.key)
-      .update('ancile.browser-session.v1')
-      .digest('base64url');
-    this.sessionHash = sha(this.sessionToken);
+    this.oldCookieHash = sha(createHmac('sha256', opts.key).update(OLD_COOKIE_LABEL).digest('base64url'));
     this.now = opts.now ?? Date.now;
+    this.store = opts.store ?? new MemorySessionStore();
+    this.autoConfirm = opts.autoConfirm === true;
+    const cutoff = this.now() - SESSION_MAX_AGE_S * 1000;
+    this.sessions = this.store.load().filter((s) => s.pairedAt > cutoff);
+  }
+
+  /** Where events go (the guard's ledger, the notices). What happened before this was set is delivered first. */
+  observe(listener: (e: AuthEvent) => void): void {
+    this.listener = listener;
+    const held = this.held.splice(0);
+    for (const e of held) this.safely(e);
+  }
+
+  private emit(e: AuthEvent): void {
+    if (!this.listener) {
+      if (this.held.length < 50) this.held.push(e);
+      return;
+    }
+    this.safely(e);
+  }
+
+  private safely(e: AuthEvent): void {
+    try {
+      this.listener?.(e);
+    } catch {
+      // Telling someone never breaks the check.
+    }
   }
 
   /** Which credentials this request carries. Never throws on malformed headers. */
   inspect(headers: { authorization?: string | undefined; cookie?: string | undefined }): Presented {
     const bearer = /^Bearer\s+(\S+)\s*$/i.exec(headers.authorization ?? '')?.[1];
+    const values = this.cookieValues(headers.cookie, [this.cookieName, this.secureCookieName]);
+    let found: PairedSession | null = null;
+    let legacy = false;
+    for (const v of values) {
+      const h = sha(v);
+      // Every stored hash is compared, whichever matches, so the time taken does not say which one it was.
+      for (const s of this.sessions) if (same(h, Buffer.from(s.hash, 'hex'))) found = s;
+      if (same(h, this.oldCookieHash)) legacy = true;
+    }
+    if (found) this.seen(found);
+    else if (legacy) this.noteOldCookie();
     return {
       bearer: bearer !== undefined && same(sha(bearer), this.keyHash),
-      cookie: this.cookieValues(headers.cookie).some((v) => same(sha(v), this.sessionHash)),
+      cookie: found !== null,
+      sessionId: found?.id ?? null,
+      legacy: !found && legacy,
     };
   }
 
-  private cookieValues(header: string | undefined): string[] {
+  private cookieValues(header: string | undefined, names: readonly string[]): string[] {
     if (!header) return [];
     const out: string[] = [];
     for (const part of header.split(';')) {
       const eq = part.indexOf('=');
       if (eq < 1) continue;
-      if (part.slice(0, eq).trim() === this.cookieName) out.push(part.slice(eq + 1).trim());
+      if (names.includes(part.slice(0, eq).trim())) out.push(part.slice(eq + 1).trim());
     }
     return out;
   }
 
-  /** A single-use code that pairs one browser (POST /session/pair-codes). */
-  mintPairCode(): PairCode {
+  private seen(s: PairedSession): void {
     const at = this.now();
-    for (const [h, exp] of this.codes) if (exp <= at) this.codes.delete(h);
+    if (at - s.lastSeenAt < SEEN_EVERY_MS) return;
+    s.lastSeenAt = at;
+    this.persist();
+  }
+
+  private noteOldCookie(): void {
+    const at = this.now();
+    if (at - this.oldCookieAt < OLD_COOKIE_EVERY_MS) {
+      this.oldCookieHeld++;
+      return;
+    }
+    const count = 1 + this.oldCookieHeld;
+    this.oldCookieAt = at;
+    this.oldCookieHeld = 0;
+    this.emit({ type: 'old_cookie', count });
+  }
+
+  private persist(): void {
+    this.store.save(this.sessions);
+  }
+
+  /* ---- codes -------------------------------------------------------------------------- */
+
+  /** A single-use code that starts one pairing (POST /session/pair-codes). `askedBy` is what asked, as it named itself. */
+  mintPairCode(opts: { userAgent?: string | undefined; host?: boolean } = {}): PairCode {
+    const at = this.now();
+    for (const [h, c] of this.codes) if (c.expires <= at) this.codes.delete(h);
     while (this.codes.size >= MAX_OPEN_CODES) {
       const oldest = this.codes.keys().next().value;
       if (oldest === undefined) break;
       this.codes.delete(oldest);
     }
     const code = randomBytes(32).toString('base64url');
-    this.codes.set(sha(code).toString('hex'), at + PAIR_CODE_TTL_S * 1000);
+    this.codes.set(sha(code).toString('hex'), {
+      expires: at + PAIR_CODE_TTL_S * 1000,
+      host: opts.host === true,
+      askedBy: askerName(opts.userAgent),
+    });
     return { code, expires_in_s: PAIR_CODE_TTL_S };
   }
 
-  /** Spend a code: true once, while it is fresh. */
-  redeemPairCode(code: string): boolean {
+  /** Spend a code: what it was for, once, while it is fresh; null when it is wrong, spent or old. */
+  private spendCode(code: string): { host: boolean; askedBy: string | null } | null {
     const h = sha(code).toString('hex');
-    const exp = this.codes.get(h);
+    const c = this.codes.get(h);
     this.codes.delete(h);
-    return exp !== undefined && exp > this.now();
+    return c && c.expires > this.now() ? { host: c.host, askedBy: c.askedBy } : null;
   }
 
-  /** The Set-Cookie value that pairs a browser. */
-  setCookie(secure: boolean): string {
+  /**
+   * Turn a code into a pairing. The desktop's code, and any code in the test profile, makes a session at once. Any
+   * other waits for a confirm: nothing about the code or the key makes a session on its own.
+   */
+  redeemPairCode(
+    code: string,
+    who: { userAgent?: string | undefined; address?: string | undefined; next?: string | undefined },
+  ): Redeemed | null {
+    const spent = this.spendCode(code);
+    if (!spent) return null;
+    const next = who.next ?? '/';
+    if (spent.host) {
+      // One desktop window at a time: the earlier pairing's token is gone with the earlier window.
+      for (const s of this.sessions.filter((x) => x.how === 'desktop')) this.drop(s);
+      const { token, session } = this.issueSession('desktop', 'NVX Ancile desktop', false);
+      return { kind: 'session', token, session, next };
+    }
+    if (this.autoConfirm) {
+      const { token, session } = this.issueSession('test', `${browserName(who.userAgent)} (test)`, false);
+      return { kind: 'session', token, session, next };
+    }
+    const at = this.now();
+    this.purge();
+    if ([...this.pending.values()].filter((p) => p.state === 'waiting').length >= MAX_PENDING)
+      return { kind: 'busy' };
+    const pendingToken = randomBytes(32).toString('base64url');
+    const p: Pending = {
+      id: `pair_${randomBytes(9).toString('base64url')}`,
+      matchCode: String(randomInt(1000, 10000)),
+      tokenHash: sha(pendingToken),
+      browser: browserName(who.userAgent),
+      askedBy: spent.askedBy,
+      address: (who.address ?? '').slice(0, 80),
+      next,
+      createdAt: at,
+      expiresAt: at + PAIR_PENDING_TTL_S * 1000,
+      state: 'waiting',
+      issued: null,
+      sessionId: null,
+    };
+    this.pending.set(p.id, p);
+    const request = this.viewOf(p);
+    this.emit({ type: 'requested', request });
+    return { kind: 'pending', pendingToken, request, next };
+  }
+
+  /* ---- pending pairings --------------------------------------------------------------- */
+
+  private purge(): void {
+    const at = this.now();
+    for (const [id, p] of this.pending) {
+      if (p.expiresAt + 60_000 > at) continue;
+      // Confirmed, and the browser never came for its token: the session it would have had is taken back.
+      const orphan = p.sessionId ? this.sessions.find((s) => s.id === p.sessionId) : undefined;
+      if (orphan) this.drop(orphan);
+      this.pending.delete(id);
+    }
+  }
+
+  private viewOf(p: Pending): PairingView {
+    return {
+      id: p.id,
+      matchCode: p.matchCode,
+      browser: p.browser,
+      askedBy: p.askedBy,
+      address: p.address,
+      askedAt: p.createdAt,
+      expiresInS: Math.max(0, Math.ceil((p.expiresAt - this.now()) / 1000)),
+    };
+  }
+
+  /** The pairings waiting for someone to confirm them. */
+  pendingList(): PairingView[] {
+    this.purge();
+    const at = this.now();
+    return [...this.pending.values()]
+      .filter((p) => p.state === 'waiting' && p.expiresAt > at)
+      .map((p) => this.viewOf(p));
+  }
+
+  /** Confirm one: the browser that asked gets its session when it next looks. Null: it is gone, old or already answered. */
+  confirm(id: string, by: 'confirmed' | 'terminal'): PairedSession | null {
+    const p = this.pending.get(id);
+    if (p?.state !== 'waiting' || p.expiresAt <= this.now()) return null;
+    const { token, session } = this.issueSession(by, p.browser, true);
+    p.state = 'approved';
+    p.issued = token;
+    p.sessionId = session.id;
+    return session;
+  }
+
+  /** Say no to one. */
+  decline(id: string): boolean {
+    const p = this.pending.get(id);
+    if (p?.state !== 'waiting') return false;
+    p.state = 'declined';
+    this.emit({ type: 'declined', id });
+    return true;
+  }
+
+  /** Where the new browser's own request stands; once approved, the session token, once. */
+  claim(pendingToken: string | undefined): PairClaim {
+    const none: PairClaim = { status: 'expired', matchCode: null, expiresInS: 0, next: '/' };
+    if (!pendingToken) return none;
+    const h = sha(pendingToken);
+    let found: Pending | null = null;
+    for (const p of this.pending.values()) if (same(h, p.tokenHash)) found = p;
+    if (!found) return none;
+    const left = Math.max(0, Math.ceil((found.expiresAt - this.now()) / 1000));
+    if (found.state === 'approved' && found.issued) {
+      const token = found.issued;
+      this.pending.delete(found.id);
+      return { status: 'approved', matchCode: found.matchCode, expiresInS: 0, next: found.next, token };
+    }
+    if (found.state === 'declined') {
+      this.pending.delete(found.id);
+      return { status: 'declined', matchCode: found.matchCode, expiresInS: 0, next: found.next };
+    }
+    if (left <= 0) {
+      this.pending.delete(found.id);
+      return { status: 'expired', matchCode: found.matchCode, expiresInS: 0, next: found.next };
+    }
+    return { status: 'waiting', matchCode: found.matchCode, expiresInS: left, next: found.next };
+  }
+
+  /* ---- sessions ----------------------------------------------------------------------- */
+
+  /** Is any browser paired? While none is, the terminal that started NVX Ancile may confirm a pairing. */
+  anyPaired(): boolean {
+    return this.sessions.length > 0;
+  }
+
+  /**
+   * Make a session: a random token, of which only the hash is kept. Called when a pairing is confirmed, when the
+   * desktop pairs its own window, and by tests; nothing else makes one (test/http/pairing.test.ts looks).
+   */
+  issueSession(how: PairHow, name: string, announce = true): { token: string; session: PairedSession } {
+    const token = randomBytes(32).toString('base64url');
+    const at = this.now();
+    const session: PairedSession = {
+      id: `brw_${randomBytes(9).toString('base64url')}`,
+      hash: sha(token).toString('hex'),
+      name,
+      how,
+      pairedAt: at,
+      lastSeenAt: at,
+    };
+    this.sessions.push(session);
+    this.persist();
+    this.emit({ type: 'paired', session, announce: announce && how !== 'test' });
+    return { token, session };
+  }
+
+  /** The paired browsers, newest first. `current` is the id of the one asking, if it is paired. */
+  sessionList(current: string | null): (PairedSession & { current: boolean })[] {
+    return [...this.sessions]
+      .sort((a, b) => b.pairedAt - a.pairedAt)
+      .map((s) => ({ ...s, current: s.id === current }));
+  }
+
+  private drop(s: PairedSession): void {
+    const i = this.sessions.indexOf(s);
+    if (i >= 0) this.sessions.splice(i, 1);
+    this.persist();
+  }
+
+  /** Take a browser off the list: its cookie stops working at once. */
+  remove(id: string): PairedSession | null {
+    const s = this.sessions.find((x) => x.id === id);
+    if (!s) return null;
+    this.drop(s);
+    this.emit({ type: 'unpaired', session: s });
+    return s;
+  }
+
+  /* ---- the desktop ---------------------------------------------------------------------- */
+
+  /** The secret the desktop's launcher handed Core at start. Only its hash is kept, in memory. */
+  setHostSecret(secret: string): void {
+    this.hostHash = secret.length >= 32 ? sha(secret) : null;
+  }
+
+  /** Is this the launcher's secret? */
+  isHostSecret(presented: string | undefined): boolean {
+    return !!presented && this.hostHash !== null && same(sha(presented), this.hostHash);
+  }
+
+  /* ---- cookies -------------------------------------------------------------------------- */
+
+  // Every cookie is HttpOnly, SameSite=Strict, Path=/ and has no Domain, so it belongs to the one host name that
+  // set it (the Cockpit's own: http/hosts.ts) and no page on another name or port of this computer is sent it.
+  // Over https the name takes the `__Host-` prefix, which a browser enforces for the same three things.
+  private cookie(name: string, value: string, maxAge: number, secure: boolean): string {
     return [
-      `${this.cookieName}=${this.sessionToken}`,
-      `Max-Age=${SESSION_MAX_AGE_S}`,
+      `${name}=${value}`,
+      `Max-Age=${maxAge}`,
       'Path=/',
       'HttpOnly',
       'SameSite=Strict',
       ...(secure ? ['Secure'] : []),
     ].join('; ');
   }
+
+  /** The Set-Cookie value that pairs a browser: its own session token. */
+  setCookie(token: string, secure: boolean): string {
+    return this.cookie(secure ? this.secureCookieName : this.cookieName, token, SESSION_MAX_AGE_S, secure);
+  }
+
+  /** The Set-Cookie value that ends a browser's session. */
+  clearCookie(secure: boolean): string {
+    return this.cookie(secure ? this.secureCookieName : this.cookieName, '', 0, secure);
+  }
+
+  /** The cookie a browser holds while its pairing waits: it proves the request is its own, and is no session. */
+  setPendingCookie(token: string, secure: boolean): string {
+    return this.cookie(
+      secure ? this.securePendingName : this.pendingCookieName,
+      token,
+      PAIR_PENDING_TTL_S + 60,
+      secure,
+    );
+  }
+
+  clearPendingCookie(secure: boolean): string {
+    return this.cookie(secure ? this.securePendingName : this.pendingCookieName, '', 0, secure);
+  }
+
+  /** The pending cookie a request carries, if any. */
+  pendingTokenIn(cookie: string | undefined): string | undefined {
+    return this.cookieValues(cookie, [this.pendingCookieName, this.securePendingName])[0];
+  }
 }
 
-/* ---- which routes need what ---------------------------------------------------- */
-
-export type Access = 'open' | 'key' | 'session' | 'any';
-
-export const isMutating = (method: string) => !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
-
-/** Routes the paired browser alone may use, whatever the method: they list or answer what agents asked. */
-const SESSION_ALWAYS: RegExp[] = [
-  /^\/approvals(\/|$)/,
-  /^\/grants(\/|$)/,
-  /^\/auto(\/|$)/,
-  // WS2: your terminal is yours: reading it or typing in it is the paired browser's alone, on every method
-  /^\/terminals(\/|$)/,
-  // SC11: "This was wrong" cases hold a redacted copy of what an agent did; filing, closing and reading them are yours
-  /^\/cases(\/|$)/,
-  // DI3b: a view reads what you spent and what ran; drawing it is the paired browser's alone, never a script's
-  /^\/surface-views(\/|$)/,
-  /^\/surfaces\/[^/]+\/data\/?$/,
-];
-
-/**
- * Routes where changing anything is the paired browser's alone (reading them is open to a
- * script with the key). The rule: a change to what agents may do, to where data goes, to what
- * runs unattended, or that deletes in bulk or cannot be taken back.
- *
- * What is learnt, shared or read: how memory learns, usage statistics, hosted helper models and OCR
- * (the close action and the update channel stay open to the key).
- *
- * What agents may do: permissions, scopes and tool presets, the privacy policy, MCP servers and
- * the apps allowed into Ancile's own MCP server, Claude Code's MCP servers, projects and session
- * folders, and answers to memory proposals and imports.
- *
- * Where data goes: API keys (and the GitHub token), models and providers (custom endpoints and
- * gateways can send prompts elsewhere), routing chains, OpenRouter routing, the compute provider,
- * testing a key against an address, finishing setup (it sets the permission preset).
- *
- * What runs unattended or beyond the window: automations (create, edit, enable, run now, delete),
- * Claude Code settings, sign-in and install, the lab's settings, the interpreter's claim and result
- * (only the window runs Python).
- *
- * Licence, sync and data safety: licence activation and refresh, Pro's sync (devices, settings;
- * also by feature, see pro/routes.ts), restoring a backup, tidying storage, emptying the Trash,
- * removing anything from Recently deleted for good, restoring a notebook from it, and the storage
- * limits. Deleting a notebook with everything in it is the same (see BULK_DELETE below).
- */
-const SESSION_WRITES: RegExp[] = [
-  // "after review" means you, in the window: a script must not resume a run that already caused something
-  /^\/runs\/[^/]+\/retry-after-review\/?$/,
-  // HO2c: resuming is the same review; handing a record to another model or engine sends it somewhere
-  /^\/runs\/[^/]+\/(resume|hand-to)\/?$/,
-  // LB5: undo, redo and going back to a message change files and the project's git: the person's own action, never a script's
-  /^\/runs\/[^/]+\/undo(-file)?\/?$/,
-  /^\/messages\/[^/]+\/undo-to\/?$/,
-  /^\/undo(\/|$)/,
-  /^\/threads\/[^/]+\/handover(\/confirm)?\/?$/,
-  // CC5: a handoff pack holds words from a thread and loading one sends them to a model or engine: the person's own action
-  /^\/threads\/[^/]+\/handoff-packs\/?$/,
-  /^\/handoff-packs(\/|$)/,
-  // EX1: an export holds everything you keep and an import reads a folder from this disk, so a script with the key may not start one
-  /^\/portability(\/|$)/,
-  // what agents may do
-  /^\/permissions(\/|$)/,
-  /^\/(notebooks|threads)\/[^/]+\/scope\/?$/,
-  // SC4: what a run's outgoing text is for changes what the need-to-know check lets through
-  /^\/safety(\/|$)/,
-  // the project folder widens where agents write (PUT and DELETE; the GET and the check are the key's too)
-  /^\/notebooks\/[^/]+\/folder\/?$/,
-  /^\/tool-presets(\/|$)/,
-  // W3: a persona tells agents how to behave and sets a thread's model and tools; a transformation spends tokens
-  /^\/(prompts|personas|transformations)(\/|$)/,
-  /^\/threads\/[^/]+\/persona(\/undo)?\/?$/,
-  // M13a: publishing a skill makes its words reach agents and a patch changes them; saying a run went well teaches them: the person's own
-  /^\/skills(\/|$)/,
-  /^\/runs\/[^/]+\/rating\/?$/,
-  /^\/privacy(\/|$)/,
-  // C2: stopping processes and lifting the very-low-memory question are the paired browser's
-  /^\/guard(\/|$)/,
-  /^\/mcp(\/|$)/,
-  /^\/claude-code\/(mcp-servers|projects)(\/|$)/,
-  /^\/claude-code\/threads\/[^/]+\/folder\/?$/,
-  // A4: trusting a folder lets its Claude Code hooks and servers run outside the gate: the window's alone.
-  // GH1e: so is hiding its card ("Don't ask again", and the way back).
-  /^\/claude-code\/threads\/[^/]+\/folder-trust(\/dismiss)?\/?$/,
-  /^\/memory\/proposals\/[^/]+\/?$/,
-  /^\/memory\/imports\/[^/]+\/decide\/?$/,
-  // what is learnt, shared or read: how memory learns, usage stats, hosted helper models, reading scanned pages
-  /^\/memory\/settings\/?$/,
-  /^\/telemetry\/consent\/?$/,
-  /^\/decisions\/settings\/?$/,
-  /^\/knowledge\/ocr\/?$/,
-  // where data goes
-  /^\/credentials(\/|$)/,
-  /^\/github\/token\/?$/,
-  /^\/models(\/|$)/,
-  /^\/routing(\/|$)/,
-  // FB1, PS1: the payment order decides which source (and so which provider) answers, like a routing chain
-  /^\/fabric\/orders(\/|$)/,
-  // BG1: spend caps and the answer to an ask: spending past a cap is a click from the paired browser, never a script's
-  /^\/budget(\/|$)/,
-  // PV2a: confirming a plan's terms connects it, and the verdict check may change which plans are on
-  /^\/plans\/[^/]+\/confirm\/?$/,
-  /^\/plans\/verdicts\/check\/?$/,
-  // a provider or a node embeds your passages: where they go is the paired browser's to say
-  /^\/knowledge\/embeddings\/config\/?$/,
-  /^\/openrouter\/routing\/?$/,
-  /^\/compute\/provider\/?$/,
-  // CM2: a stop command run on your machine unattended (by the idle rule), and its SSH key
-  /^\/compute\/nodes\/[^/]+\/wake-settings\/?$/,
-  /^\/setup\/(complete|providers\/test)\/?$/,
-  // what runs unattended, and what only the window does
-  /^\/automations(\/|$)/,
-  /^\/claude-code\/(settings|sign-in|sign-out|install)\/?$/,
-  // EH1a: an engine against its maker's terms, installing code, and an engine's own sign-in are the window's to start.
-  // EH1f: fetching or removing an engine's runtime installs or removes code, so it is the window's too.
-  /^\/engines\/[^/]+\/(terms|install|sign-in|runtime|key)\/?$/,
-  /^\/lab\/settings\/?$/,
-  // WB2a: where web searches go (a proxy, the contact address sent to engines, engines on or off)
-  /^\/search\/settings\/?$/,
-  /^\/interpreter\/requests\/[^/]+\/(claim|result)\/?$/,
-  // licence, sync, data safety
-  /^\/license(\/|$)/,
-  /^\/pro\/(sync|licen[cs]e)(\/|$)/,
-  // IB1b: retrying or dismissing a message the bus set aside is the window's to say
-  /^\/system\/bus\/parked(\/|$)/,
-  /^\/system\/restore(\/|$)/,
-  /^\/system\/startup\/restore\/?$/,
-  /^\/system\/tidy\/?$/,
-  // DR1: safe mode switches off what runs unattended (engines, automations, extensions) and restarts Core
-  /^\/system\/safe-mode\/?$/,
-  // BA1: following a checkout makes the app run that folder's code, and its build scripts, at the next start: the window's alone
-  /^\/system\/desktop\/follow\/?$/,
-  /^\/threads\/trash\/empty\/?$/,
-  // CS1: deleting an engine's own session files, outside NVX Ancile's data folder and its backups
-  /^\/threads\/[^/]+\/stored-in\/clean\/?$/,
-  // Recently deleted: removing for good, and restoring a notebook (it re-applies limits and permissions)
-  /^\/trash\/empty\/?$/,
-  /^\/trash\/[^/]+\/[^/]+\/delete\/?$/,
-  /^\/trash\/notebook\/[^/]+\/restore\/?$/,
-  // Whether an artifact may reach the network is a safety switch for what a page the model wrote can do
-  /^\/threads\/[^/]+\/artifacts\/[^/]+\/network\/?$/,
-  // The storage limits delete data when the daily pass applies them
-  /^\/storage\/limits\/?$/,
-  // HI1: restoring, keeping, repairing and deleting a version, the history limit and the tidy-up move or remove data
-  /^\/history(\/|$)/,
-  // Going back to how settings were at a time moves every setting at once, privacy and safety rows included.
-  // (PUT /settings/:scope and an undo stay open to the key: the service refuses a privacy or safety row
-  // to anything but you, from this browser.)
-  /^\/settings\/restore\/?$/,
-  // IL1a: resetting what NVX Ancile learned about a model changes routing; a script must not wipe a poor record
-  /^\/signals\/reset\/?$/,
-  // RF1a: which tools a notebook's new threads carry is yours to change, from this browser
-  /^\/notebooks\/[^/]+\/lean-context\/?$/,
-  // RF1b: which models Plan, Build, Review uses, and Budget's background-job choices, are yours to change
-  /^\/efficiency\/presets\/?$/,
-  // RF1c: accepting a suggestion changes a setting, and Undo changes it back: from this browser
-  /^\/efficiency\/retro\/?$/,
-  // FR1: the free models check sends this computer's address to two public lists, and "I have looked" lets an offer
-  // whose terms got worse be used again: the person's own, from this browser
-  /^\/free(\/|$)/,
-  // NK1a: accepting a suggestion makes the change it holds (an agent or an outside app wrote it): only you, in the window.
-  // Moving every note between rows and files is a bulk move of your notes, so it is yours too.
-  /^\/notes\/suggestions\/[^/]+\/decide\/?$/,
-  /^\/notes\/storage(\/|$)/,
-  // CD1a: turning a language server on fetches a program and runs it on this computer: the paired browser's alone
-  /^\/code\/servers\/[^/]+(\/(enable|disable))?\/?$/,
-  // K4a: an answer in the bar spends tokens and may read a notebook or a thread you confirmed: the window's, not a script's
-  /^\/keystone(\/|$)/,
-  // RP1bc: a suggested resolution sends a file's conflicting text to a model: the paired browser's, never a script's.
-  /^\/repos\/[^/]+\/conflicts\/suggest\/?$/,
-  // NK2a: accepting everything one run suggested is the same decision, made many times. Sending comments to an agent
-  // starts a run that spends model usage. Whether an agent's edits to a notebook arrive as suggestions or directly
-  // is who may write your notes: all three are yours, from this browser.
-  /^\/notes\/runs\/[^/]+\/decide\/?$/,
-  /^\/notes\/[^/]+\/comments\/send\/?$/,
-  /^\/notebooks\/[^/]+\/note-settings\/?$/,
-  // DI1: where you moved a node in a diagram is yours, from this browser; a script has no reason to move it
-  /^\/diagrams\/[^/]+\/nudges\/?$/,
-  // DI3: the answer to a question a run is waiting on is the person's, from this browser; a script may not answer for them
-  /^\/surfaces\/[^/]+\/(answer|press)\/?$/,
-  // XP7a: opening a file of A2UI into a thread, and pressing a button on a surface from outside, are the person's, from this browser
-  /^\/surfaces\/(a2ui\/open|[^/]+\/a2ui\/action)\/?$/,
-  // LB46: Plan and Build narrows what the gate allows, so going back to Build is the window's; a command typed after !
-  // runs on this computer once the person says yes; trusting a repository's command files lets its text reach a model
-  // as a prompt; a notebook's command files are prompts the lab runs: all four are the paired browser's alone.
-  /^\/threads\/[^/]+\/lab-mode\/?$/,
-  /^\/lab\/shell\/?$/,
-  /^\/lab\/commands\/(trust|files\/.+)\/?$/,
-  // NK2b: "Propose as memory" makes a proposal from a note's words, which an agent or a page may have written:
-  // choosing which of them go to Memory is yours, from this browser.
-  /^\/notes\/[^/]+\/memory\/?$/,
-  // RP2b: linking a folder widens where agents read and write, and an offer may link on its own in Balanced and Auto;
-  // bringing a download in reads Downloads: all the paired browser's, never a script's.
-  /^\/notebooks\/[^/]+\/folders(\/|$)/,
-  /^\/reach(\/|$)/,
-  // RP2a: merging, keeping or discarding a run's worktree, and running its setup command, are your own action.
-  /^\/worktrees\/[^/]+\/actions\/?$/,
-  // RP2c: continuing a Claude Code session in a copy stops the old session and writes a handoff: your own action.
-  /^\/worktrees\/continue-in-copy\/?$/,
-  // DI3e: skipping a step of a run's plan and stopping the run at a step are the person's own, from this browser.
-  /^\/surfaces\/[^/]+\/plan\/(skip|stop)\/?$/,
-  // DI3f: a press on a schedule or memory card makes a standing rule or keeps a line of memory: the person's, from this
-  // browser. Trying a schedule once changes nothing but reads this notebook's names, so it is the same window's too.
-  /^\/surfaces\/[^/]+\/(schedule\/(preview|create|try|undo)|memory\/(keep|choose|undo)|decline)\/?$/,
-];
-
-/**
- * Deleting a notebook is the Trash's gentle path; `?contents=delete` (or the older `?sources=delete`)
- * deletes it with everything in it. That form is the paired browser's alone.
- */
-const NOTEBOOK_ID = /^\/notebooks\/[^/]+\/?$/;
-const bulkDelete = (q: Record<string, string | undefined> | undefined) =>
-  /^delete$/i.test(q?.contents ?? '') || /^delete$/i.test(q?.sources ?? '');
-
-/** The pairing route and the route that mints its codes, as paths under /api/v1. */
-const PAIR = /^\/session\/pair\/?$/;
-const PAIR_CODES = /^\/session\/pair-codes\/?$/;
-
-/** Collapse the ways one path can be written, so a rule cannot be walked around with `//` or `./`. */
-export function cleanPath(path: string): string {
-  const p = path
-    .replace(/^\/api\/v1(?=\/|$)/, '')
-    .replace(/\/{2,}/g, '/')
-    .replace(/\/\.(?=\/|$)/g, '');
-  return p === '' ? '/' : p;
-}
-
-/**
- * What a route needs, given its method and its path (with or without the /api/v1 prefix) and, for the
- * few routes whose danger is in a query parameter, its query.
- */
-export function accessFor(
-  method: string,
-  rawPath: string,
-  query?: Record<string, string | undefined>,
-): Access {
-  const path = cleanPath(rawPath);
-  const m = method.toUpperCase();
-  if (PAIR.test(path) && m === 'GET') return 'open';
-  if (PAIR_CODES.test(path)) return 'key';
-  if (SESSION_ALWAYS.some((re) => re.test(path))) return 'session';
-  if (isMutating(m) && SESSION_WRITES.some((re) => re.test(path))) return 'session';
-  if (m === 'DELETE' && NOTEBOOK_ID.test(path) && bulkDelete(query)) return 'session';
-  return 'any';
-}
-
-/** A next-page path that stays on this origin: `/` or `/something`, never `//host` or a scheme. */
-export function safeNext(raw: string | undefined): string {
-  if (!raw || !/^\/(?![/\\])[^\r\n\\]*$/.test(raw) || PAIR.test(cleanPath(raw.split('?')[0] ?? '')))
-    return '/';
-  return raw;
-}
+export { type Access, accessFor, cleanPath, isMutating, safeNext } from './access';

@@ -39,7 +39,12 @@ function app() {
   a.onError(errorHandler);
   const api = new Hono<AppEnv>();
   api.use('*', async (c, next) => {
-    c.set('presented', { bearer: true, cookie: c.req.header('x-test-cookie') === '1' });
+    c.set('presented', {
+      bearer: true,
+      cookie: c.req.header('x-test-cookie') === '1',
+      sessionId: null,
+      legacy: false,
+    });
     await next();
   });
   api.route('/', settingsRoutes(service));

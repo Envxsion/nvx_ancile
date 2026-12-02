@@ -45,7 +45,11 @@ import { refusalForModel } from '../permissions/decide';
 import type { Gate, GateRequest } from '../permissions/gate';
 import type { ThreadRepo } from '../threads/repo';
 import type { ToolRegistry } from '../tools/registry';
-import { LAB_PRINCIPAL } from './event-mirror';
+
+// The person typing in the lab's shell is a person, not the lab's agent: nobody else is there to answer, so
+// what asks stays a confirm in every tier (AZ1).
+const LAB_SHELL_PERSON = 'person:lab-shell';
+
 import { mapAsk } from './permission-map';
 import { type ModeSource, PLAN_WHY } from './plan-mode';
 
@@ -101,7 +105,7 @@ export function labShellRoutes(deps: LabShellDeps) {
     );
     const gateReq: GateRequest = {
       userId: deps.userId,
-      principal: LAB_PRINCIPAL,
+      principal: LAB_SHELL_PERSON,
       action: mapped.action,
       resource: mapped.resource,
       toolTier: mapped.tier,

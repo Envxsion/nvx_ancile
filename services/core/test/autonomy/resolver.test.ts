@@ -8,7 +8,7 @@
  *           |  setting (stricter or looser than a wider one) and says
  *           |  which scope decided; private notebooks; the old presets
  *           |  map onto the tiers and a saved hands_off reads as
- *           |  Auto. The gate runs each call under its own tier's
+ *           |  Balanced (never Auto: Auto asks nobody). The gate runs each call under its own tier's
  *           |  policy and turns Auto mode on only for Auto calls.
  * ------------------------------------------------------------------
  */
@@ -109,17 +109,18 @@ describe('resolveAutonomy: the narrowest setting wins', () => {
 });
 
 describe('the old presets map onto the tiers', () => {
-  it('careful is Manual, balanced Balanced, auto Auto; hands_off folds into Auto', () => {
+  it('careful is Manual, balanced Balanced, auto Auto; hands_off folds into Balanced', () => {
     expect(tierOfPreset('careful')).toBe('manual');
     expect(tierOfPreset('balanced')).toBe('balanced');
     expect(tierOfPreset('auto')).toBe('auto');
-    expect(tierOfPreset('hands_off')).toBe('auto');
+    // Folding it into Auto would hand an old setting a mode that never asks (AZ1); Balanced never widens what runs unasked.
+    expect(tierOfPreset('hands_off')).toBe('balanced');
     expect(tierOfPreset(undefined)).toBe('balanced');
     expect(tierOfPreset('something-else')).toBe('balanced');
   });
 
-  it('a saved hands_off still reads, as the Auto preset; each tier runs its own preset', () => {
-    expect(readPreset('hands_off')).toBe('auto');
+  it('a saved hands_off still reads, as the Balanced preset; each tier runs its own preset', () => {
+    expect(readPreset('hands_off')).toBe('balanced');
     expect(readPreset('careful')).toBe('careful');
     expect(PRESET_OF_TIER).toEqual({ manual: 'careful', balanced: 'balanced', auto: 'auto' });
   });

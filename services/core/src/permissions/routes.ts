@@ -74,6 +74,7 @@ import { notFound } from '../obs/errors';
 import type { RunEventLog } from '../runs/events';
 import type { RunWorker } from '../runs/worker';
 import { hashArgs } from './argsHash';
+import type { MorningSummary } from './autoSummary';
 import { type DecisionResult, grantInScope } from './decide';
 import { grantActionFor, isWebPattern, matchAction, matchResource, webPatternNarrows } from './glob';
 import { noteOf } from './notes';
@@ -84,6 +85,8 @@ import { replay, replayWindow, tidy } from './tidy';
 
 export interface PermissionRouteDeps {
   store: PermissionStore;
+  /** AZ1: what Auto settled for itself, for the list behind the morning notice. Absent: the route is not mounted. */
+  autoSummary?: Pick<MorningSummary, 'view'>;
   /** The clock the fade and the replay window read (tests move it). */
   now?: () => number;
   /** The platform and disk probe a remembered path rule is compared with (absent: the real ones; tests fake them). */
@@ -554,7 +557,8 @@ export function permissionRoutes(deps: PermissionRouteDeps) {
       };
       if (!grantInScope(like, refs)) continue;
       const d = await deps.decideAgain(p).catch(() => null);
-      if (!d || d.outcome === 'ask') continue;
+      // Auto's own answer to a call is not the answer you gave: it settles nothing you were waiting to say.
+      if (!d || d.outcome === 'ask' || d.autoSettled) continue;
       const status = d.outcome === 'allow' ? 'approved' : 'denied';
       const reason = d.outcome === 'deny' ? d.reason : null;
       const won = await store.resolveApproval(p.id, {
@@ -746,6 +750,24 @@ export function permissionRoutes(deps: PermissionRouteDeps) {
   r.get('/permissions/decisions', async (c) => {
     const limit = Math.min(500, Math.max(1, Number(c.req.query('limit') ?? 200) || 200));
     return c.json({ items: await store.listDecisions(limit), next_cursor: null });
+  });
+
+  // AZ1: what Auto decided for you, newest first, grouped by how it settled. Read only; the last day unless a range is given.
+  r.get('/permissions/auto/summary', async (c) => {
+    if (!deps.autoSummary)
+      throw new AncileError({
+        code: 'auto.summary_unavailable',
+        title: 'The list of what Auto decided is not available',
+        hint: 'Restart NVX Ancile and try again.',
+        status: 503,
+        errorClass: 'transient',
+        retryable: true,
+      });
+    const time = (v: string | undefined) => {
+      const ms = v ? Date.parse(v) : Number.NaN;
+      return Number.isNaN(ms) ? undefined : new Date(ms);
+    };
+    return c.json(await deps.autoSummary.view(time(c.req.query('since')), time(c.req.query('until'))));
   });
 
   return r;

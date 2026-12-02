@@ -5,15 +5,12 @@
  * routes that decide what an agent may do need the paired browser itself.
  * Each test here fails if the check it names is taken out.
  */
-import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import type { RunEvent } from '@nvx/contracts';
 import { Hono } from 'hono';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AppEnv } from '../../src/app';
 import { requestGuard } from '../../src/http/guard';
-import { accessFor, cleanPath, ensureLocalKey, LocalAuth, safeNext } from '../../src/http/localAuth';
+import { accessFor, cleanPath, safeNext } from '../../src/http/localAuth';
 import { errorHandler } from '../../src/obs/errors';
 import { redactText, registerSecret } from '../../src/obs/redact';
 import { proRoutes } from '../../src/pro/routes';
@@ -27,13 +24,11 @@ import {
   LOCAL_KEY,
   SCRIPT,
 } from '../support/harness';
-import { headersFor, testLocalAuth } from '../support/local';
+import { browserCookie, headersFor, testLocalAuth } from '../support/local';
 
 let h: Harness;
-const dirs: string[] = [];
 afterEach(async () => {
   await h?.close();
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
 const errorOf = async (res: Response) =>
@@ -58,66 +53,6 @@ async function pendingApproval(): Promise<{ approvalId: string; runId: string }>
   );
   return { approvalId: ask?.approval_id ?? '', runId: sent.run_id };
 }
-
-describe('the install key file', () => {
-  const tmp = () => {
-    const d = mkdtempSync(join(tmpdir(), 'ancile-key-'));
-    dirs.push(d);
-    return d;
-  };
-
-  it('is made once, is 32 random bytes, and is the same on the next start', async () => {
-    const dir = tmp();
-    const first = await ensureLocalKey(dir);
-    expect(first.created).toBe(true);
-    expect(first.key).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(Buffer.from(first.key, 'base64url')).toHaveLength(32);
-    const again = await ensureLocalKey(dir);
-    expect(again).toMatchObject({ key: first.key, created: false });
-    // No half-written file is left beside it.
-    expect(readdirSync(dir)).toEqual(['local-api.key']);
-  });
-
-  // Skipped on Windows: it has no POSIX mode bits to read back (a file there is guarded by its
-  // folder's ACL), so there is nothing to assert. macOS and Linux run both of these.
-  it.skipIf(process.platform === 'win32')('is readable by its owner only', async () => {
-    const dir = tmp();
-    const { path } = await ensureLocalKey(dir);
-    expect(statSync(path).mode & 0o777).toBe(0o600);
-  });
-
-  it.skipIf(process.platform === 'win32')('is made owner-only again if its mode was loosened', async () => {
-    const dir = tmp();
-    const { path } = await ensureLocalKey(dir);
-    const { chmodSync } = await import('node:fs');
-    chmodSync(path, 0o644);
-    await ensureLocalKey(dir);
-    expect(statSync(path).mode & 0o777).toBe(0o600);
-  });
-
-  it('replaces a file that is not a key', async () => {
-    const dir = tmp();
-    writeFileSync(join(dir, 'local-api.key'), 'not a key');
-    const made = await ensureLocalKey(dir);
-    expect(made).toMatchObject({ created: true });
-    expect(made.key).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(await ensureLocalKey(dir)).toMatchObject({ key: made.key, created: false });
-    expect(readdirSync(dir)).toEqual(['local-api.key']);
-  });
-
-  it('is one key when several starts race to make it', async () => {
-    const dir = tmp();
-    const all = await Promise.all(Array.from({ length: 5 }, () => ensureLocalKey(dir)));
-    expect(new Set(all.map((b) => b.key)).size).toBe(1);
-    expect(all.filter((b) => b.created)).toHaveLength(1);
-    expect(existsSync(join(dir, 'local-api.key'))).toBe(true);
-    expect(readdirSync(dir)).toEqual(['local-api.key']);
-  });
-
-  it('is refused by LocalAuth when it is the wrong shape', () => {
-    expect(() => new LocalAuth({ key: 'short', port: 7700 })).toThrow();
-  });
-});
 
 describe('a request with no credentials is refused', () => {
   it('on reads and on changes, with a title and a hint that say what to do', async () => {
@@ -167,9 +102,9 @@ describe('a wrong key is refused', () => {
     expect((await get('/threads', {}, { authorization: `Basic ${LOCAL_KEY}` })).status).toBe(401);
     expect((await get(`/threads?key=${LOCAL_KEY}`, {})).status).toBe(401);
     expect((await get('/threads', {}, { 'x-api-key': LOCAL_KEY })).status).toBe(401);
-    // A browser cookie made for another install's key.
+    // A browser cookie another install handed out.
     const other = testLocalAuth({ key: 'O'.repeat(43) });
-    const stale = other.setCookie(false).split(';')[0] ?? '';
+    const stale = browserCookie(other);
     expect((await get('/threads', { origin: COCKPIT_ORIGIN }, { cookie: stale })).status).toBe(401);
     // The right key still works.
     expect((await get('/threads', SCRIPT)).status).toBe(200);
@@ -432,6 +367,7 @@ describe('which routes are open, key-only and session-only', () => {
       ['GET', '/mcp/servers'],
       ['GET', '/permissions/preset'],
       ['GET', '/permissions/decisions'],
+      ['GET', '/permissions/auto/summary'],
     ] as const)
       expect(accessFor(m, p), `${m} ${p}`).toBe('any');
   });
@@ -805,6 +741,10 @@ describe('Pro sync is the paired browser’s, found by feature', () => {
 describe('pairing a browser', () => {
   const pair = async (code: string, extra: Record<string, string> = {}, query = '') =>
     h.app.request(`/api/v1/session/pair?code=${encodeURIComponent(code)}${query}`, { headers: extra });
+  const mint = async () =>
+    ((await (await post('/session/pair-codes', SCRIPT)).json()) as { code: string }).code;
+  const cookieOf = (res: Response, name: RegExp) =>
+    (res.headers.getSetCookie().find((c) => name.test(c)) ?? '').split(';')[0] ?? '';
 
   it('takes the key to ask for a code, not a cookie and not nothing', async () => {
     h = await harness();
@@ -819,15 +759,46 @@ describe('pairing a browser', () => {
     expect(body.code).not.toContain(LOCAL_KEY);
   });
 
-  it('spends a code once: a 303 to the Cockpit with an HttpOnly, SameSite=Strict cookie that is not the key', async () => {
+  it('spends a code once, and what it makes is a waiting request with a cookie that is no session', async () => {
     h = await harness();
-    const { code } = (await (await post('/session/pair-codes', SCRIPT)).json()) as { code: string };
+    const code = await mint();
     const res = await pair(code);
     expect(res.status).toBe(303);
-    expect(res.headers.get('location')).toBe('/');
+    expect(res.headers.get('location')).toBe('/?pairing=waiting');
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(res.headers.get('referrer-policy')).toBe('no-referrer');
-    const cookie = res.headers.get('set-cookie') ?? '';
+    const set = res.headers.get('set-cookie') ?? '';
+    expect(set).toMatch(/^ancile_pending_7700=[A-Za-z0-9_-]{43};/);
+    expect(set).toContain('HttpOnly');
+    expect(set).toContain('SameSite=Strict');
+    expect(set).not.toContain('ancile_session_');
+    expect(set).not.toContain(LOCAL_KEY);
+    // The cookie it set is not a way in: the API still wants a key or a paired browser.
+    const pending = (set.split(';')[0] ?? '').trim();
+    expect((await h.app.request('/api/v1/threads', { headers: { cookie: pending } })).status).toBe(401);
+    // The same code does nothing the second time.
+    const again = await pair(code);
+    expect(again.status).toBe(303);
+    expect(again.headers.get('location')).toBe('/?pair=failed');
+    expect(again.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('becomes a session only once a paired browser confirms it, and the cookie is a random token that opens the API', async () => {
+    h = await harness();
+    const res = await pair(await mint());
+    const pending = cookieOf(res, /ancile_pending_/);
+    const status = () => h.app.request('/api/v1/session/pair/status', { headers: { cookie: pending } });
+    expect(((await (await status()).json()) as { status: string }).status).toBe('waiting');
+    const listed = (await (await get('/session/pairings', BROWSER)).json()) as {
+      items: { id: string; match_code: string }[];
+    };
+    expect(listed.items).toHaveLength(1);
+    expect(listed.items[0]?.match_code).toMatch(/^\d{4}$/);
+    expect((await post(`/session/pairings/${listed.items[0]?.id}/confirm`, BROWSER)).status).toBe(200);
+    const done = await status();
+    const body = (await done.json()) as { status: string; next: string };
+    expect(body).toMatchObject({ status: 'approved', next: '/' });
+    const cookie = done.headers.getSetCookie().find((c) => c.startsWith('ancile_session_7700=')) ?? '';
     expect(cookie).toMatch(/^ancile_session_7700=[A-Za-z0-9_-]{43};/);
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Strict');
@@ -835,15 +806,12 @@ describe('pairing a browser', () => {
     expect(cookie).toContain(`Max-Age=${400 * 24 * 60 * 60}`);
     expect(cookie).not.toContain('Secure');
     expect(cookie).not.toContain(LOCAL_KEY);
-    // The cookie it set is the browser's way in.
+    // The pending cookie is cleared, and the new cookie is the browser's way in.
+    expect(done.headers.getSetCookie().some((c) => /^ancile_pending_7700=;.*Max-Age=0/.test(c))).toBe(true);
     const browser = (cookie.split(';')[0] ?? '').trim();
-    const read = await h.app.request('/api/v1/threads', { headers: { cookie: browser } });
-    expect(read.status).toBe(200);
-    // The same code does nothing the second time.
-    const again = await pair(code);
-    expect(again.status).toBe(303);
-    expect(again.headers.get('location')).toBe('/?pair=failed');
-    expect(again.headers.get('set-cookie')).toBeNull();
+    expect((await h.app.request('/api/v1/threads', { headers: { cookie: browser } })).status).toBe(200);
+    // It is handed over once.
+    expect(((await (await status()).json()) as { status: string }).status).toBe('expired');
   });
 
   it('sends a wrong, missing or unknown code back to the Cockpit with no cookie', async () => {
@@ -865,37 +833,37 @@ describe('pairing a browser', () => {
     expect(res.headers.get('location')).toBe('/?pair=failed');
   });
 
-  it('marks the cookie Secure behind https, and only goes on to a path on this site', async () => {
+  it('marks the cookies Secure behind https, and only goes on to a path on this site', async () => {
     h = await harness();
-    const mint = async () =>
-      ((await (await post('/session/pair-codes', SCRIPT)).json()) as { code: string }).code;
     const tls = await pair(await mint(), { 'x-forwarded-proto': 'https' });
     expect(tls.headers.get('set-cookie')).toContain('Secure');
-    const next = await pair(await mint(), {}, '&next=/notebooks');
-    expect(next.headers.get('location')).toBe('/notebooks');
-    for (const bad of [
-      '//evil.example',
-      'https://evil.example',
-      '/\\evil.example',
-      '/x\r\nset-cookie: a=b',
-    ]) {
-      const res = await pair(await mint(), {}, `&next=${encodeURIComponent(bad)}`);
-      expect(res.headers.get('location'), bad).toBe('/');
-    }
+    const nextOf = async (query: string) => {
+      const res = await pair(await mint(), {}, query);
+      const pending = cookieOf(res, /ancile_pending_/);
+      const id = (
+        (await (await get('/session/pairings', BROWSER)).json()) as { items: { id: string }[] }
+      ).items.at(-1)?.id;
+      await post(`/session/pairings/${id}/confirm`, BROWSER);
+      const status = await h.app.request('/api/v1/session/pair/status', { headers: { cookie: pending } });
+      return ((await status.json()) as { next: string }).next;
+    };
+    expect(await nextOf('&next=/notebooks')).toBe('/notebooks');
+    for (const bad of ['//evil.example', 'https://evil.example', '/\\evil.example', '/x\r\nset-cookie: a=b'])
+      expect(await nextOf(`&next=${encodeURIComponent(bad)}`), bad).toBe('/');
   });
 
   it('lets a code live 60 seconds and no longer, and keeps no more than a few waiting', () => {
     let now = 1_000_000;
-    const auth = testLocalAuth({ now: () => now });
+    const auth = testLocalAuth({ now: () => now, unpaired: true });
     const { code } = auth.mintPairCode();
     now += 59_000;
-    expect(auth.redeemPairCode(code)).toBe(true);
+    expect(auth.redeemPairCode(code, {})).not.toBeNull();
     const late = auth.mintPairCode();
     now += 61_000;
-    expect(auth.redeemPairCode(late.code)).toBe(false);
+    expect(auth.redeemPairCode(late.code, {})).toBeNull();
     const first = auth.mintPairCode();
     for (let i = 0; i < 25; i++) auth.mintPairCode();
-    expect(auth.redeemPairCode(first.code)).toBe(false);
+    expect(auth.redeemPairCode(first.code, {})).toBeNull();
   });
 
   it('chooses the next page only on this site', () => {
@@ -905,7 +873,6 @@ describe('pairing a browser', () => {
     expect(safeNext('//evil.example')).toBe('/');
   });
 });
-
 describe('the key never leaves Core', () => {
   it('is taken out of any text that mentions it, wherever it turns up', () => {
     registerSecret(LOCAL_KEY);
@@ -914,7 +881,7 @@ describe('the key never leaves Core', () => {
 
   it('is not in the cookie, and the cookie is not usable as the key', async () => {
     h = await harness();
-    const cookieValue = h.localAuth.setCookie(false).split(';')[0]?.split('=')[1] ?? '';
+    const cookieValue = browserCookie(h.localAuth).split('=')[1] ?? '';
     expect(cookieValue).not.toBe(LOCAL_KEY);
     const asBearer = await get('/threads', { bearer: cookieValue });
     expect(asBearer.status).toBe(401);

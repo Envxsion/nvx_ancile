@@ -111,6 +111,8 @@ export const PANELS: Readonly<Record<PanelId, LazyExoticComponent<ComponentType>
   codeServers: lazyChunk(codeServers, 'CodeServers'),
   // BA1: Settings › This computer › Desktop › Follow a checkout.
   followCheckout: lazyChunk(follow, 'FollowCheckout'),
+  // Settings › This computer › Paired browsers.
+  pairedBrowsers: lazyChunk(computer, 'PairedBrowsers'),
 };
 
 /** The panel a row stands for, with its own loading state and its own failure card. */

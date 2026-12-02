@@ -116,6 +116,18 @@ describe('GR14: retries by tier', () => {
     expect(safeToRepeat('send_message')).toBe(false);
     expect(safeToRepeat('Edit')).toBe(true);
   });
+
+  it('AZ1, Auto: a step that would ask or be refused again does not hold the run; the other tiers still hold it', () => {
+    // The gate settles that step again on its real arguments (a decline, or a decision), so nobody has to say so.
+    for (const code of ['step_asks', 'step_denied'] as const)
+      expect(heldForTier('auto', { lines: [line(code)], may_have_run: [] }), code).toBe(0);
+    expect(heldForTier('balanced', { lines: [line('step_asks')], may_have_run: [] })).toBe(1);
+    expect(heldForTier('manual', { lines: [line('step_denied')], may_have_run: [] })).toBe(1);
+    // A step that may have run and cannot be repeated still keeps the run stopped: it is not run twice.
+    expect(
+      heldForTier('auto', { lines: [line('may_have_run')], may_have_run: [{ step: 1, tool: 'email_send' }] }),
+    ).toBe(1);
+  });
 });
 
 describe('the call key', () => {

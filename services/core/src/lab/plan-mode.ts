@@ -21,7 +21,9 @@
  */
 
 import type { LabMode } from '@nvx/contracts';
+import { redactText } from '../obs/redact';
 import type { DecisionResult } from '../permissions/decide';
+import type { NewDecision } from '../permissions/store';
 import type { ThreadRepo } from '../threads/repo';
 
 /** The actions Plan makes ask: a file written and a command run. Reads, searches and the web follow the preset. */
@@ -40,6 +42,30 @@ export const PLAN_WHY = 'Plan mode: every edit and command asks.';
 export const changesThings = (t: { readOnly?: boolean; tier: string } | undefined): boolean =>
   !!t && t.readOnly !== true && t.tier !== 'auto';
 
+/** Does Plan mode make this step ask (an edit or a command, or a hosted tool that changes things)? */
+export const planWouldAsk = (mode: LabMode, action: string, hostedWrite = false): boolean =>
+  mode === 'plan' && (PLAN_ASKS.has(action) || hostedWrite);
+
+/** AZ1: what the engine is told when Plan mode declines a step in the Auto tier, where nobody is asked. */
+export const PLAN_DECLINED_REPLY =
+  'Auto mode did not run this, and nobody was asked: the lab is in Plan mode, so edits and commands wait for Build. Say in your answer what you would change, and carry on with the plan.';
+
+/** AZ1: the log row for that decline. It is written before the gate runs, so the log never says the step was done. */
+export const planDeclinedRow = (
+  step: Pick<NewDecision, 'action' | 'resource' | 'tier'>,
+  by: Pick<NewDecision, 'userId' | 'principal' | 'runId' | 'traceId'>,
+): NewDecision => ({
+  ...by,
+  action: step.action,
+  resource: redactText(step.resource),
+  tier: step.tier,
+  outcome: 'denied',
+  rung: 'policy',
+  policyId: 'az.declined',
+  az: 'declined',
+  note: 'The lab is in Plan mode, where edits and commands wait for Build. Auto did not ask: it declined and carried on with the plan',
+});
+
 /**
  * In Plan, a call the gate would let through asks instead. Nothing else changes. `hostedWrite`: the call is a
  * hosted tool that changes something (changesThings), whatever its action is called.
@@ -50,7 +76,7 @@ export function planCeiling(
   action: string,
   hostedWrite = false,
 ): DecisionResult {
-  if (mode !== 'plan' || d.outcome !== 'allow' || !(PLAN_ASKS.has(action) || hostedWrite)) return d;
+  if (d.outcome !== 'allow' || !planWouldAsk(mode, action, hostedWrite)) return d;
   return {
     outcome: 'ask',
     tier: d.tier === 'critical' ? 'critical' : 'gated',

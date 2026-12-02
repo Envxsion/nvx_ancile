@@ -14,8 +14,10 @@
  *           |  recorded build), with a wide tolerance. Where timing
  *           |  is not trustworthy (the calibration itself varies a
  *           |  lot between runs, or ANCILE_BENCH=skip) the benches
- *           |  skip quietly. Record a new baseline with
- *           |  ANCILE_BENCH=record (keys sorted, so rebases merge).
+ *           |  skip quietly. A bench is the fastest of nine runs, and an
+ *           |  allocating one is a ratio to an allocating loop. Record a
+ *           |  new baseline with ANCILE_BENCH=record (keys sorted, so
+ *           |  rebases merge).
  *  Note     |  No wall clock budget anywhere. Lower the number in
  *           |  budgets.json when a bench gets faster for good.
  * ------------------------------------------------------------------
@@ -57,21 +59,43 @@ function calibrationMs(): number {
   return now() - t0;
 }
 
-function timeMs(fn: () => void, runs = 5): number {
-  fn(); // warm up
-  const xs: number[] = [];
+/**
+ * The second calibration, for a bench that allocates (the fold and the signal bus copy objects): such work runs
+ * against the allocator and the garbage collector, which a busy hosted runner slows far more than it slows plain
+ * arithmetic. Against the arithmetic loop alone, `status.fold` came out 9 times its recorded ratio on a Windows runner
+ * with no change to the code.
+ */
+function allocCalibrationMs(): number {
+  const t0 = now();
+  let o = { a: 0, b: 1, c: 2, d: 3 };
+  for (let i = 0; i < 200_000; i++) o = { ...o, a: i };
+  if (o.a < 0) throw new Error('unreachable');
+  return now() - t0;
+}
+
+/** The best of several runs: a hosted runner's noise only ever adds time, so the fastest run is the cleanest one. */
+function timeMs(fn: () => void, runs = 9): number {
+  for (let i = 0; i < 3; i++) fn(); // warm up, so the optimising compiler has seen it
+  let best = Number.POSITIVE_INFINITY;
   for (let i = 0; i < runs; i++) {
     const t0 = now();
     fn();
-    xs.push(now() - t0);
+    best = Math.min(best, now() - t0);
   }
-  return median(xs);
+  return best;
 }
 
+const spread = (xs: number[]) => Math.max(...xs) / Math.max(Math.min(...xs), 0.0001);
+// The first run of each loop is the compiler warming up, not the machine.
+calibrationMs();
+allocCalibrationMs();
 const cal = Array.from({ length: 5 }, calibrationMs);
-const noisy = Math.max(...cal) / Math.max(Math.min(...cal), 0.0001) > 2.5;
+const allocCal = Array.from({ length: 5 }, allocCalibrationMs);
+const noisy = spread(cal) > 2.5 || spread(allocCal) > 2.5;
 const skip = MODE === 'skip' || noisy;
-const calibration = median(cal);
+const calibrations = { cpu: median(cal), alloc: median(allocCal) };
+/** Which calibration a bench is a ratio to: the allocating ones to the allocating loop. */
+const KIND: Record<string, keyof typeof calibrations> = { 'signal.write': 'alloc', 'status.fold': 'alloc' };
 
 const turn: LiveTurn = {
   runId: 'r',
@@ -130,7 +154,7 @@ describe('DX6: benchmarks against the last recorded build', () => {
 
   for (const [name, fn] of Object.entries(BENCHES))
     it.skipIf(skip)(`${name} stays within ${budgets.tolerance}x of its recorded ratio`, () => {
-      const score = timeMs(fn) / calibration;
+      const score = timeMs(fn) / calibrations[KIND[name] ?? 'cpu'];
       scores[name] = Number(score.toPrecision(3));
       if (MODE === 'record') return;
       expect(

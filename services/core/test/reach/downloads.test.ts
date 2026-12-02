@@ -134,7 +134,10 @@ describe('nothing works inside Downloads', () => {
         runId: 'r',
         traceId: 't',
       });
-      expect(d.outcome).toBe('ask');
+      // In Auto nobody is asked: the gate declines the step with its reason (AZ1). Every other tier asks.
+      if (preset === 'auto')
+        expect(d).toMatchObject({ outcome: 'deny', policyId: expect.stringMatching(/^az[.]/) });
+      else expect(d.outcome).toBe('ask');
     });
   }
 });

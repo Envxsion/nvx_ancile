@@ -16,6 +16,7 @@
 
 import { DesktopGroup } from '../../../desktop/DesktopGroup';
 import { LicenceScreen } from '../../../ops/LicenceScreen';
+import { PairedBrowsers as PairedBrowsersPanel } from '../../../pairing/PairedBrowsers';
 import { LastGood as LastGoodPanel, SafeMode as SafeModePanel } from '../../../safe/RecoveryPanels';
 import { MoveComputer } from '../../../setup/MoveComputer';
 import { StorageGroup } from '../StorageGroup';
@@ -28,3 +29,4 @@ export const Desktop = DesktopGroup;
 export const Moving = MoveComputer;
 export const LastGood = LastGoodPanel;
 export const SafeMode = SafeModePanel;
+export const PairedBrowsers = PairedBrowsersPanel;

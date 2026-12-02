@@ -69,6 +69,8 @@ export const EnvSchema = z
     ANCILE_COCKPIT_DIST: z.string().optional(),
     // "desktop" when the desktop app runs Core (it restarts every service on request).
     ANCILE_RUNTIME: z.string().optional(),
+    /** "1": the desktop's launcher hands Core one line on stdin at start, the secret that pairs its own window. Not a secret itself. */
+    ANCILE_HOST_PIPE: z.string().optional(),
     // Knowledge's Alembic folder, so Core can tell a newer Knowledge schema (the desktop app sets it).
     ANCILE_KNOWLEDGE_MIGRATIONS_DIR: z.string().optional(),
     // The Controller's migrations folder, likewise (the desktop app sets it when the Controller is bundled).
@@ -125,6 +127,23 @@ export const EnvSchema = z
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
+      ),
+
+    // Host names Core answers on besides the Cockpit's own and `localhost`/`127.0.0.1` (comma-separated, no ports):
+    // a Docker service name another container calls Core by, or a reverse proxy's name. Any other Host gets 421
+    // (http/hosts.ts). ANCILE_PUBLIC_URL's host and the hosts of ANCILE_ALLOWED_ORIGINS are allowed without it.
+    ANCILE_ALLOWED_HOSTS: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .refine(
+        (names) => names.every((n) => /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(n)),
+        'must be host names without a scheme or a port, such as core or ancile.example.com',
       ),
 
     ANCILE_MEMORY_REMOTE: z.string().optional(),

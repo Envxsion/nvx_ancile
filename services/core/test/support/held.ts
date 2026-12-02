@@ -39,7 +39,7 @@ import { MemoryRunEventLog } from '../../src/runs/events';
 import { MemorySettings } from '../../src/settings';
 import { MemoryStateStore } from '../../src/state/routes';
 import { readUpdateChannel, setUpdateChannel, UpdateOfferBox, updateRoutes } from '../../src/system/updates';
-import { BROWSER, type Credentials, headersFor, SCRIPT, testLocalAuth } from './local';
+import { BROWSER, type Credentials, headersFor, SCRIPT, testHosts, testLocalAuth } from './local';
 import { testOwnerAction } from './ownerAction';
 
 export const T0 = Date.parse('2026-10-27T10:00:00.000Z');
@@ -206,6 +206,7 @@ export function heldApp(opts: HeldAppOptions = {}) {
   const app = createApp({
     version: 'test',
     localAuth: auth,
+    hosts: testHosts(),
     serviceToken: 'x'.repeat(32),
     events: new MemoryEventBus(),
     runEvents: new MemoryRunEventLog(),

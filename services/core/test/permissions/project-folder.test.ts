@@ -1,4 +1,4 @@
-/**
+﻿/**
  * QF15e, item 4: the notebook's project folder, as the gate sees it.
  * A shell command is read against the folder the shell starts in (not /workspace), a limited-reach folder counts
  * only inside its allowed parts, and a write inside the folder follows the tier as a workspace write does,
@@ -25,6 +25,9 @@ const req = (over: Record<string, unknown> = {}) => ({
   traceId: 't',
   ...over,
 });
+/** AZ1: what a call that used to ask comes to: the others ask the person, Auto declines (nobody is there). */
+const settledOrAsk = (preset: string) =>
+  preset === 'auto' ? { outcome: 'deny' } : { outcome: 'ask', tier: 'critical' };
 const shell = (command: string, over: Record<string, unknown> = {}) =>
   req({
     action: 'shell.exec',
@@ -53,7 +56,7 @@ describe('item 4: the shell is judged against the project folder', () => {
 
   for (const preset of ['balanced', 'auto'] as const satisfies readonly Preset[]) {
     it(`${preset}: through the gate, cat excluded/secret.txt asks in a limited folder and runs in a full one`, async () => {
-      // In Auto a reviewer that is unsure asks; the point is that the read-only list no longer lets it through.
+      // In Auto a reviewer that is unsure cannot clear it, so Auto declines it (AZ1); the point is that the read-only list no longer lets it through.
       const unsure = {
         id: 'fake' as const,
         local: true,
@@ -69,7 +72,9 @@ describe('item 4: the shell is judged against the project folder', () => {
         rung: 'allowlist',
       });
       const lim = await open({ projectFolder: async () => limited });
-      expect((await lim.check(shell('cat excluded/secret.txt'))).outcome).toBe('ask');
+      expect((await lim.check(shell('cat excluded/secret.txt'))).outcome).toBe(
+        preset === 'auto' ? 'deny' : 'ask',
+      );
       expect(await lim.check(shell('cat src/a.ts'))).toMatchObject({ outcome: 'allow', rung: 'allowlist' });
       const all = await open({ projectFolder: async () => full });
       expect(await all.check(shell('cat excluded/secret.txt'))).toMatchObject({
@@ -109,7 +114,7 @@ describe('a hard floor: nothing reaches an excluded part of a limited folder', (
       });
       for (const c of outside) {
         const d = await gate.check(shell(c));
-        expect(d, c).toMatchObject({ outcome: 'ask' });
+        expect(d, c).toMatchObject({ outcome: preset === 'auto' ? 'deny' : 'ask' });
       }
       for (const c of ['cat src/a.ts', 'ls src', 'git status src']) {
         expect((await gate.check(shell(c))).outcome, c).toBe('allow');
@@ -125,7 +130,7 @@ describe('a hard floor: nothing reaches an excluded part of a limited folder', (
         expect(
           (await gate.check(req({ action, toolTier: 'auto', resource: `fs:${DIR}/excluded/s.txt` }))).outcome,
           action,
-        ).toBe('ask');
+        ).toBe(preset === 'auto' ? 'deny' : 'ask');
       expect(
         (await gate.check(req({ action: 'fs.read', toolTier: 'auto', resource: `fs:${DIR}/src/a.ts` })))
           .outcome,
@@ -166,7 +171,7 @@ describe('Claude Code and the native engines: a gate rooted at the project folde
       workspaceRoot: DIR,
       projectFolder: projectAt(folders, `/${DIR.replace(/^\//, '')}`),
     });
-    expect((await gate.check(shell('cat excluded/secret.txt'))).outcome).toBe('ask');
+    expect((await gate.check(shell('cat excluded/secret.txt'))).outcome).toBe('deny');
     expect((await gate.check(shell('cat src/a.ts'))).outcome).toBe('allow');
     // A notebook whose project folder is not this engine's folder gets no project rules from it.
     const other = projectAt(folders, '/home/me/elsewhere');
@@ -197,8 +202,8 @@ describe('bare filenames and an engine rooted inside the project', () => {
   it('cat secret.txt from the root asks in Auto with a yes-saying reviewer; npm test and git status do not', async () => {
     const { folder } = await setup();
     const gate = await gateIn('auto', { reviewer: yes, projectFolder: async () => folder });
-    expect((await gate.check(shell('cat secret.txt'))).outcome).toBe('ask');
-    expect((await gate.check(shell('head -n 3 secret.txt'))).outcome).toBe('ask');
+    expect((await gate.check(shell('cat secret.txt'))).outcome).toBe('deny');
+    expect((await gate.check(shell('head -n 3 secret.txt'))).outcome).toBe('deny');
     expect((await gate.check(shell('npm test'))).outcome).toBe('allow');
     expect((await gate.check(shell('git status'))).outcome).toBe('allow');
     expect((await gate.check(shell('cat nothing-here.txt'))).outcome).toBeDefined();
@@ -223,7 +228,7 @@ describe('bare filenames and an engine rooted inside the project', () => {
       workspaceRoot: `${base}/excluded`,
       projectFolder: inside,
     });
-    expect((await gate.check(shell('cat in.txt'))).outcome).toBe('ask');
+    expect((await gate.check(shell('cat in.txt'))).outcome).toBe('deny');
   });
 });
 
@@ -270,7 +275,7 @@ describe('product decision 2: the project folder counts as workspace', () => {
     it(`${preset}: a write inside the folder asks as a workspace write does, not as a critical one outside`, async () => {
       const without = await gateIn(preset, { grants: EVERYTHING });
       // No folder known: outside the workspace, critical, and no grant satisfies it.
-      expect(await without.check(req())).toMatchObject({ outcome: 'ask', tier: 'critical' });
+      expect(await without.check(req())).toMatchObject(settledOrAsk(preset));
       const gate = await gateIn(preset, { grants: EVERYTHING, projectFolder: async () => full });
       expect((await gate.check(req())).outcome).toBe('allow');
       // Another notebook has no folder.
@@ -280,7 +285,7 @@ describe('product decision 2: the project folder counts as workspace', () => {
       });
       expect(
         await other.check(req({ scope: { threadId: 't', notebookId: 'nb_other', workspaceId: 'w' } })),
-      ).toMatchObject({ outcome: 'ask', tier: 'critical' });
+      ).toMatchObject(settledOrAsk(preset));
     });
 
     it(`${preset}: these still ask, whatever is granted`, async () => {

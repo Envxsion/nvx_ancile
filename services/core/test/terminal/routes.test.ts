@@ -26,6 +26,7 @@ import {
   type Credentials,
   headersFor,
   SCRIPT,
+  testHosts,
   testLocalAuth,
 } from '../support/local';
 import { FakeHelper } from './fake-helper';
@@ -55,6 +56,7 @@ async function setup() {
   const app = createApp({
     version: 'test',
     localAuth: auth,
+    hosts: testHosts(),
     serviceToken: 'x'.repeat(32),
     events: new MemoryEventBus(),
     runEvents: new MemoryRunEventLog(),
@@ -310,6 +312,7 @@ real('a real shell over HTTP and SSE', () => {
     const app = createApp({
       version: 'test',
       localAuth: auth,
+      hosts: testHosts(),
       serviceToken: 'x'.repeat(32),
       events: new MemoryEventBus(),
       runEvents: new MemoryRunEventLog(),

@@ -38,6 +38,9 @@ describe('what the automation tells the gate', () => {
 
 for (const preset of ['balanced', 'hands_off', 'auto'] as const satisfies readonly Preset[]) {
   describe(`${preset}: an automation's append to a note in its own notebook`, () => {
+    // AZ1: where Balanced asks the person, Auto has nobody to ask and declines (a hard stop or a safe choice).
+    const settled = preset === 'auto' ? 'deny' : 'ask';
+
     it('runs without asking, and is recorded in the ledger', async () => {
       const gate = await gateIn(preset);
       const d = await gate.check(base);
@@ -57,14 +60,14 @@ for (const preset of ['balanced', 'hands_off', 'auto'] as const satisfies readon
         scope: { notebookId: 'nb_other', workspaceId: 'w' },
         args: { notebook_id: 'nb_other', title: 'Log', text: 'x' },
       });
-      expect(d.outcome).toBe('ask');
+      expect(d.outcome).toBe(settled);
     });
 
     it('an automation with no notebook of its own still asks', async () => {
       const gate = await gateIn(preset);
       const { ownNotebookId: _o, ...none } = base;
-      expect((await gate.check(none)).outcome).toBe('ask');
-      expect((await gate.check({ ...base, ownNotebookId: null })).outcome).toBe('ask');
+      expect((await gate.check(none)).outcome).toBe(settled);
+      expect((await gate.check({ ...base, ownNotebookId: null })).outcome).toBe(settled);
     });
 
     it('a change that is not an append still asks', async () => {
@@ -74,8 +77,12 @@ for (const preset of ['balanced', 'hands_off', 'auto'] as const satisfies readon
         { action: 'note.delete' },
         { action: 'note.edit' },
         { tool: 'fs_write' },
-      ])
-        expect((await gate.check({ ...base, ...over })).outcome, JSON.stringify(over)).toBe('ask');
+      ]) {
+        // AZ1: inside its own notebook an edit is judged like any edit, and a sure model lets it run in Auto; a delete
+        // is not something Undo covers, so it needs two models and is skipped here.
+        const want = preset === 'auto' && over.action !== 'note.delete' ? 'allow' : settled;
+        expect((await gate.check({ ...base, ...over })).outcome, JSON.stringify(over)).toBe(want);
+      }
     });
 
     it('every other automation action still asks', async () => {
@@ -90,7 +97,7 @@ for (const preset of ['balanced', 'hands_off', 'auto'] as const satisfies readon
             args: { url: 'https://hooks.example/x', body: 'hi' },
           })
         ).outcome,
-      ).toBe('ask');
+      ).toBe(settled);
       expect(
         (
           await gate.check({
@@ -101,7 +108,7 @@ for (const preset of ['balanced', 'hands_off', 'auto'] as const satisfies readon
             args: { notebook_id: 'nb_own' },
           })
         ).outcome,
-      ).toBe('ask');
+      ).toBe(settled);
     });
 
     it('a person or an agent that is not an automation gets no such ease', async () => {

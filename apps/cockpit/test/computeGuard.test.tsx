@@ -195,6 +195,28 @@ describe('this computer, on the Compute screen', () => {
         count: 1,
       }),
     ).toBe('Refused a model call that matched no lab run');
+    // Who was paired, who was taken off, and sign-ins of the old kind that were refused.
+    const session = { at: '', level: null, count: 1 } as const;
+    expect(
+      eventLine({ id: 'p', resource: 'session', kind: 'paired', label: 'Chrome on Windows', ...session }),
+    ).toBe('Chrome on Windows was paired');
+    expect(eventLine({ id: 'q', resource: 'session', kind: 'unpaired', label: null, ...session })).toBe(
+      'A browser was removed',
+    );
+    expect(eventLine({ id: 'r', resource: 'session', kind: 'old_cookie', label: null, ...session })).toBe(
+      'Refused a sign-in of the old kind',
+    );
+    expect(
+      eventLine({
+        id: 's',
+        resource: 'session',
+        kind: 'old_cookie',
+        label: null,
+        at: '',
+        level: null,
+        count: 3,
+      }),
+    ).toBe('Refused 3 sign-ins of the old kind');
     render(
       <ThisComputerView
         state={state()}

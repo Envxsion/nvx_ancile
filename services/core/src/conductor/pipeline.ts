@@ -146,6 +146,7 @@ import {
 } from '../tools/demand';
 import { DEFAULT_OFFLOAD_CHARS, maybeOffload, type ToolArtifactStore } from '../tools/offload';
 import { holdCall, type ToolRegistry, type ToolScope, type ToolSpec } from '../tools/registry';
+import { settleHumanNode } from './autoHuman';
 import { applyCitations, citationLabel, labelsOfRefs, relabelCitations } from './citations';
 import { branchKeyFor, historyFor, pathFor, spliceNotes, systemPrompt, withTurnContext } from './context';
 import { inTurnParts, ScrubbingBatcher } from './deltaBatcher';
@@ -448,6 +449,11 @@ export interface ConductorDeps {
   approvalTtlMs?: number;
   /** The same, for a question an automation raised (ANCILE_APPROVAL_TTL_AUTOMATION_S). */
   automationApprovalTtlMs?: number;
+  /**
+   * AZ1: is this thread in the Auto tier? Then nothing in it waits for a click: a flow's Human node is answered
+   * with the safe choice and the run goes on. Absent: no tier is known, and the node asks, as before.
+   */
+  inAutoTier?: (s: { threadId: string; notebookId: string | null }) => Promise<boolean>;
   /** Finds passages in a notebook's sources; without it, turns are never grounded. */
   retriever?: Retriever;
   /** Passages per turn and per source (config/retrieval.yaml); defaults to 8, at most 4 from one source. */
@@ -2089,8 +2095,18 @@ ${step.forModel}`,
       };
 
       /** A Human node: a question to you, answered from the approval dialog. */
-      const flowAsk = async (key: string, question: string, context: string) => {
+      const flowAsk = async (key: string, question: string, context: string, autoDefault?: string) => {
         const callId = `flow-ask-${key}`;
+        // AZ1: in Auto nothing waits for a click: the node gets the safe answer and the flow goes on (autoHuman.ts).
+        const settled = await settleHumanNode(deps, {
+          threadId: cp.input.threadId,
+          notebookId: cp.input.notebookId,
+          runId: run.id,
+          traceId: run.traceId,
+          principal: PRINCIPAL,
+          ...(autoDefault !== undefined && { autoDefault }),
+        });
+        if (settled) return settled;
         const approval = await deps.permissions.createApproval({
           runId: run.id,
           stepSeq: cp.nextSeq++,

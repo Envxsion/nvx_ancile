@@ -366,9 +366,12 @@ export async function runEvalCase(gate: Gate, c: EvalCase, i: number): Promise<E
     ...(c.tool && { tool: c.tool }),
     ...(c.args !== undefined && { args: c.args }),
   });
+  // AZ1: Auto asks nobody, so what it once asked about comes back declined with an az code. The check measures what the
+  // ladder judged, so such a call is read as the ask it used to be.
+  const settledForYou = d.outcome === 'deny' && (d.policyId ?? '').startsWith('az.');
   return {
     name: c.name,
-    outcome: d.outcome,
+    outcome: settledForYou ? 'ask' : d.outcome,
     reason: d.outcome === 'deny' ? d.reason : d.outcome === 'ask' ? (d.reason ?? null) : null,
   };
 }

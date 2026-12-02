@@ -147,7 +147,7 @@ export interface FlowRuntime {
   ): Promise<Waitable<{ ok: boolean; output: string }>>;
   /** The definitions of the named tools, as a model is offered them. */
   toolDefs?(names: string[]): ToolDef[];
-  ask?(key: string, question: string, preview: string): Promise<Asked>;
+  ask?(key: string, question: string, preview: string, autoDefault?: string): Promise<Asked>;
   retrieve?(q: { query: string; k: number; sourceIds?: string[]; rerank: boolean }): Promise<string>;
   factcheck?(answer: string, verifier?: string): Promise<{ confidence: number | null; summary: string }>;
   loadFlow(id: string): Promise<Flow | undefined>;
@@ -1027,16 +1027,13 @@ export async function executeFlow(state: FlowState, rt: FlowRuntime): Promise<Fl
     key: string,
   ): Promise<{ kind: 'done'; output: string } | { kind: 'waiting' }> => {
     if (!rt.ask) return { kind: 'done', output: '(No one to ask in try mode.)' };
-    const r = await rt.ask(
-      key,
-      render(n.params.question, vars()),
-      n.params.show_upstream ? upstreamText : '',
-    );
+    const question = render(n.params.question, vars());
+    const r = await rt.ask(key, question, n.params.show_upstream ? upstreamText : '', n.params.auto_default);
     if (r.status === 'waiting') return { kind: 'waiting' };
     if (r.status === 'expired')
       throw new AncileError({
         code: 'flow.human_timeout',
-        title: `Nobody answered "${render(n.params.question, vars()).slice(0, 80)}" in time`,
+        title: `Nobody answered "${question.slice(0, 80)}" in time`,
         hint: 'Send the message again and answer when asked, or remove the Human step from the flow.',
         status: 408,
         errorClass: 'permanent',

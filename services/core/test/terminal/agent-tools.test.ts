@@ -152,7 +152,9 @@ describe("terminal_send: the person's own shell", () => {
         tool: 'terminal_send',
         args: { text: 'ls' },
       });
-      expect(d.outcome).toBe('ask');
+      // AZ1: Auto asks nobody; the agent has its own shell, so typing into the person's is declined there.
+      expect(d.outcome).toBe(preset === 'auto' ? 'deny' : 'ask');
+      if (d.outcome === 'deny') expect(d.policyId).toBe('az.declined');
     });
   }
 

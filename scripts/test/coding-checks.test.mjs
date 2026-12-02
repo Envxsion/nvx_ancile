@@ -170,7 +170,7 @@ const C3_FILES = [
 ];
 
 test('C3: no old name, the new name in its place, the similar name untouched, typecheck clean', {
-  skip: !tsc,
+  skip: !tsc && 'TypeScript was not found (set ANCILE_TSC)',
 }, () => {
   const w = start('c3');
   assert.ok(has(failing(verdict('c3', w)), 'no file still holds getUserRecord'));

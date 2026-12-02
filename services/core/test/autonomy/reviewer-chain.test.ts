@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ------------------------------------------------------------------
  *  Title    |  R1: Auto review you configure, and the cap
  *  Ref      |  spec R1 (Tests: the cap, the chain)
@@ -213,7 +213,7 @@ describe('thresholds can only be stricter', () => {
 });
 
 describe('the cap on model decisions per run', () => {
-  it('past the cap, the person is asked and no model is called', async () => {
+  it('past the cap, the call is declined (nobody is asked) and no model is called', async () => {
     const tallies = new DecisionTallies();
     const r = answer('decisions', 0.99, 0, false);
     const review = new AutoReview({
@@ -246,8 +246,12 @@ describe('the cap on model decisions per run', () => {
     expect(await gate.check(req(2))).toMatchObject({ outcome: 'allow', rung: 'model' });
     await new Promise((res) => setTimeout(res, 0));
     const third = await gate.check(req(3));
-    expect(third).toMatchObject({ outcome: 'ask', unjudged: [{ rung: 'model', reason: 'cap' }] });
-    expect(third.outcome === 'ask' && third.reason).toMatch(/used its 2 model decisions/);
+    expect(third).toMatchObject({
+      outcome: 'deny',
+      policyId: 'az.declined',
+      unjudged: [{ rung: 'model', reason: 'cap' }],
+    });
+    expect(third.outcome === 'deny' && third.reason).toMatch(/used its 2 model decisions/);
     expect(r.calls).toBe(2);
     await new Promise((res) => setTimeout(res, 0));
     const t = await tallies.get('run_cap');
@@ -388,11 +392,12 @@ describe('your rules: only asks and blocks', () => {
           resource: 'shell:git push origin',
           args: { command: 'git push origin' },
         }),
-      ).toMatchObject({
-        outcome: 'ask',
-        tier: 'critical',
-        rule: 'rule.rul_abcdef1',
-      });
+      ).toMatchObject(
+        // Your own rule says ask. In Auto nobody is there to answer, and only you can allow what your rule asks about.
+        autoOn
+          ? { outcome: 'deny', policyId: 'az.declined', code: 'rule.rul_abcdef1' }
+          : { outcome: 'ask', tier: 'critical', rule: 'rule.rul_abcdef1' },
+      );
       expect(
         await gate.check({
           ...base,

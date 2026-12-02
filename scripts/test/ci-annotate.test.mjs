@@ -14,9 +14,11 @@ import {
   escapeProperty,
   failureAnnotation,
   LINE_CHARS,
+  nodeTestAnnotation,
   TAIL_LINES,
   tail,
 } from '../ci-annotate.mjs';
+import { annotate } from '../ci-node-reporter.mjs';
 
 /** What GitHub does with the message of a workflow command. */
 const unescapeData = (s) => s.replace(/%0A/g, '\n').replace(/%0D/g, '\r').replace(/%25/g, '%');
@@ -152,4 +154,70 @@ test('through the real runner: a vitest-style annotation is kept and the package
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('a failing node --test file leaves one annotation with its failing tests, the line, and what it printed', () => {
+  const line = nodeTestAnnotation({
+    file: 'scripts/test/a.test.mjs',
+    failures: [
+      { name: 'first one', line: 12, message: 'Expected values to be strictly equal:\n\n1 !== 2' },
+      { name: 'second: one', line: 30, message: 'boom' },
+    ],
+    out: 'a\nb\nc\n',
+  });
+  assert.match(
+    line,
+    /^::error file=scripts\/test\/a\.test\.mjs,line=12,title=node --test%3A first one; second%3A one::/,
+  );
+  const text = unescapeData(line.slice(line.indexOf('::', 8) + 2));
+  assert.match(
+    text,
+    /^2 tests failed in scripts\/test\/a\.test\.mjs:\n- first one \(line 12\): Expected values to be strictly equal:\n- second: one \(line 30\): boom\nLast 3 lines of its output:\na\nb\nc$/,
+  );
+  assert.ok(!line.includes('\n'), 'one line, so GitHub reads it as one command');
+});
+
+test('the node --test reporter prints an annotation per failing file at the end, and nothing off GitHub', async () => {
+  const events = () =>
+    (async function* () {
+      yield { type: 'test:stdout', data: { file: '/r/x.test.mjs', message: 'hello\n' } };
+      yield {
+        type: 'test:fail',
+        data: {
+          file: '/r/x.test.mjs',
+          name: 'one',
+          line: 4,
+          details: { type: 'test', error: new Error('no') },
+        },
+      };
+      yield {
+        type: 'test:fail',
+        data: {
+          file: '/r/x.test.mjs',
+          name: 'suite',
+          line: 1,
+          details: { type: 'suite', error: new Error('1 subtest failed') },
+        },
+      };
+      yield {
+        type: 'test:fail',
+        data: {
+          file: '/r/y.test.mjs',
+          name: 'two',
+          line: 9,
+          details: { type: 'test', error: { message: 'wrapped', cause: new Error('inner') } },
+        },
+      };
+      yield { type: 'test:pass', data: { file: '/r/z.test.mjs', name: 'fine', details: { type: 'test' } } };
+    })();
+  const out = [];
+  for await (const s of annotate(events(), true)) out.push(s);
+  assert.equal(out.length, 2, 'one per failing file; the suite and the passing file add none');
+  assert.ok(out.every((s) => s.startsWith('\n::error ') && s.endsWith('\n')));
+  assert.match(out[0], /file=\/r\/x\.test\.mjs,line=4,title=node --test%3A one::/);
+  assert.match(out[0], /Last 1 line of its output:%0Ahello/);
+  assert.match(out[1], /- two \(line 9\): inner/);
+  const quiet = [];
+  for await (const s of annotate(events(), false)) quiet.push(s);
+  assert.deepEqual(quiet, []);
 });

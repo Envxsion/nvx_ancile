@@ -208,6 +208,7 @@ describe('the registry', () => {
       'privacy.grants',
       'computer.licence',
       'computer.storage',
+      'computer.pairedBrowsers',
       'extensions.automations',
       'extensions.mcpServers',
       'extensions.codingLab',

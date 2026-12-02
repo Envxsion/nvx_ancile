@@ -78,6 +78,16 @@ describe('an agent typing in Your shell', () => {
     it(`asks every time, and is never remembered (${preset})`, async () => {
       const { helper, terminals } = await build(preset);
       const shell = await terminals.openShell({});
+      if (preset === 'auto') {
+        // AZ1: Auto asks nobody. The agent has its own shell, so typing into the person's own is declined,
+        // with nothing typed and no question left open.
+        await expect(
+          terminals.agentType({ terminalId: shell.id, agent: 'Haiku', runId: 'run_1', text: 'echo hi\n' }),
+        ).rejects.toMatchObject({ code: 'terminal.agent_refused' });
+        expect(terminals.get(shell.id)?.asks ?? []).toHaveLength(0);
+        expect(helper.typed).toEqual([]);
+        return;
+      }
       const first = terminals.agentType({
         terminalId: shell.id,
         agent: 'Haiku',

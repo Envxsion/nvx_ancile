@@ -218,7 +218,7 @@ export type GuardStopStraysResult = z.infer<typeof GuardStopStraysResult>;
 export const GuardEvent = z.object({
   id: z.string(),
   at: z.string(),
-  resource: z.enum(['memory', 'disk', 'strays', 'lab']),
+  resource: z.enum(['memory', 'disk', 'strays', 'lab', 'session']),
   kind: z.enum([
     'level',
     'wait',
@@ -230,6 +230,11 @@ export const GuardEvent = z.object({
     'foreign_answer',
     // A model call carried the lab's key but named no lab session Core is following, and was refused.
     'unmatched_call',
+    // A browser was paired (label: its name), or taken off the list (label: its name).
+    'paired',
+    'unpaired',
+    // A cookie made the old way, from the install key, was sent and refused. The count is how many came in the minute.
+    'old_cookie',
   ]),
   /** The level reached, for kind "level". */
   level: z.string().nullable(),

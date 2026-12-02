@@ -92,7 +92,7 @@ git clone https://github.com/Envxsion/nvx_ancile.git && cd nvx_ancile
 pnpm i && pnpm start
 ```
 
-Then open **http://localhost:7701** and a short setup takes you to your first notebook.
+Then open the Cockpit address it prints (`http://<label>.ancile.localhost:7701`; `http://localhost:7701` sends you there) and a short setup takes you to your first notebook.
 
 <details>
 <summary>What <code>pnpm start</code> does, and the repository layout</summary>

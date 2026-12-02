@@ -129,6 +129,8 @@ export interface GrantSource {
 export type DecisionResult =
   | {
       outcome: 'allow';
+      /** AZ1: settled by Auto's zero-touch road: a decision of its own, never the person's remembered answer. */
+      autoSettled?: boolean;
       /** `review`: Auto mode let a call decide() would have asked about run (permissions/auto). */
       via: 'auto' | 'grant' | 'review';
       tier: Tier;
@@ -143,6 +145,8 @@ export type DecisionResult =
     }
   | {
       outcome: 'deny';
+      /** AZ1: settled by Auto's zero-touch road: a decision of its own, never the person's remembered answer. */
+      autoSettled?: boolean;
       /**
        * `scope`: the notebook's or thread's scope (scopes/); `floor`: an Auto
        * mode floor; `mcp_changed`: an MCP tool added or changed after its
@@ -173,6 +177,8 @@ export type DecisionResult =
       /** SC7: the rung that asks. */
       rung?: DecisionRung;
       unjudged?: Unjudged[];
+      /** AZ1: the ladder's models looked and were unsure (not a clear no), and no stronger one settled it. */
+      unsure?: boolean;
       /** SC34: the rule that made it ask, when one did (taint.outward, ntk.ask, safety.harm_intent, floor.…). */
       rule?: string;
       /** SC4: the need-to-know check that asked: kinds of detail, never the text. */

@@ -5,12 +5,16 @@
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type Fixture, fixture, sh } from './helpers';
 
 let fx: Fixture;
+// How long a run waits for the other. The tests where the other run never finishes want it short; the ones where it finishes
+// after a real commit want it long, so a slow runner (the commit alone can take half a second) cannot run the wait out
+// before the commit lands. A wait ends the moment the other run finishes, so a long one costs nothing.
+let waitMs = 500;
 beforeEach(async () => {
-  fx = await fixture({ deps: { waitMs: 500, pollMs: 25 } });
+  fx = await fixture({ deps: { waitMs, pollMs: 25 } });
 });
 afterEach(() => fx.cleanup());
 
@@ -73,6 +77,12 @@ describe('the wait ends and the other run is still going', { timeout: 60_000 }, 
 });
 
 describe('the wait ends because the other run finished', { timeout: 60_000 }, () => {
+  beforeAll(() => {
+    waitMs = 30_000;
+  });
+  afterAll(() => {
+    waitMs = 500;
+  });
   it('a parallel run starts on the new head: whatever was committed meanwhile is in it', async () => {
     await alphaWorking();
     fx.runs.set('run_bravo2', 'live');

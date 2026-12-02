@@ -11,9 +11,14 @@
  * browser starts from. The key is sent as a Bearer token and never printed.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FullConfig } from '@playwright/test';
+import {
+  COCKPIT_HOST_FILE,
+  cockpitHostName,
+  parseCockpitLabel,
+} from '../../packages/contracts/src/cockpit-host';
 
 /**
  * The model every new thread starts on in the suite: the offline test model, the one that obeys /say,
@@ -48,6 +53,21 @@ export const E2E_AUTH_STATE = fileURLToPath(new URL('./.auth/state.json', import
 /** The test profile's install key file: data/e2e/local-api.key, unless E2E_KEY_FILE says otherwise. */
 export const E2E_KEY_FILE =
   process.env.E2E_KEY_FILE ?? fileURLToPath(new URL('../../data/e2e/local-api.key', import.meta.url));
+
+/**
+ * The Cockpit's own host name in this profile (cockpit-host in the data folder beside the key), or null when Core has
+ * not made it yet. A browser is paired, and keeps its session, on that name and never on localhost, so the browsers
+ * the suite starts get the session for both: the one the specs' own API calls use (baseURL) and the one a page
+ * opened on baseURL is sent on to (the dev server redirects it).
+ */
+function readCockpitHost(): string | null {
+  try {
+    const label = parseCockpitLabel(readFileSync(join(dirname(E2E_KEY_FILE), COCKPIT_HOST_FILE), 'utf8'));
+    return label ? cockpitHostName(label) : null;
+  } catch {
+    return null;
+  }
+}
 
 /** The install key, or null when Core has not made it yet. Never log it. */
 function readKey(): string | null {
@@ -135,28 +155,27 @@ async function saveBrowserState(base: string, auth: Record<string, string>): Pro
   const [pair = ''] = setCookie.split(';');
   const eq = pair.indexOf('=');
   const origin = new URL(base).origin;
+  const cockpit = readCockpitHost();
+  const hosts = [new URL(base).hostname, ...(cockpit ? [cockpit] : [])];
+  const ui = [
+    { name: UI_STORE_KEY, value: uiStateWithDefaultModel() },
+    { name: PREFS_STORE_KEY, value: prefsStateNeverAdoptingCore() },
+  ];
   const state = {
-    cookies: [
-      {
-        name: pair.slice(0, eq),
-        value: pair.slice(eq + 1),
-        domain: new URL(base).hostname,
-        path: '/',
-        expires: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
-        httpOnly: true,
-        secure: false,
-        sameSite: 'Strict' as const,
-      },
-    ],
-    origins: [
-      {
-        origin,
-        localStorage: [
-          { name: UI_STORE_KEY, value: uiStateWithDefaultModel() },
-          { name: PREFS_STORE_KEY, value: prefsStateNeverAdoptingCore() },
-        ],
-      },
-    ],
+    cookies: hosts.map((domain) => ({
+      name: pair.slice(0, eq),
+      value: pair.slice(eq + 1),
+      domain,
+      path: '/',
+      expires: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
+      httpOnly: true,
+      secure: false,
+      sameSite: 'Strict' as const,
+    })),
+    origins: [origin, ...(cockpit ? [`http://${cockpit}:${new URL(base).port}`] : [])].map((o) => ({
+      origin: o,
+      localStorage: ui,
+    })),
   };
   mkdirSync(dirname(E2E_AUTH_STATE), { recursive: true });
   writeFileSync(E2E_AUTH_STATE, JSON.stringify(state), { mode: 0o600 });

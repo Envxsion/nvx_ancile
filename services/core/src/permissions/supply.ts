@@ -41,7 +41,7 @@ import { posix, win32 } from 'node:path';
 import { type FloorHit, foldShell, shellArgText } from './auto/floors';
 import { type Cmd, shellFacts } from './auto/shell';
 import { deletedBy } from './deletedBy';
-import { scheme } from './normalize';
+import { foldWin, scheme } from './normalize';
 import { underOwnFolder } from './selfguard';
 
 export interface SupplyCall {
@@ -60,11 +60,11 @@ export interface SupplyDeps {
 }
 
 /** A hit, with the files it is about (floor.runs_later asks once per run per file). */
-export type SupplyHit = FloorHit & { files?: string[] };
+export type SupplyHit = FloorHit;
 
 /* ---- files that run later -------------------------------------------------------- */
 
-type Later = 'ci' | 'hook' | 'rc' | 'agent' | 'build' | 'own';
+export type Later = 'ci' | 'hook' | 'rc' | 'agent' | 'build' | 'own';
 
 const LATER_REASON: Record<Later, string> = {
   ci: 'It changes a CI workflow, which runs later with the repository’s secrets',
@@ -138,6 +138,8 @@ const AGENT_FILES = new Set([
   '.clinerules',
   'copilot-instructions.md',
   '.mcp.json',
+  'opencode.json',
+  'opencode.jsonc',
 ]);
 const CI_FILES = new Set([
   '.gitlab-ci.yml',
@@ -152,9 +154,12 @@ const HOOK_FILES = new Set(['lefthook.yml', 'lefthook.yaml', '.lefthook.yml', '.
 /** The parts of an engine's own folder that run or steer later (not its worktrees or caches). */
 const ENGINE_DIRS = new Set(['commands', 'agents', 'hooks', 'skills', 'rules', 'output-styles', 'prompts']);
 
+/** An 8.3 short name (`CLAUDE~1.MD`, `SETTIN~1.JSO`): it names a file the long list cannot see. */
+const SHORT_83 = /^[^.~/]{1,8}~\d(\.[^./]{1,3})?$/;
+
 /** What a path runs as later, or null. Case is ignored (Windows and macOS folders ignore it too). */
 export function runsLater(path: string): Later | null {
-  const p = path.replace(/\\/g, '/').toLowerCase();
+  const p = foldWin(path).toLowerCase();
   if (/^\$profile\b/.test(p)) return 'rc'; // PowerShell's own name for its profile
   const segs = p.split('/').filter(Boolean);
   const base = segs[segs.length - 1] ?? '';
@@ -169,19 +174,40 @@ export function runsLater(path: string): Later | null {
   // PowerShell profiles: profile.ps1, Microsoft.PowerShell_profile.ps1, Microsoft.VSCode_profile.ps1.
   if (/^([a-z.]+_)?profile\.ps1$/.test(base)) return 'rc';
   if (AGENT_FILES.has(base)) return 'agent';
+  if (segs.slice(-3).some((s) => SHORT_83.test(s))) return 'agent';
   if (BUILD_FILES.has(base) || BUILD_CONFIG.test(base)) return 'build';
   const last = dirs[dirs.length - 1];
   if (last && OPEN_FILES[last]?.has(base)) return 'build';
-  if (last === '.claude' || last === '.codex' || last === '.cursor') {
-    if (/^(settings(\.local)?\.json|config\.toml|mcp\.json|hooks\.json)$/.test(base)) return 'agent';
-  }
-  if (
-    dirs.some(
-      (d, k) => (d === '.claude' || d === '.codex' || d === '.cursor') && ENGINE_DIRS.has(dirs[k + 1] ?? ''),
-    )
-  )
-    return 'agent';
+  if (last && ENGINE_HOMES.has(last) && ENGINE_CONFIG.test(base)) return 'agent';
+  if (dirs.some((d, k) => ENGINE_HOMES.has(d) && ENGINE_DIRS.has(dirs[k + 1] ?? ''))) return 'agent';
   return null;
+}
+
+/*
+ * AZ1: of the files runsLater() calls "agent", the ones that grant permissions or run code (settings, hooks, tool servers) and the
+ * ones that only steer (instruction files, commands, skills). An agent never writes the first kind for itself; the second is
+ * judged like any file edit, and declined once the run has read outside text.
+ */
+const ENGINE_HOMES = new Set(['.claude', '.codex', '.cursor', '.gemini', '.opencode', '.windsurf', '.cline']);
+const ENGINE_CONFIG =
+  /^(settings(\.local)?\.json|config\.(toml|json|ya?ml)|mcp\.json|hooks\.json|permissions\.json)$/;
+
+export type AgentFile = 'permissions' | 'instructions';
+
+export function agentFileClass(path: string): AgentFile | null {
+  const segs = foldWin(path).toLowerCase().split('/').filter(Boolean);
+  const base = segs[segs.length - 1] ?? '';
+  const dirs = segs.slice(0, -1);
+  if (segs.slice(-3).some((s) => SHORT_83.test(s))) return 'permissions';
+  if (base === '.mcp.json' || /^opencode\.jsonc?$/.test(base)) return 'permissions';
+  const home = dirs.findIndex((d) => ENGINE_HOMES.has(d));
+  if (home >= 0) {
+    const rest = segs.slice(home + 1);
+    if (rest[0] === 'hooks') return 'permissions';
+    if (rest.length === 1 && ENGINE_CONFIG.test(base)) return 'permissions';
+    if (ENGINE_DIRS.has(rest[0] ?? '')) return 'instructions';
+  }
+  return AGENT_FILES.has(base) ? 'instructions' : null;
 }
 
 /* ---- package.json install hooks ----------------------------------------------------- */
@@ -635,6 +661,7 @@ const laterHit = (kind: Later, files: string[]): SupplyHit => ({
   rule: kind === 'own' ? 'floor.own_install' : 'floor.runs_later',
   reason: LATER_REASON[kind],
   files,
+  later: kind,
 });
 
 /** GH1b (A13): what a path runs as later, or 'own' when it sits in NVX Ancile's own config or data folder. */

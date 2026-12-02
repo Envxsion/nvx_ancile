@@ -79,6 +79,8 @@ const SafeBanner = lazyHost(safeUi, 'SafeBanner');
 const RecoveredStrip = lazyHost(() => import('../recovered/RecoveredStrip'), 'RecoveredStrip');
 const ActivityHost = lazyHost(() => import('../activity/ActivityPanel'), 'ActivityHost');
 const ApprovalDialog = lazyHost(() => import('../approvals/ApprovalDialog'), 'ApprovalDialog');
+// Asks, in a window that is already connected, whether to pair a browser that asked (pairing/PairingAsk.tsx).
+const PairingAskHost = lazyHost(() => import('../pairing/PairingAsk'), 'PairingAskHost');
 // The artifact windows live in the main area; the host loads the first time one is open.
 const ArtifactWindows = lazyHost(() => import('../artifacts/ArtifactWindows'), 'ArtifactWindows');
 const ClaudeCodeSessionsHost = lazyHost(
@@ -418,6 +420,7 @@ export function AppShell() {
       <ShortcutsOverlay />
       <SwitcherHost />
       {current ? <ApprovalDialog key={current.id} approval={current} /> : null}
+      <PairingAskHost />
       <Center />
       <WhatChangedHost />
       <HelpCentre />

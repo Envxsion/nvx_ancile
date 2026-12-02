@@ -54,7 +54,9 @@ export function eventLine(e: GuardEvent): string {
         ? 'Disk space'
         : e.resource === 'lab'
           ? 'The lab'
-          : 'Processes';
+          : e.resource === 'session'
+            ? 'Sign-in'
+            : 'Processes';
   switch (e.kind) {
     case 'level':
       return `${thing} ${LEVEL_WORD[e.level ?? ''] ?? 'changed'}`;
@@ -72,6 +74,14 @@ export function eventLine(e: GuardEvent): string {
       return `The lab was answered by something else (${e.label ?? 'a request'}) and was stopped`;
     case 'unmatched_call':
       return 'Refused a model call that matched no lab run';
+    case 'paired':
+      return `${e.label ?? 'A browser'} was paired`;
+    case 'unpaired':
+      return `${e.label ?? 'A browser'} was removed`;
+    case 'old_cookie':
+      return e.count && e.count > 1
+        ? `Refused ${e.count} sign-ins of the old kind`
+        : 'Refused a sign-in of the old kind';
   }
 }
 

@@ -62,6 +62,15 @@ async function app(opts: { gate?: RedGate; mode?: 'plan' | 'build' } = {}) {
 }
 
 describe('POST /lab/shell', () => {
+  it('in Auto the person’s own command still asks (a confirm): nobody else is there to ask, and it is not declined (AZ1)', async () => {
+    const t = await app({ gate: await gateIn('auto') });
+    const first = await t.post({ thread_id: 'thr_1', command: 'echo made> made.txt' });
+    expect(first.status).toBe(200);
+    expect(await first.json()).toMatchObject({ state: 'asks', command: 'echo made> made.txt' });
+    expect(existsSync(join(ws, 'labs', 'thr_1', 'made.txt'))).toBe(false);
+    const second = await t.post({ thread_id: 'thr_1', command: 'echo made> made.txt', confirm: true });
+    expect(await second.json()).toMatchObject({ state: 'ran', exit_code: 0 });
+  });
   it('asks first: nothing runs until the person says yes to that exact command, then it runs in the lab folder', async () => {
     const t = await app();
     const first = await t.post({ thread_id: 'thr_1', command: 'echo made> made.txt' });

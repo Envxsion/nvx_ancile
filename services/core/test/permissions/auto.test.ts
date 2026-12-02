@@ -383,12 +383,14 @@ describe('the gate in the Auto preset', () => {
     expect((await store.listDecisions(1))[0]?.outcome).toBe('auto');
   });
 
-  it('asks in a group, and blocks on a floor with the rule as the policy id', async () => {
+  it('declines what the reviewer is unsure of (nobody is asked), and blocks on a floor with the rule as the policy id', async () => {
     const { gate, store } = gateWith([fixed(0.5, 0)]);
+    // AZ1: an unsure answer with no larger model is the safe choice, not a question in a group.
     expect(await gate.check(req({ resource: 'shell:./deploy.sh' }))).toMatchObject({
-      outcome: 'ask',
-      batchId: 'apb_run1_1',
+      outcome: 'deny',
+      policyId: 'az.declined',
     });
+    expect((await store.listDecisions(1))[0]).toMatchObject({ az: 'declined', outcome: 'policy_deny' });
     expect(await gate.check(req({ resource: 'shell:rm -rf /' }))).toMatchObject({
       outcome: 'deny',
       via: 'floor',
@@ -399,14 +401,17 @@ describe('the gate in the Auto preset', () => {
     });
   });
 
-  it('critical always asks, whatever the reviewer says', async () => {
-    const { gate } = gateWith([fixed(1, 0)]);
+  it('a critical call is never allowed by the reviewer alone, and nobody is asked (AZ1)', async () => {
+    const { gate, store } = gateWith([fixed(1, 0)]);
+    // Terminating a node destroys its disk: a hard stop, whatever the reviewer says.
     expect(
       await gate.check(req({ action: 'compute.terminate', resource: 'node:n1', toolTier: 'critical' })),
-    ).toMatchObject({
-      outcome: 'ask',
-      tier: 'critical',
-    });
+    ).toMatchObject({ outcome: 'deny', policyId: 'az.no_undo' });
+    expect((await store.listDecisions(1))[0]).toMatchObject({ az: 'refused' });
+    // Another critical call: one sure model is one key. With no stronger model to check it, it is declined.
+    expect(
+      await gate.check(req({ action: 'notify.send', resource: 'notify:local', toolTier: 'critical' })),
+    ).toMatchObject({ outcome: 'deny', policyId: 'az.declined' });
   });
 
   it('does nothing in other presets', async () => {

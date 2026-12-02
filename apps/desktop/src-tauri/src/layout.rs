@@ -11,6 +11,12 @@
 //           |  Mac, ~/.local/share on Linux). Ports prefer a fixed set
 //           |  so bookmarks keep working, and fall back to any free
 //           |  port when one is taken.
+//           |  The window opens on the Cockpit's own host name,
+//           |  <label>.ancile.localhost (packages/contracts/src/
+//           |  cockpit-host.ts), never on 127.0.0.1: a session cookie
+//           |  belongs to a name, and other apps share the loopback ones.
+//           |  The label is made once and kept in <data>/cockpit-host,
+//           |  the same file Core reads; whoever starts first makes it.
 //  Note     |  ANCILE_DESKTOP_DATA_DIR and ANCILE_DESKTOP_PORT_BASE
 //           |  move both, so a test run never touches your workspace.
 //           |  FC1: `CodePaths` is where each service's code and the
@@ -19,6 +25,7 @@
 //           |  data folder and the ports never depend on it.
 // ------------------------------------------------------------------
 
+use rand::RngCore;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 
@@ -39,6 +46,8 @@ pub struct Layout {
     pub data: PathBuf,
     pub logs: PathBuf,
     pub ports: Ports,
+    /// The Cockpit's label (cockpit-host in the data folder), or None when it could not be made or read.
+    pub cockpit_label: Option<String>,
 }
 
 /// The ports NVX Ancile prefers on the desktop. Away from the dev stack
@@ -73,11 +82,13 @@ impl Layout {
             lab: free(base + 30),
             postgres: free(base + 33),
         };
+        let cockpit_label = ensure_label(&data).ok();
         Ok(Self {
             sidecars: resources.join("sidecars"),
             data,
             logs,
             ports,
+            cockpit_label,
         })
     }
 
@@ -89,8 +100,80 @@ impl Layout {
         self.sidecar(rel).exists()
     }
 
+    /// Core on the loopback address: what the shell and the services call (not what a browser opens).
     pub fn core_url(&self) -> String {
         format!("http://127.0.0.1:{}", self.ports.core)
+    }
+
+    /// The address the window opens on: the Cockpit's own host name, same port. Without a label (the data folder
+    /// could not be written) it is the loopback address, which Core sends a browser on from anyway.
+    pub fn cockpit_url(&self) -> String {
+        match &self.cockpit_label {
+            Some(label) => format!("http://{label}{COCKPIT_HOST_SUFFIX}:{}", self.ports.core),
+            None => self.core_url(),
+        }
+    }
+}
+
+/// The file in the data folder that holds the label, and what follows it in the host name.
+const COCKPIT_HOST_FILE: &str = "cockpit-host";
+const COCKPIT_HOST_SUFFIX: &str = ".ancile.localhost";
+const LABEL_ALPHABET: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
+
+fn is_label(s: &str) -> bool {
+    s.len() == 16 && s.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+}
+
+/// 80 random bits as 16 characters of a 32-letter alphabet (every 5 bits is one character).
+fn new_label() -> String {
+    let mut bytes = [0u8; 10];
+    rand::thread_rng().fill_bytes(&mut bytes);
+    label_from(&bytes)
+}
+
+fn label_from(bytes: &[u8; 10]) -> String {
+    let mut out = String::with_capacity(16);
+    let (mut bits, mut value) = (0u32, 0u32);
+    for b in bytes {
+        value = (value << 8) | u32::from(*b);
+        bits += 8;
+        while bits >= 5 {
+            out.push(LABEL_ALPHABET[((value >> (bits - 5)) & 31) as usize] as char);
+            bits -= 5;
+        }
+        value &= (1 << bits) - 1;
+    }
+    out
+}
+
+/// The label in the data folder, or None: no file yet, or something that is not a label.
+pub fn read_label(data: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(data.join(COCKPIT_HOST_FILE)).ok()?;
+    let label = text.trim();
+    is_label(label).then(|| label.to_string())
+}
+
+/// The label for this data folder: read it, or make it. Written whole under a temporary name and linked into place,
+/// which never replaces one that is already there, so Core starting at the same moment ends with the same label.
+pub fn ensure_label(data: &Path) -> std::io::Result<String> {
+    if let Some(label) = read_label(data) {
+        return Ok(label);
+    }
+    std::fs::create_dir_all(data)?;
+    let label = new_label();
+    let path = data.join(COCKPIT_HOST_FILE);
+    let tmp = data.join(format!("{COCKPIT_HOST_FILE}.{}.tmp", std::process::id()));
+    std::fs::write(&tmp, format!("{label}\n"))?;
+    let linked = std::fs::hard_link(&tmp, &path);
+    let _ = std::fs::remove_file(&tmp);
+    match linked {
+        Ok(()) => Ok(label),
+        // Someone made it first, or hard links are not available here (some file systems): theirs if it is a label,
+        // else ours is written in place (a file that is not a label is replaced).
+        Err(_) => match read_label(data) {
+            Some(theirs) => Ok(theirs),
+            None => std::fs::write(&path, format!("{label}\n")).map(|()| label),
+        },
     }
 }
 
@@ -268,5 +351,57 @@ mod tests {
         let got = free(port);
         assert_ne!(got, port);
         assert!(TcpListener::bind(("127.0.0.1", got)).is_ok());
+    }
+
+    #[test]
+    fn a_label_is_sixteen_characters_of_the_agreed_alphabet_and_the_same_as_cores() {
+        // The same arithmetic as Core's newCockpitLabel (services/core/src/http/cockpitHost.ts): 5 bits a character.
+        assert_eq!(label_from(&[0u8; 10]), "aaaaaaaaaaaaaaaa");
+        assert_eq!(label_from(&[0xffu8; 10]), "7777777777777777");
+        assert_eq!(
+            label_from(&[0x00, 0x44, 0x32, 0x14, 0xc7, 0x42, 0x54, 0xb6, 0x35, 0xcf]),
+            "abcdefghijklmnop"
+        );
+        let made = new_label();
+        assert!(is_label(&made));
+        assert_ne!(made, new_label());
+    }
+
+    #[test]
+    fn the_window_opens_on_the_cockpits_own_name_and_never_on_the_loopback_one() {
+        let dir = std::env::temp_dir().join(format!("ancile-label-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let first = ensure_label(&dir).unwrap();
+        assert!(is_label(&first));
+        // Read again, never made again; a damaged file is replaced.
+        assert_eq!(ensure_label(&dir).unwrap(), first);
+        std::fs::write(dir.join(COCKPIT_HOST_FILE), "not a label").unwrap();
+        let second = ensure_label(&dir).unwrap();
+        assert!(is_label(&second));
+        assert_eq!(read_label(&dir).as_deref(), Some(second.as_str()));
+        let layout = Layout {
+            sidecars: PathBuf::new(),
+            data: dir.clone(),
+            logs: dir.join("logs"),
+            ports: Ports {
+                postgres: 1,
+                core: 17700,
+                knowledge: 2,
+                controller: 3,
+                lab: 4,
+            },
+            cockpit_label: Some(second.clone()),
+        };
+        assert_eq!(
+            layout.cockpit_url(),
+            format!("http://{second}.ancile.localhost:17700")
+        );
+        assert_eq!(layout.core_url(), "http://127.0.0.1:17700");
+        let none = Layout {
+            cockpit_label: None,
+            ..layout
+        };
+        assert_eq!(none.cockpit_url(), "http://127.0.0.1:17700");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -68,6 +68,17 @@ const packages = workspaceDirs()
     where: relative(ROOT, dir).replace(/\\/g, '/'),
   }));
 
+/**
+ * Leave once everything printed has been written. On Linux and macOS a runner's stdout is a pipe, and `process.exit()`
+ * drops what the pipe has not taken yet: with a long log (a package's whole output is written in one piece) the last
+ * annotations were lost and the job ended with only "Process completed with exit code 1". Windows writes pipes at once,
+ * which is why only Linux and macOS lost them. A write's callback runs after every write before it.
+ */
+function leave(code) {
+  process.exitCode = code;
+  process.stdout.write('', () => process.stderr.write('', () => process.exit(code)));
+}
+
 // A failure of the runner itself, not of a package, must be said in the annotations too: without this the job ends with
 // only "Process completed with exit code 1".
 for (const event of ['uncaughtException', 'unhandledRejection']) {
@@ -75,7 +86,7 @@ for (const event of ['uncaughtException', 'unhandledRejection']) {
     const what = event === 'uncaughtException' ? 'an unhandled error' : 'an unhandled promise rejection';
     if (ON_GITHUB) console.log(crashAnnotation(`The test runner stopped on ${what}`, err));
     console.error(err);
-    process.exit(1);
+    leave(1);
   });
 }
 
@@ -83,7 +94,8 @@ if (packages.length === 0) {
   const why = `No workspace package has a "${script}" script.`;
   if (ON_GITHUB) console.log(crashAnnotation(why, why));
   console.error(why);
-  process.exit(1);
+  leave(1);
+  await new Promise(() => {}); // leave() ends the process once the output is written
 }
 console.log(`Running "${script}" in ${packages.length} packages, ${JOBS} at a time.`);
 
@@ -172,6 +184,6 @@ if (failed.length) {
   console.error(
     `\n${failed.length} of ${packages.length} packages failed ${script}: ${failed.sort().join(', ')}`,
   );
-  process.exit(1);
-}
-console.log(`\nAll ${packages.length} packages passed ${script}.`);
+  // Not process.exit(): it would drop whatever the pipe has not taken yet (see `leave`).
+  process.exitCode = 1;
+} else console.log(`\nAll ${packages.length} packages passed ${script}.`);

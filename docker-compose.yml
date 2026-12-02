@@ -91,6 +91,8 @@ services:
       ANCILE_HOST: 0.0.0.0
       ANCILE_PORT: 7700
       ANCILE_PUBLIC_URL: ${ANCILE_PUBLIC_URL:-http://localhost:7700}
+      # The other containers call Core by this name (Knowledge, the lab, research). Any other Host gets 421.
+      ANCILE_ALLOWED_HOSTS: ${ANCILE_ALLOWED_HOSTS:-core}
       ANCILE_SECRET_KEY: ${ANCILE_SECRET_KEY:?set ANCILE_SECRET_KEY in .env}
       ANCILE_PASSPHRASE_REQUIRED: ${ANCILE_PASSPHRASE_REQUIRED:-false}
       ANCILE_DATA_DIR: /data

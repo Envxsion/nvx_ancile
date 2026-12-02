@@ -132,10 +132,11 @@ describe('A10: through the real gate in Auto', () => {
   it('a split or a build goes to the reviewer (and asks with an unsure one); a routine step reaches no model', async () => {
     const spy = new Spy();
     const gate = await gateIn('auto', { reviewer: spy });
-    expect((await gate.check(req(`echo x ${AMP} del notes.txt`, 'posix'))).outcome).toBe('ask');
-    expect((await gate.check(req(`echo 'x ${AMP} whoami'`, 'cmd'))).outcome).toBe('ask');
-    expect((await gate.check(req('npm test', 'posix'))).outcome).toBe('ask');
-    expect((await gate.check(req('node scripts/build.mjs', 'posix'))).outcome).toBe('ask');
+    // AZ1: an unsure reviewer cannot clear them, so Auto declines them (nobody is asked).
+    expect((await gate.check(req(`echo x ${AMP} del notes.txt`, 'posix'))).outcome).toBe('deny');
+    expect((await gate.check(req(`echo 'x ${AMP} whoami'`, 'cmd'))).outcome).toBe('deny');
+    expect((await gate.check(req('npm test', 'posix'))).outcome).toBe('deny');
+    expect((await gate.check(req('node scripts/build.mjs', 'posix'))).outcome).toBe('deny');
     expect(spy.calls).toHaveLength(4);
     const d = await gate.check(req('mkdir -p src/utils', 'posix'));
     expect(d.outcome).toBe('allow');

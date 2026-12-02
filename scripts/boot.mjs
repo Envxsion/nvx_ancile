@@ -33,7 +33,17 @@ import { forwardLogs, startControl, stopChild } from './control.mjs';
 import { cockpitStale } from './lib/built.mjs';
 import { cargoOnPath, ensureHelper } from './lib/ptyhelper.mjs';
 import { c, killTree, mark, probe, ROOT, readEnv, run, sleep, startPrefixed } from './lib.mjs';
-import { keyFileIn, openBrowser, pairUrl, readKeyFile } from './local-api.mjs';
+import {
+  askYesNo,
+  cockpitAddress,
+  confirmInTerminal,
+  describeRequest,
+  ensureCockpitLabel,
+  keyFileIn,
+  openBrowser,
+  pairUrl,
+  readKeyFile,
+} from './local-api.mjs';
 import {
   AGENT_DIR,
   agentEnv,
@@ -249,6 +259,9 @@ header('Starting services');
 // Core makes its install key the first time it starts in this data folder (docs/api.md): note whether this is it.
 const keyFile = keyFileIn(env.ANCILE_DATA_DIR);
 const firstRun = !existsSync(keyFile);
+// The Cockpit's own host name, made before any service starts so the address printed below is the one a browser
+// is opened on: a session cookie belongs to a name, and every other app on this computer shares localhost.
+ensureCockpitLabel(env.ANCILE_DATA_DIR);
 const services = [
   {
     name: 'controller',
@@ -450,7 +463,7 @@ for (const s of children) watchExit(s);
 const port = env.ANCILE_PORT ?? 7700;
 console.log(`\n  ${mark.ok} NVX Ancile is starting ${elapsed()}`);
 console.log(
-  `    Cockpit (${built ? 'built' : 'dev'})${built ? ' ' : '  '}${c.signal(`http://localhost:${env.COCKPIT_PORT ?? 7701}`)}`,
+  `    Cockpit (${built ? 'built' : 'dev'})${built ? ' ' : '  '}${c.signal(cockpitAddress(`http://localhost:${env.COCKPIT_PORT ?? 7701}`, env.ANCILE_DATA_DIR))}`,
 );
 console.log(`    Core API       ${c.dim(`http://localhost:${port}/api/v1`)}`);
 console.log(`    Health         ${c.dim(`http://localhost:${port}/health`)}`);
@@ -486,9 +499,24 @@ if (
     for (let i = 0; i < 150 && !stopping; i++) {
       if ((await answers(`${coreUrl}/ready`)) && (await answers(cockpitUrl)) && readKeyFile(keyFile)) {
         try {
-          const url = await pairUrl({ coreUrl, key: readKeyFile(keyFile), where: cockpitUrl });
-          if (await openBrowser(url))
-            console.log(`\n  ${mark.ok} Opened your browser and connected it to NVX Ancile`);
+          const key = readKeyFile(keyFile);
+          const url = await pairUrl({ coreUrl, key, where: cockpitUrl, dataDir: env.ANCILE_DATA_DIR });
+          if (await openBrowser(url)) {
+            console.log(`\n  ${mark.ok} Opened your browser. It waits for you to confirm it here.`);
+            // Nothing is paired on a first start, so this terminal is where the request is answered.
+            const outcome = await confirmInTerminal({
+              coreUrl,
+              key,
+              ask: (r) =>
+                askYesNo(
+                  `\n  ${mark.warn} A browser asks to be paired as you:\n      ${describeRequest(r)}.\n    The browser shows the same code. Pair it? [y/N] `,
+                ),
+            });
+            if (outcome === 'confirmed')
+              console.log(`\n  ${mark.ok} Paired. Remove it any time in Settings.`);
+            else if (outcome !== 'declined')
+              console.log(`\n  ${mark.warn} Nobody answered. Run \`pnpm pair\` to try again.`);
+          }
         } catch (e) {
           console.log(
             `\n  ${mark.warn} Could not connect your browser: ${e.message} Run \`pnpm pair\` when it is up.`,

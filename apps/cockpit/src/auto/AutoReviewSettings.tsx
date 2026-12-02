@@ -43,6 +43,7 @@ import { notify } from '../state/notify';
 import { useUi } from '../state/ui';
 import { LoadFailed } from '../ui/LoadFailed';
 import { Skeleton } from '../ui/primitives';
+import { AutoDecided } from './AutoDecided';
 import { useAutonomySettings, useSetTier } from './tiers';
 
 /* ---- every private notebook ------------------------------------------------------- */
@@ -653,19 +654,23 @@ export function AutoReviewSettings() {
     onError: failed('The rule did not change'),
   });
   return (
-    <AutoReviewView
-      status={view.isPending ? 'pending' : view.isError || !view.data ? 'error' : 'ready'}
-      config={view.data}
-      models={models.data ?? []}
-      error={view.error}
-      saving={save.isPending || addRule.isPending || patchRule.isPending}
-      preview={preview}
-      onSave={(patch) => save.mutate(patch)}
-      onPreview={(d) => previewRule.mutate(d)}
-      onAddRule={(d, broad) => addRule.mutate({ d, broad })}
-      onToggleRule={(id, enabled) => patchRule.mutate({ id, enabled })}
-      onRemoveRule={(id) => patchRule.mutate({ id, remove: true })}
-      onRetry={() => view.refetch()}
-    />
+    <>
+      <AutoReviewView
+        status={view.isPending ? 'pending' : view.isError || !view.data ? 'error' : 'ready'}
+        config={view.data}
+        models={models.data ?? []}
+        error={view.error}
+        saving={save.isPending || addRule.isPending || patchRule.isPending}
+        preview={preview}
+        onSave={(patch) => save.mutate(patch)}
+        onPreview={(d) => previewRule.mutate(d)}
+        onAddRule={(d, broad) => addRule.mutate({ d, broad })}
+        onToggleRule={(id, enabled) => patchRule.mutate({ id, enabled })}
+        onRemoveRule={(id) => patchRule.mutate({ id, remove: true })}
+        onRetry={() => view.refetch()}
+      />
+      {/* AZ1: what Auto decided for you; closed, and drawn only when it decided something. */}
+      <AutoDecided />
+    </>
   );
 }

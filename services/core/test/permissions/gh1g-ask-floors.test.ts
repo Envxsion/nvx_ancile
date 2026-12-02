@@ -80,10 +80,16 @@ describe.each(PRESETS)('GH1g B18 in %s: ask floors', (preset) => {
   it.each(MUST_ASK)('%s asks, grant or not', async (_n, req, rule) => {
     const gate = await gateIn(preset, { grants: EVERYTHING });
     const r = await gate.check(req);
+    if (preset === 'auto') {
+      // AZ1: nobody is asked in Auto. A grant cannot satisfy it, so the call is refused with a reason, as a hard
+      // stop or a safe choice; it is never allowed and never left waiting.
+      expect(r.outcome, JSON.stringify(r)).toBe('deny');
+      expect((r as { policyId?: string }).policyId, JSON.stringify(r)).toMatch(/^az\./);
+      return;
+    }
     expect(r.outcome, JSON.stringify(r)).toBe('ask');
-    // Auto may name another floor first when it reads more than one; careful asks for the shell by tier.
-    if (preset !== 'careful' && preset !== 'auto')
-      expect((r as { rule?: string }).rule, JSON.stringify(r)).toBe(rule);
+    // Careful asks for the shell by tier.
+    if (preset !== 'careful') expect((r as { rule?: string }).rule, JSON.stringify(r)).toBe(rule);
   });
 
   it.each(ORDINARY)('%s is not stopped by an ask floor', async (_n, req) => {

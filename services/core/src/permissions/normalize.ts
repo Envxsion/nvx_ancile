@@ -35,6 +35,22 @@ export interface NormalizeOptions {
   fs?: FsProbe;
 }
 
+/**
+ * AZ1: Windows reads `CLAUDE.md.`, `CLAUDE.md `, `CLAUDE.md::$DATA` and `CLAUDE.md:stream` as `CLAUDE.md`. Fold them to the
+ * name the disk will use, so no spelling walks past a list of names. A drive letter keeps its colon.
+ */
+export function foldWin(path: string): string {
+  return path
+    .replace(/\\/g, '/')
+    .split('/')
+    .map((seg, i) => {
+      if (seg === '' || seg === '.' || seg === '..' || (i <= 1 && /^[a-zA-Z]:$/.test(seg))) return seg;
+      const noStream = seg.replace(/:.*$/, '');
+      return noStream.replace(/[. ]+$/, '') || noStream;
+    })
+    .join('/');
+}
+
 export function scheme(resource: string): string {
   const i = resource.indexOf(':');
   return i > 0 ? resource.slice(0, i) : '';
@@ -66,7 +82,8 @@ export async function normalizeFsPath(raw: string, opts: NormalizeOptions): Prom
   if (path.split('/').some((seg) => seg === '..')) {
     return { ok: false, reason: 'path_escape', detail: `"${raw}" uses ".." to leave its directory` };
   }
-  let p = posix.normalize(path);
+  // AZ1: the name the disk will use (no trailing dot or space, no :stream), so a list of names cannot be walked past.
+  let p = posix.normalize(foldWin(path));
   if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
   const real = await realOrNearest(p, opts.fs);
   const root = posix.normalize(opts.workspaceRoot);

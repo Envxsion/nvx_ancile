@@ -123,6 +123,13 @@ const testCommandsOf =
     return [...out].slice(-3);
   };
 
+/**
+ * Who a worktree's setup command is asked as. The person's own press on Run setup is a person's answer, a confirm in every tier;
+ * a setup the run starts by itself is the run's, and in Auto it is settled without asking (AZ1).
+ */
+export const setupPrincipal = (confirmed: boolean | undefined): string =>
+  confirmed ? 'person:worktree-setup' : 'agent:worktree';
+
 export class Rp2a {
   private svc: WorktreeService | null = null;
   private w: WorktreeWiring | null = null;
@@ -153,7 +160,7 @@ export class Rp2a {
         );
         const req: GateRequest = {
           userId: w.owner.userId,
-          principal: 'agent:worktree',
+          principal: setupPrincipal(c.confirmed),
           action: mapped.action,
           resource: mapped.resource,
           toolTier: mapped.tier,

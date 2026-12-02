@@ -67,12 +67,16 @@ const post = (run: string) =>
   });
 
 describe.each(PRESETS)('GH1g B19 in %s: clearing a thread', (preset) => {
+  // AZ1: where the other presets ask the person, Auto declines (nobody is there); the rule is its `code` then.
+  const settled = preset === 'auto' ? 'deny' : 'ask';
+  const ruleOf = (d: unknown) =>
+    (d as { rule?: string; code?: string }).rule ?? (d as { code?: string }).code;
   it('a cleared thread stops asking for outward calls; an owner action and a reason are required', async () => {
     const gate = await gateIn(preset, { grants: EVERYTHING });
     await gate.check(page('run_c1'));
     const tainted = await gate.check(post('run_c2'));
-    expect(tainted.outcome, 'tainted thread asks').toBe('ask');
-    expect((tainted as { rule?: string }).rule).toBe('taint.outward');
+    expect(tainted.outcome, 'tainted thread asks').toBe(settled);
+    expect(ruleOf(tainted)).toBe('taint.outward');
 
     // Not the person: refused, and nothing changes.
     await expect(gate.taint.clearThread('thr_c', 'trust it', null as never)).rejects.toMatchObject({
@@ -81,7 +85,7 @@ describe.each(PRESETS)('GH1g B19 in %s: clearing a thread', (preset) => {
     await expect(gate.taint.clearThread('thr_c', 'x', testOwnerAction())).rejects.toMatchObject({
       code: 'request.invalid',
     });
-    expect((await gate.check(post('run_c3'))).outcome).toBe('ask');
+    expect((await gate.check(post('run_c3'))).outcome).toBe(settled);
 
     const out = await gate.taint.clearThread(
       'thr_c',
@@ -91,10 +95,10 @@ describe.each(PRESETS)('GH1g B19 in %s: clearing a thread', (preset) => {
     expect(out?.first_action).toBe('web.fetch');
     // The thread's later runs are not tainted any more.
     const after = await gate.check(post('run_c4'));
-    expect((after as { rule?: string }).rule ?? '').not.toBe('taint.outward');
+    expect(ruleOf(after) ?? '').not.toBe('taint.outward');
     // Reading a page again taints again.
     await gate.check(page('run_c4'));
-    expect(((await gate.check(post('run_c5'))) as { rule?: string }).rule).toBe('taint.outward');
+    expect(ruleOf(await gate.check(post('run_c5')))).toBe('taint.outward');
     // The history keeps what was cleared, when and why.
     const history = await gate.taint.clears('thr_c');
     expect(history).toHaveLength(1);

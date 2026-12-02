@@ -4,11 +4,11 @@
  *  ID       |  core
  * ------------------------------------------------------------------
  *  Purpose  |  Boot in an order that fails early and clearly:
- *           |  environment → tracing → database (with retry) →
+ *           |  environment â†’ tracing â†’ database (with retry) â†’
  *           |  backup and migrations (db/prepare.ts; a database it
  *           |  cannot safely open shows the start-up screen instead,
- *           |  system/startup.ts) → owner → configuration → secrets and
- *           |  models → permissions → run worker → supervisor → HTTP.
+ *           |  system/startup.ts) â†’ owner â†’ configuration â†’ secrets and
+ *           |  models â†’ permissions â†’ run worker â†’ supervisor â†’ HTTP.
  *           |  Boot tests have already run (scripts/boot.mjs) before
  *           |  this process is started in strict mode.
  *           |  `--preflight` (the desktop app, before Knowledge
@@ -203,10 +203,10 @@ import { DEFAULT_SUPERVISOR, startSupervisor } from './health/supervisor';
 import { historyRoutes } from './history/routes';
 import { HistoryMarks } from './history/service';
 import { createHistory } from './history/wire';
-import { cockpitOrigins } from './http/guard';
-import { ensureLocalKey, LocalAuth } from './http/localAuth';
+import { startLocalAccess } from './http/localSetup';
 import { PgNonceStore } from './http/nonce';
 import { requireOwnerAction } from './http/owner';
+import { sessionEvents } from './http/sessionEvents';
 import { imageRoutes } from './images/routes';
 import { ImageService } from './images/service';
 import { ImageStore, PgImageRows } from './images/store';
@@ -288,7 +288,6 @@ import { PgMergeStore } from './notebooks/merge-store';
 import { notebookRoutes } from './notebooks/routes';
 import { notificationRoutes, PgNotificationStore, startNotificationSink } from './notifications/routes';
 import { log, setLogTap } from './obs/logger';
-import { registerSecret } from './obs/redact';
 import { traceRoutes } from './obs/routes';
 import { setSpanSink, startSpan } from './obs/spans';
 import { ObsPipeline, PgObsStore, toNewLog } from './obs/store';
@@ -312,6 +311,7 @@ import { autoRoutes } from './permissions/auto/routes';
 import { reviewContext } from './permissions/auto/sources';
 import { chosenReviewers, coreReviewers, largerReviewers } from './permissions/auto/wire';
 import { AutoReviewSettings, autonomyRoutes } from './permissions/autonomy-routes';
+import { MorningSummary } from './permissions/autoSummary';
 import { loadCedarEvaluator } from './permissions/cedar';
 import { configureChildEnvPass } from './permissions/childEnv';
 import type { PolicyEvaluator } from './permissions/decide';
@@ -466,6 +466,7 @@ import { CacheLedger, PgCacheLedgerStore } from './usage/cache-ledger';
 import { PgCallLedger } from './usage/ledger';
 import { PgUsageSource, spendUsd, usageHistory } from './usage/report';
 import { usageRoutes } from './usage/routes';
+import { autoTierOf, autoTierOfThread, undoForGate } from './wiring/az1';
 import { wirePv6 } from './wiring/pv6';
 import { projectAt, projectFolderFor, taskWorkHooks, testRunPreview } from './wiring/qf15';
 import * as w22 from './wiring/w22';
@@ -514,20 +515,12 @@ async function main() {
     version: VERSION,
   });
   await mkdir(resolve(env.ANCILE_DATA_DIR), { recursive: true });
-  // Who may call /api/v1 (docs/api.md): made on the first start, before anything listens, so even the
-  // start-up screen below answers only the owner. Core keeps a hash of it; the key is never logged and
-  // never put in a child process's environment.
-  const localKey = await ensureLocalKey(resolve(env.ANCILE_DATA_DIR));
-  registerSecret(localKey.key);
-  const localAuth = new LocalAuth({ key: localKey.key, port: env.ANCILE_PORT });
+  // Who may reach Core and on which names (docs/api.md): the install key, the paired browsers, the Cockpit's own host
+  // name and the allow-list of Host headers. Made before anything listens, so even the start-up screen below answers
+  // only the owner (http/localSetup.ts).
+  const { localAuth, hosts, origins } = await startLocalAccess(env, resolve(env.ANCILE_DATA_DIR));
   // No tool call may reach Ancile's own API, services or database, or change its folders (permissions/selfguard.ts).
   configureSelfTargets(selfTargetsOf(env));
-  log.info(
-    { file: localKey.path, created: localKey.created },
-    localKey.created
-      ? 'made the install key for the Cockpit API'
-      : 'the install key for the Cockpit API is in place',
-  );
 
   // PG1: so a refused connection to this port is told in words ("The database is not answering"), not as a bug.
   setDatabasePort(env.DATABASE_URL);
@@ -546,8 +539,9 @@ async function main() {
       dataDir,
       version: VERSION,
       schema: () => ({ expected: seen?.expected ?? '', current: seen?.current ?? null }),
-      allowedOrigins: cockpitOrigins(env.ANCILE_PUBLIC_URL, env.ANCILE_ALLOWED_ORIGINS),
+      allowedOrigins: origins,
       localAuth,
+      hosts,
       managed: env.ANCILE_RUNTIME === 'desktop',
       ...(env.NODE_ENV === 'production' &&
         existsSync(resolve(env.ANCILE_COCKPIT_DIST ?? '../../apps/cockpit/dist')) && {
@@ -588,8 +582,9 @@ async function main() {
       dataDir,
       version: VERSION,
       schema: () => ({ expected: seen?.expected ?? '', current: seen?.current ?? null }),
-      allowedOrigins: cockpitOrigins(env.ANCILE_PUBLIC_URL, env.ANCILE_ALLOWED_ORIGINS),
+      allowedOrigins: origins,
       localAuth,
+      hosts,
       managed: env.ANCILE_RUNTIME === 'desktop',
       ...(env.NODE_ENV === 'production' && existsSync(cockpit) && { cockpitDist: cockpit }),
     });
@@ -676,6 +671,8 @@ async function main() {
   // Every notice is kept for the notification centre (90 days).
   const notifications = new PgNotificationStore(sql, owner.userId);
   startNotificationSink(events, notifications);
+  // Every pairing, and every refusal of a sign-in of the old kind, is a line in the guard's ledger and a notice.
+  localAuth.observe(sessionEvents({ ledger: hostGuard.ledger, bus: events }));
   // IN1: the git that memory, notes, settings history and backups run. The person's own when there is one (on PATH or
   // where installers put it); none found on Windows: a pinned, hashed portable copy is fetched into the data folder,
   // once, and the person is told (a notification). Nothing is fetched when ANCILE_GIT_FETCH is off.
@@ -698,7 +695,7 @@ async function main() {
         .catch(() => undefined),
   });
   const settings = new PgSettings(sql);
-  // The effort and thinking every thread gets when it chose none (Models › Defaults and routing).
+  // The effort and thinking every thread gets when it chose none (Models â€º Defaults and routing).
   const modelDefaults = new ModelDefaultsStore(settings);
   // The built-in automations' switches and settings, read by the features they serve.
   const automationStore = new PgAutomationStore(sql);
@@ -710,7 +707,7 @@ async function main() {
   // GH1b: provider keys leave Core's own environment here, into the one object that reads them.
   const envSecrets = takeEnvSecrets(process.env, ENV_FOR_SECRET);
   const imported = await importEnvKeys(savedSecrets, envSecrets);
-  // A key set in the environment wins over the saved one (Settings → API keys shows it read-only).
+  // A key set in the environment wins over the saved one (Settings â†’ API keys shows it read-only).
   const secrets = new EnvFirstSecretStore(savedSecrets, envSecrets, ENV_FOR_SECRET);
   if (imported.length) log.info({ secrets: imported }, 'stored provider keys from the environment');
 
@@ -740,7 +737,7 @@ async function main() {
       ]),
   });
   await registry.refresh();
-  // SK1: the model each background job uses (Settings › Models › Background jobs). Automatic until one is chosen.
+  // SK1: the model each background job uses (Settings â€º Models â€º Background jobs). Automatic until one is chosen.
   const jobModels = new JobModels(settings);
   await jobModels.load();
   registry.setJobChoices(jobModels);
@@ -949,7 +946,7 @@ async function main() {
     onUsed: (server) => mcpUsage.touch(server),
     beforeConnect: (spec) => mcpAdvisories.beforeConnect(spec),
   });
-  // Servers from config/mcp.yaml (read-only in the app) and ones added in Admin → Plugins; a file name wins.
+  // Servers from config/mcp.yaml (read-only in the app) and ones added in Admin â†’ Plugins; a file name wins.
   const mcpServers = new McpService({
     store: new PgMcpServerStore(sql),
     secrets,
@@ -963,7 +960,7 @@ async function main() {
   // In the background: a slow or broken MCP server never delays boot.
   // DR1: safe mode starts without extensions (MCP servers).
   if (!safeMode) void mcpServers.start().catch((err) => log.error({ err }, 'MCP start failed'));
-  // Repositories (DESIGN §17; RP1a): git folders, their state, and gated git and GitHub tools (wiring/rp1a.ts).
+  // Repositories (DESIGN Â§17; RP1a): git folders, their state, and gated git and GitHub tools (wiring/rp1a.ts).
   const { repos, github } = await w22.wireRepos({ settings, bus: events, sql, secrets, tools, config });
   // R1: Hands-off folded into Auto (a fast decision model settling each step is what it was for). A
   // saved hands_off is rewritten once; its old id still reads everywhere (readPreset).
@@ -1199,10 +1196,15 @@ async function main() {
     w22.worktrees.guard(repos),
     mail.guard,
   ); // RP2c, AM1
+  const inAutoTierOf = autoTierOf(scopes, autonomy); // AZ1: a scope that cannot be read is private (wiring/az1.ts)
+  let undoService: ReturnType<typeof wireUndo>['service'] | null = null;
   // Every gate is built from these checks (permissions/factory.ts); a gate leaves one out only through its profile.
   const gateChecks: GateRoot = {
     policy: policyRef,
     ...gateR1,
+    undo: undoForGate(() => undoService, workspace),
+    notebookOf: async (id) => (await threads.getThread(id).catch(() => undefined))?.notebook_id ?? null,
+    notebookFolders: () => projectFolders.mainFolders(), // the data-folder floor closes another notebook's folder (ownData.ts)
     store: permissions,
     scopes,
     auto: gateAuto,
@@ -1338,6 +1340,7 @@ async function main() {
   );
   const threads = new PgThreadRepo(sql);
   const undo = wireUndo({ dataDir, tools, workspace, hostGuard, runStore, threads, labFiles });
+  undoService = undo.service; // AZ1
   w22.wireRepoTree({ repos, undo: undo.service, gateway, registry, privacy, env }); // RP1bc: wiring/rp1bc.ts
   w22.worktrees.bind({
     dataDir,
@@ -1393,7 +1396,7 @@ async function main() {
   void signalLayer.load();
   // RF1a: the efficiency layer, part 1. The stuck check asks DM1's decision models (a private notebook only one on
   // this computer); lean context follows the tier (R1) and never changes a private notebook without asking.
-  // Settings › Models › Spend and limits: each part can be switched off (read when used; absent or unreadable: on).
+  // Settings â€º Models â€º Spend and limits: each part can be switched off (read when used; absent or unreadable: on).
   const efficiencyOn = async (key: 'advanced.stuckCheck' | 'advanced.leanContext' | 'advanced.retro') =>
     (await preferences.get('everywhere')).values[key] !== false;
   // RF1b: Plan, Build, Review and Budget. A model is a pick when it can answer now and is a chat model.
@@ -1485,6 +1488,25 @@ async function main() {
   // Background: look once an hour whether a week has passed; the pass itself is cheap and runs once a week.
   const retroTimer = setInterval(() => void retro.tick(), 3_600_000);
   retroTimer.unref();
+  // AZ1: Auto never asks, so once a day, after the morning hour, one notice says what it decided and why (the list
+  // is behind it). Nothing decided, nothing said.
+  const autoSummary = new MorningSummary({
+    store: permissions,
+    settings,
+    notify: (n) =>
+      events.publish({
+        type: 'notification',
+        id: n.id,
+        level: 'info',
+        title: n.title,
+        body: n.body,
+        action: { label: 'See what Auto decided', href: '/settings/privacy' },
+        category: 'health',
+      }),
+  });
+  const autoSummaryTimer = setInterval(() => void autoSummary.tick().catch(() => undefined), 3_600_000);
+  autoSummaryTimer.unref();
+  void autoSummary.tick().catch(() => undefined);
   registry.setRecordReader(signalLayer);
   const countFinished = signalFinished(signalLayer);
   gateway.onFinished((c) => {
@@ -1898,7 +1920,7 @@ async function main() {
     samples: new PlanSamples(new PgPlanSampleStore(sql)),
     bus: events,
   });
-  // Admin → Plugins: the MCP servers you have in Claude Code, read-only (claudecode/mcp-list.ts).
+  // Admin â†’ Plugins: the MCP servers you have in Claude Code, read-only (claudecode/mcp-list.ts).
   const claudeMcpList = new ClaudeCodeMcpList({
     settings,
     bridge: claudeCode.bridge,
@@ -2084,6 +2106,8 @@ async function main() {
     keepAlive: () => modeAHandles.size > 0,
   });
   const lb46 = w22.wireLb46({ mirror, threads, runStore, runEvents, claudeLive, owner, repos });
+  // AZ1: in the Auto tier the lab's Plan mode declines an edit instead of asking.
+  mirror?.useAutoTier(autoTierOfThread(inAutoTierOf, threads));
   lb46.composer({ gate, tools, workspace, repos, settings, dataDir });
   const turnQueue = w22.wireTurnQueue({
     threads,
@@ -2521,7 +2545,7 @@ async function main() {
   // One name per family (Claude Code's `claude` is the Anthropic API's `anthropic`), so a judge is told apart from the writer's family whatever the spelling.
   const familyOf = (id: string | null) =>
     id ? (canonicalFamily(registry.get(id)?.family) ?? familyFromModelId(id)) : null;
-  // Every fact-check shares these: at most "fact-check judges at once" Claude Code sessions (Settings → Claude Code).
+  // Every fact-check shares these: at most "fact-check judges at once" Claude Code sessions (Settings â†’ Claude Code).
   const factcheckJudges = new JudgeSlots(async () => (await claudeCode.service.settings()).factcheck_judges);
   // Fact-checks on the web (FC4): the notebook's setting, this check's allow, and the scope's keep-local rules.
   // SearXNG when SEARXNG_URL is set; else a small web search through a key you already have, within a daily cap.
@@ -2545,7 +2569,7 @@ async function main() {
     version: VERSION,
     settings: searchSettings,
     keyOf: (id) => secrets.get(CREDENTIALS[id].secret),
-    // A private notebook never searches, except a fact-check lookup Settings › Private notebooks allowed
+    // A private notebook never searches, except a fact-check lookup Settings â€º Private notebooks allowed
     // (the gate's own leaveOk rule, decided before the layer is asked); a scope can refuse web.search too.
     privacy: async ({ notebookId, threadId }, leaveOk) => {
       if (!notebookId && !threadId) return { private: false, allowed: true };
@@ -2755,7 +2779,7 @@ async function main() {
         tools,
         toolResults,
         saverBackoff,
-        // TX1: Settings → Models → Saver; the thread's own choice wins, then its notebook's, then the workspace's.
+        // TX1: Settings â†’ Models â†’ Saver; the thread's own choice wins, then its notebook's, then the workspace's.
         saverMode: async ({ threadId, notebookId }): Promise<SaverMode> => {
           const read = async (scope: string): Promise<SaverMode | undefined> => {
             const v = await preferences.get(scope).then(
@@ -2771,7 +2795,7 @@ async function main() {
             'off'
           );
         },
-        // Settings → Models → Largest tool result sent whole (thousands of characters; 0 sends everything whole).
+        // Settings â†’ Models â†’ Largest tool result sent whole (thousands of characters; 0 sends everything whole).
         toolResultLimit: async () => {
           const kb = (await preferences.get('everywhere')).values['advanced.toolResultKb'];
           return typeof kb === 'number' && kb >= 0 ? kb * 1000 : DEFAULT_OFFLOAD_CHARS;
@@ -2783,6 +2807,8 @@ async function main() {
         promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
         approvalTtlMs: env.ANCILE_APPROVAL_TTL_S * 1000,
         automationApprovalTtlMs: env.ANCILE_APPROVAL_TTL_AUTOMATION_S * 1000,
+        // AZ1: in the Auto tier a flow's Human node is answered with the safe choice, not waited for.
+        inAutoTier: inAutoTierOf,
         retriever: notesKit.retriever(knowledgeRetriever(kn, retrievalLimits)),
         retrievalLimits,
         context: m11.compiler,
@@ -2860,7 +2886,7 @@ async function main() {
             await settings.get<EndContextSwitch>(SETTING.endContext).catch(() => undefined),
             family,
           ),
-        // Grounded mode (DESIGN.md §10.7): every answer in the notebook is fact-checked.
+        // Grounded mode (DESIGN.md Â§10.7): every answer in the notebook is fact-checked.
         afterAnswer: async (a) => {
           // Pro (Flow lab): a shadow flow answers the same question off the record. Never awaited.
           if (proHooks?.afterAnswer)
@@ -2883,7 +2909,7 @@ async function main() {
         registry,
         promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
         kn,
-        // Each Claude Code judge is a session on your Claude plan: Settings → Claude Code caps them.
+        // Each Claude Code judge is a session on your Claude plan: Settings â†’ Claude Code caps them.
         judges: factcheckJudges,
         repo: threads,
         store: factchecks,
@@ -2994,7 +3020,7 @@ async function main() {
     new PgDiagnosticStore(sql),
   );
   const memoryRemote = process.env.ANCILE_MEMORY_REMOTE || config.memory?.remote?.url || undefined;
-  // A remote saved in Settings → API keys, kept to hand for the "Not set up" check (read again each minute).
+  // A remote saved in Settings â†’ API keys, kept to hand for the "Not set up" check (read again each minute).
   let savedRemote: string | undefined;
   const readSavedRemote = async () => {
     savedRemote = (await secrets.get(MEMORY_REMOTE_SECRET).catch(() => undefined)) ?? undefined;
@@ -3051,7 +3077,7 @@ async function main() {
       obs: obsStore,
       kn,
       memoryDir: resolve(env.ANCILE_DATA_DIR, 'memory'),
-      // Read when the backup runs: the env or config value, else the one saved in Settings → API keys.
+      // Read when the backup runs: the env or config value, else the one saved in Settings â†’ API keys.
       memoryRemote: async () => memoryRemote ?? (await secrets.get(MEMORY_REMOTE_SECRET)),
       // A private notebook's memory file stays out of what is pushed.
       memoryShareable: () => memory.shareableFiles(),
@@ -3088,7 +3114,7 @@ async function main() {
       firings: runLedger,
       setup: jobSetup({ memoryRemote: () => memoryRemote ?? savedRemote }),
       options: builtinOptions(retention),
-      // "Learn from corrections" is memory capture's own mode (Admin → Memory).
+      // "Learn from corrections" is memory capture's own mode (Admin â†’ Memory).
       linked: { memory_capture: memoryCaptureLink({ memory, settings }) },
       // A switch or a setting changed here reaches the features (and the knowledge service) at once.
       onChange: () => builtinSettings.refresh(),
@@ -3202,7 +3228,7 @@ async function main() {
     webSearch: (query) => searchLayer.query({ query, max_results: 8 }),
     code: codeIntel.mcp,
   });
-  // Open core (DESIGN.md §9): Pro from pro/ when this checkout has it, the free build otherwise.
+  // Open core (DESIGN.md Â§9): Pro from pro/ when this checkout has it, the free build otherwise.
   // A release build trusts only the keys built in, and its edition is what
   // was bundled: NVX_LICENSE_KEYS and NVX_TIER are for development and tests.
   if (RELEASE_BUILD && (env.NVX_LICENSE_KEYS || env.NVX_TIER))
@@ -3238,7 +3264,7 @@ async function main() {
       version: VERSION,
       // Where the Cockpit is opened, and the origins that may make changes (Teams' links).
       publicUrl: env.ANCILE_PUBLIC_URL,
-      allowedOrigins: cockpitOrigins(env.ANCILE_PUBLIC_URL, env.ANCILE_ALLOWED_ORIGINS),
+      allowedOrigins: origins,
     },
   });
   const licence = pro.license;
@@ -3722,6 +3748,7 @@ async function main() {
   const app = createApp({
     version: VERSION,
     localAuth,
+    hosts,
     serviceToken: env.ANCILE_SERVICE_TOKEN,
     gatewayToken: env.AGENT_GATEWAY_TOKEN,
     // The lab's key buys a model call only for a lab run the mirror follows (lab/callers.ts).
@@ -3779,9 +3806,9 @@ async function main() {
         },
         ...(licenceTokens instanceof HostBackend && { tokens: licenceTokens }),
       }),
-      // …and every few seconds for notifications, commands and what is running (docs/desktop.md).
+      // â€¦and every few seconds for notifications, commands and what is running (docs/desktop.md).
       desktopInternalRoutes(desktop),
-      // …and for a backup before it installs an older build.
+      // â€¦and for a backup before it installs an older build.
       startupInternalRoutes(startupDeps),
     ],
     ready: async () => {
@@ -3802,7 +3829,7 @@ async function main() {
       },
     },
     runs: runStore,
-    allowedOrigins: cockpitOrigins(env.ANCILE_PUBLIC_URL, env.ANCILE_ALLOWED_ORIGINS),
+    allowedOrigins: origins,
     routes: [
       // First: GET /runs/stop-all must not be read as the run called "stop-all".
       stopAllRoutes({ stopAll }),
@@ -4298,6 +4325,7 @@ async function main() {
           decideApprovalOnce = api.decideOnce;
         },
         store: permissions,
+        autoSummary,
         // SC3a: through the route, the preset moves only for an OwnerAction (http/owner.ts). Undoing a change
         // to it goes through the held-settings path, which has its own browser-session check.
         preset: {
@@ -4576,7 +4604,12 @@ async function main() {
   });
   const server = serve({ fetch: app.fetch, hostname: env.ANCILE_HOST, port: env.ANCILE_PORT }, (info) => {
     log.info(
-      { host: env.ANCILE_HOST, port: info.port, version: VERSION },
+      {
+        host: env.ANCILE_HOST,
+        port: info.port,
+        version: VERSION,
+        cockpit: hosts.cockpitOrigins([info.port])[0],
+      },
       `NVX Ancile Core ready on ${env.ANCILE_PUBLIC_URL}`,
     );
   });

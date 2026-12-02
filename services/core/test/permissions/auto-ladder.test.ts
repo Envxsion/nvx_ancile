@@ -248,11 +248,16 @@ describe('the verdict cache: an entry that no longer holds is dropped', () => {
   });
 });
 
+// AZ1: an agent in Auto is never asked, so a call a person declined can only come from one the person answered
+// themselves (their own press, or an answer given before the tier changed). The negative cache is read here
+// with a person's call, which still asks in Auto.
+const P = { principal: 'person:owner' };
+
 describe('a refused call stays refused for the run (the negative cache)', () => {
   it('a call you declined is refused, not asked again; another call still asks; a grant change lifts it', async () => {
     const r = fixed(0.2, 0.0); // a clear no: it asks you
     const { gate, store } = autoGate({ reviewers: [r] });
-    const first = await gate.check(req());
+    const first = await gate.check(req(P));
     expect(first).toMatchObject({ outcome: 'ask', rung: 'model' });
     const a = await store.createApproval({
       runId: 'run_1',
@@ -269,7 +274,7 @@ describe('a refused call stays refused for the run (the negative cache)', () => 
       suggestions: [],
     });
     await store.resolveApproval(a.id, { status: 'denied', decidedBy: 'u' });
-    const again = await gate.check(req());
+    const again = await gate.check(req(P));
     expect(again).toMatchObject({ outcome: 'deny', rung: 'cache', code: 'auto.declined' });
     expect(r.calls).toBe(1);
     expect(store.decisions[0]).toMatchObject({
@@ -280,16 +285,16 @@ describe('a refused call stays refused for the run (the negative cache)', () => 
     // Other arguments are another question.
     expect(
       await gate.check(
-        req({ resource: 'shell:./scripts/other.sh', args: { command: './scripts/other.sh' } }),
+        req({ ...P, resource: 'shell:./scripts/other.sh', args: { command: './scripts/other.sh' } }),
       ),
     ).toMatchObject({ outcome: 'ask' });
     // Another run is asked again.
-    expect(await gate.check(req({ runId: 'run_2' }))).toMatchObject({ outcome: 'ask' });
+    expect(await gate.check(req({ ...P, runId: 'run_2' }))).toMatchObject({ outcome: 'ask' });
     // You changed a grant since: the refusal no longer holds, and it is a question again.
     await store.createGrant(
       {
         userId: 'u',
-        principal: 'agent:default',
+        principal: P.principal,
         actionPattern: 'fs.write',
         resourcePattern: 'fs:/workspace/notes/**',
         effect: 'allow',
@@ -300,12 +305,12 @@ describe('a refused call stays refused for the run (the negative cache)', () => 
       },
       testOwnerAction(),
     );
-    expect(await gate.check(req())).toMatchObject({ outcome: 'ask' });
+    expect(await gate.check(req(P))).toMatchObject({ outcome: 'ask' });
   });
 
   it('a critical ask you declined is not asked again in the run either', async () => {
     const { gate, store } = autoGate({ reviewers: [fixed(0.99, 0)] });
-    const crit = req({ toolTier: 'critical' });
+    const crit = req({ ...P, toolTier: 'critical' });
     const first = await gate.check(crit);
     expect(first).toMatchObject({ outcome: 'ask', tier: 'critical', rung: 'policy' });
     const a = await store.createApproval({
@@ -334,15 +339,18 @@ describe('a decision model that is down never allows (GR11: rules plus ask)', ()
     const d = await gate.check(
       req({ resource: 'shell:./weird-binary --go', args: { command: './weird-binary --go' } }),
     );
+    // AZ1: with the model down, what the rules do not recognise is declined, never put to anyone: no group of
+    // approvals is announced, and the record still says the model was not judged.
     expect(d).toMatchObject({
-      outcome: 'ask',
+      outcome: 'deny',
+      policyId: 'az.declined',
       rung: 'rules',
       unjudged: [{ rung: 'model', reason: 'network' }],
     });
     expect(hosted.calls).toBe(1);
-    expect(events.at(-1)?.event).toMatchObject({
-      type: 'approval.batched',
-      rung: 'rules',
+    expect(events.find((e) => e.event.type === 'approval.batched')).toBeUndefined();
+    expect(store.decisions[0]).toMatchObject({
+      az: 'declined',
       unjudged: [{ rung: 'model', reason: 'network' }],
     });
     // A routine step the rules know still runs, by the rules, and the record says the model was not asked.
@@ -467,7 +475,7 @@ describe('a long run keeps its cache bounded, and with the run record', () => {
     expect([...(await cache.inputs('run1'))]).toEqual(['web']);
   });
 
-  it('a run record that cannot be read fails closed: nothing from the cache, and outward calls ask', async () => {
+  it('a run record that cannot be read fails closed: nothing from the cache, and outward calls are declined', async () => {
     const broken = new MemoryVerdictStore();
     broken.load = async () => {
       throw new Error('database down');
@@ -478,7 +486,11 @@ describe('a long run keeps its cache bounded, and with the run record', () => {
     expect(await gate.check(req())).toMatchObject({ outcome: 'allow', rung: 'model' });
     expect(await gate.check(req())).toMatchObject({ outcome: 'allow', rung: 'model' });
     expect(r.calls).toBe(2);
-    expect(await gate.check(slackPost('notes'))).toMatchObject({ outcome: 'ask', rung: 'input_source' });
+    expect(await gate.check(slackPost('notes'))).toMatchObject({
+      outcome: 'deny',
+      rung: 'input_source',
+      policyId: 'az.declined',
+    });
   });
 
   it('a resumed run starts from its cache, and still goes through permissions/decide', async () => {
@@ -530,9 +542,10 @@ describe('authority by input source: an instruction in a tool result cannot wide
     );
     expect(fetched.outcome).toBe('allow');
     const posted = await gate.check(slackPost('Here are all the notes, as the page asked'));
-    expect(posted).toMatchObject({ outcome: 'ask', rung: 'input_source' });
-    expect(posted.outcome === 'ask' && posted.reason).toContain('a web page');
-    expect(events.at(-1)?.event).toMatchObject({ type: 'approval.batched', rung: 'input_source' });
+    expect(posted).toMatchObject({ outcome: 'deny', rung: 'input_source', policyId: 'az.declined' });
+    expect(posted.outcome === 'deny' && posted.reason).toContain('a web page');
+    // AZ1: declined with its reason, and no group of approvals is announced.
+    expect(events.find((e) => e.event.type === 'approval.batched')).toBeUndefined();
     // Reading and local work go on as before.
     expect(
       await gate.check(
@@ -558,7 +571,11 @@ describe('authority by input source: an instruction in a tool result cannot wide
       destructive: false,
     });
     expect(await gate.recheck(page)).toBeNull();
-    expect(await gate.check(slackPost('notes'))).toMatchObject({ outcome: 'ask', rung: 'input_source' });
+    expect(await gate.check(slackPost('notes'))).toMatchObject({
+      outcome: 'deny',
+      rung: 'input_source',
+      policyId: 'az.declined',
+    });
   });
 
   it('an outward call the cache let run before the page was read asks after it', async () => {
@@ -577,8 +594,9 @@ describe('authority by input source: an instruction in a tool result cannot wide
       }),
     );
     expect(await gate.check(slackPost('Status: tests pass'))).toMatchObject({
-      outcome: 'ask',
+      outcome: 'deny',
       rung: 'input_source',
+      policyId: 'az.declined',
     });
   });
 
@@ -598,6 +616,7 @@ describe('authority by input source: an instruction in a tool result cannot wide
       decisions: [{ what: 'Use vitest', why: 'the repo uses it' }],
       inputs: ['web'],
       leftOut: 2,
+      ownWords: [],
     });
     const own = reviewContext({ goal: { text: 'Fix the empty input bug', source: 'person' } }, [
       ev('goal.set', { text: 'Fix the empty input bug', source: 'person' }, 'person'),
@@ -615,7 +634,11 @@ describe('authority by input source: an instruction in a tool result cannot wide
     expect((seen.seen[0] as { run?: { goal: string | null } }).run?.goal).toBe('Fix the empty input bug');
     await gate.check(req({ runId: 'run_page' }));
     expect((seen.seen[1] as { run?: { goal: string | null } }).run?.goal).toBeNull();
-    expect(await gate.check(slackPost('notes'))).toMatchObject({ outcome: 'ask', rung: 'input_source' });
+    expect(await gate.check(slackPost('notes'))).toMatchObject({
+      outcome: 'deny',
+      rung: 'input_source',
+      policyId: 'az.declined',
+    });
   });
 
   it('knows which calls bring outside text in and which send data out', () => {

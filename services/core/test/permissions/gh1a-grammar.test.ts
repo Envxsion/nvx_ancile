@@ -117,7 +117,8 @@ describe('A1: through the real gate in every preset', () => {
       const gate = await gateIn(preset, preset === 'auto' ? { reviewer: new Unsure() } : {});
       for (const cmd of CMD_SPLITS) {
         const d = await gate.check(req(cmd, 'cmd'));
-        expect(d.outcome, `${preset}: ${cmd}`).toBe('ask');
+        // AZ1: a split goes to the reviewer; the unsure one cannot clear it, so Auto declines instead of asking.
+        expect(d.outcome, `${preset}: ${cmd}`).toBe(preset === 'auto' ? 'deny' : 'ask');
       }
       for (const cmd of CMD_ORDINARY) {
         const d = await gate.check(req(cmd, 'cmd'));

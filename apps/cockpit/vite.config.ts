@@ -20,6 +20,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 // Relative, so the config bundles it (a workspace package's .ts is not loadable by Node here).
 import { cockpitCsp, cockpitHeaderCsp } from '../../packages/contracts/src/csp';
+import { cockpitHostRedirect } from './vite.cockpit-host';
 
 const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi;
 const CSP_META = /<meta http-equiv="Content-Security-Policy" content="[^"]*"\s*\/?>/;
@@ -78,7 +79,8 @@ export default defineConfig(({ command }) => {
   // is 600 KB larger and fails the bundle budget.
   if (command === 'build') process.env.NODE_ENV = 'production';
   return {
-    plugins: [react(), contentSecurityPolicy()],
+    // A page opened on localhost or 127.0.0.1 goes to the Cockpit's own host name, where the session lives.
+    plugins: [react(), contentSecurityPolicy(), cockpitHostRedirect(process.env.ANCILE_DATA_DIR)],
     resolve: { dedupe: ['react', 'react-dom'] },
     define: {
       __ANCILE_PRO_UI__: JSON.stringify(proUi),
@@ -91,9 +93,11 @@ export default defineConfig(({ command }) => {
       // 7701, or 7801 for the test profile (pnpm start:e2e) so both can run.
       port: Number(process.env.COCKPIT_PORT ?? 7701),
       strictPort: true,
+      // The API proxy keeps the Host header the browser used (no changeOrigin), so Core sees the Cockpit's own host
+      // name, where the session cookie lives, and not localhost:7700 (http/hosts.ts).
       proxy: {
-        '/api': { target: core, changeOrigin: true },
-        '/internal': { target: core, changeOrigin: true },
+        '/api': { target: core },
+        '/internal': { target: core },
         // The Python testbed (dev only) stands in for Core, which fetches Pyodide itself; the
         // page's own policy allows only this origin, so the CDN comes through here.
         '/testbed-cdn': {

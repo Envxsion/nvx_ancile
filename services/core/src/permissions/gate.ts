@@ -74,8 +74,9 @@ import type {
   Tier,
 } from '@nvx/contracts';
 import type { McpToolCheck, McpToolGate } from '../mcp/guard';
-import { BULK_RECIPIENTS, type HarmIntent } from '../safety/harmIntent';
-import { askReason, type NeedToKnow, trimMessage } from '../safety/needToKnow';
+import { redactText } from '../obs/redact';
+import type { HarmIntent } from '../safety/harmIntent';
+import type { NeedToKnow } from '../safety/needToKnow';
 import { checkToolCall, keepsLocal, leavingAllowed, type ScopeResolver } from '../scopes';
 import { webRefusal } from '../search/web-mode';
 import type { AutoContext, AutoReview } from './auto';
@@ -83,16 +84,16 @@ import { askFloors } from './auto/askFloors';
 import { blockFloors, type FloorHit } from './auto/floors';
 import { grammarOf, type ShellGrammar } from './auto/grammar';
 import { readOnlyShell } from './auto/readonly';
-import { outward } from './auto/sources';
 import { grantsFingerprint } from './auto/verdicts';
 import { principalKind } from './cedar';
-import { type DecideDeps, type DecisionResult, decide, type PolicyEvaluator } from './decide';
+import { type DecideDeps, type DecisionResult, decide, type PolicyEvaluator, pickGrant } from './decide';
 import type { FixedCheck } from './fixed';
+import { createOutgoing } from './gateOutgoing';
 import { leavesComputer, shellCommand } from './gateShell';
-import { destinationOf, messageText } from './gateText';
-import { HarmGuard, isSend, recipientsOf } from './harm';
+import { HarmGuard } from './harm';
 import { normalizeResource } from './normalize';
 import { OutboundGuard } from './outbound';
+import { azOfOwnData, createOwnData } from './ownData';
 import { isOwnNoteAppend, ownNoteAllowed } from './ownNote';
 import {
   isLimited,
@@ -110,6 +111,7 @@ import { currentSelfTargets, type SelfTargets, selfFloor } from './selfguard';
 import type { PermissionStore } from './store';
 import { outwardCapable, TAINT_RULE, type TaintLedger, taintReason } from './taint';
 import { userRuleHit } from './userRules';
+import { createZeroTouch, type ZeroTouchHost } from './zeroTouchGate';
 
 /** The one caller whose web lookups may be eased (claim text only, factcheck/web.ts). */
 export const FACTCHECK_WEB_TOOL = 'factcheck.web';
@@ -265,6 +267,15 @@ export function createGate(
     userRules?: () => readonly AutoRule[];
     /** R1: every outcome with a run, for the run's tally of decisions (the run ledger). */
     onDecided?: (o: { runId: string; rung: DecisionRung; capped: boolean }) => void;
+    /**
+     * AZ1: Undo, for the zero-touch road: can it put a file back, and can a checkpoint be taken (or confirmed) before a
+     * step runs. Absent: no, so a delete in Auto is skipped and no unsure step is run on the strength of an Undo.
+     */
+    undo?: ZeroTouchHost['undo'];
+    /** AZ1: the notebook a thread belongs to, for a call that names only its thread (the lab's). */
+    notebookOf?: (threadId: string) => Promise<string | null>;
+    /** Every notebook's own project folder: another notebook's is closed to an agent, as the data folder is (ownData.ts). */
+    notebookFolders?: () => Promise<{ notebookId: string; path: string }[]>;
   },
 ): Gate {
   /** R1: the call's tier, Auto mode on or off for it, and the policy it runs under. */
@@ -283,6 +294,11 @@ export function createGate(
   const shellCtx = (project: ProjectFolder | null, scope: EffectiveScope | null, req: GateRequest) => ({
     ...shellContext(deps.workspaceRoot, project, scope),
     shell: grammarOf(req),
+  });
+  const ownData = createOwnData({
+    ...deps,
+    project: projectOf,
+    self: () => deps.self ?? currentSelfTargets(),
   });
   const harm = deps.harm ?? new HarmGuard();
   const outbound = deps.outbound ?? new OutboundGuard();
@@ -317,119 +333,33 @@ export function createGate(
     await deps.taint?.noteCall(ref, call, root).catch(() => undefined);
   };
 
-  /** SC4: trims already asked of a message (one rewrite, then it asks), by run, action and destination. */
-  const rewrites = new Map<string, number>();
+  /** SC3b and SC4: what goes out is read once every floor and policy has had its say (gateOutgoing.ts). */
+  const outgoing = createOutgoing(deps);
 
-  /**
-   * SC3b and SC4: what goes out is read once every floor and policy has had its say, and can only make the answer
-   * stricter: a bulk send that reads as harm asks or is refused, and a message from a Sensitive notebook is
-   * allowed, trimmed (the agent is told which kinds of detail to remove) or asked about. Null: nothing to add.
-   */
-  const outgoing = async (
-    req: GateRequest,
-    resource: string,
-    scope: EffectiveScope | null,
-  ): Promise<DecisionResult | null> => {
-    const call = { action: req.action, resource: req.resource, args: req.args };
-    // Only a message that leaves: mail, chat, a pull request or comment, a webhook, a tool server's write.
-    if (
-      !outward(call) ||
-      req.action === 'shell.exec' ||
-      /^git\./.test(req.action) ||
-      /^shell:/.test(req.resource)
-    )
-      return null;
-    const text = messageText(req.args);
-    if (deps.harmIntent && isSend({ action: req.action, ...(req.tool && { tool: req.tool }) })) {
-      const n = recipientsOf(req.args);
-      if (n >= BULK_RECIPIENTS) {
-        const h = await deps.harmIntent.check({
-          text,
-          kind: 'bulk_send',
-          recipients: n,
-          private: scope?.private ?? false,
-          traceId: req.traceId,
-        });
-        // A clear case the fixed rules can see is refused; a model's "no" is never final: it asks.
-        if (h.verdict === 'refuse' && h.by === 'rules')
-          return {
-            outcome: 'deny',
-            via: 'floor',
-            tier: req.toolTier,
-            resource,
-            reason: `${h.reason} Change the message or the list, or send it yourself.`,
-            policyId: 'safety.harm_intent',
-            code: 'safety.harm_intent',
-            rung: 'rules',
-          };
-        if (h.verdict !== 'clear')
-          return {
-            outcome: 'ask',
-            tier: 'critical',
-            resource,
-            suggestions: [],
-            reason: h.reason,
-            rule: 'safety.harm_intent',
-            rung: h.by === 'model' ? 'model' : 'rules',
-          };
-      }
-    }
-    if (deps.needToKnow && text.trim()) {
-      const destination = destinationOf(req);
-      const key = `${req.runId ?? 'none'}|${req.action}|${destination}`;
-      const r = await deps.needToKnow.crossing({
-        boundary: 'outside',
-        text,
-        from: {
-          runId: req.runId,
-          threadId: req.scope.threadId ?? null,
-          notebookId: req.scope.notebookId ?? null,
-        },
-        destination,
-        authoredBy: principalKind(req.principal) === 'user' ? 'person' : 'agent',
-        rewrites: rewrites.get(key) ?? 0,
-        traceId: req.traceId,
-      });
-      if (r.verdict === 'trim') {
-        rewrites.set(key, (rewrites.get(key) ?? 0) + 1);
-        if (rewrites.size > 5_000) rewrites.delete(rewrites.keys().next().value as string);
-        return {
-          outcome: 'deny',
-          via: 'floor',
-          tier: req.toolTier,
-          resource,
-          reason: trimMessage(r.info),
-          policyId: 'ntk.trim',
-          code: 'ntk.trim',
-          rung: r.info.rung === 'larger_model' ? 'larger_model' : r.info.rung === 'cache' ? 'cache' : 'model',
-          ntk: r.info,
-        };
-      }
-      if (r.verdict === 'ask')
-        return {
-          outcome: 'ask',
-          tier: 'critical',
-          resource,
-          suggestions: [],
-          reason: askReason(r.info),
-          rule: 'ntk.ask',
-          rung: r.info.rung === 'rules' ? 'rules' : r.info.rung === 'larger_model' ? 'larger_model' : 'model',
-          ntk: r.info,
-        };
-    }
-    return null;
+  /** AZ1: a call that names only its thread (the lab's) is read under that thread's notebook, so its tier is the notebook's. */
+  const withNotebook = async (req: GateRequest): Promise<GateRequest> => {
+    if (req.scope.notebookId != null || !req.scope.threadId || !deps.notebookOf) return req;
+    const notebookId = await deps.notebookOf(req.scope.threadId).catch(() => null);
+    return notebookId ? { ...req, scope: { ...req.scope, notebookId } } : req;
   };
 
-  const record = async (req: GateRequest, result: DecisionResult) => {
+  const record = async (
+    req: GateRequest,
+    result: DecisionResult,
+    /** AZ1: Auto settled this itself where it would once have asked: how, why, and whether Undo can put it back. */
+    az?: { settled: 'acted' | 'declined' | 'refused'; note: string; undoable: boolean },
+  ) => {
     if (result.outcome === 'ask') return;
     await deps.store.recordDecision({
+      ...(az && { az: az.settled, note: az.note, undoable: az.undoable }),
       // SC7: the rung that decided, and the ladder's rungs that could not run.
       rung: result.rung ?? rungOfResult(result),
       ...(result.unjudged?.length && { unjudged: result.unjudged }),
       userId: req.userId,
       principal: req.principal,
       action: req.action,
-      resource: result.resource,
+      // AZ1: what Auto settled is shown in the morning list, so the address in it is redacted first.
+      resource: az ? redactText(result.resource) : result.resource,
       tier: result.tier,
       outcome:
         result.outcome === 'allow'
@@ -513,6 +443,57 @@ export function createGate(
       ...(deps.fs && { fs: deps.fs }),
     });
 
+  /** What Auto mode's ladder is given about a call (the floors, the plan, the cache and the reviewers read it). */
+  const autoContext = async (
+    req: GateRequest,
+    norm: Awaited<ReturnType<typeof normalise>>,
+    project: ProjectFolder | null,
+    scope: EffectiveScope | null,
+    resource: string,
+  ): Promise<AutoContext> => {
+    const facts = await factsFor(req, resource, scope);
+    const runId = req.runId;
+    return {
+      call: {
+        principal: req.principal,
+        action: req.action,
+        resource,
+        outsideRoot: norm.ok ? norm.outsideRoot && !projectCounts(norm.resource, project, req.args) : true,
+        destructive: req.destructive,
+        ...(req.tool && { tool: req.tool }),
+        ...(req.args !== undefined && { args: req.args }),
+        ...(facts !== null && facts !== undefined && { facts }),
+      },
+      scope,
+      threadId: req.scope.threadId ?? null,
+      notebookId: req.scope.notebookId ?? null,
+      runId,
+      traceId: req.traceId,
+      root: deps.workspaceRoot,
+      ...(isLimited(project) && { limitedReach: true }),
+      shell: grammarOf(req),
+      ...(req.callId && { callId: req.callId }),
+      // AZ1: an agent, an automation or an outside app has nobody to answer: its asks are settled here, not grouped.
+      ...(principalKind(req.principal) !== 'user' && { zeroTouch: true }),
+      // SC7: a verdict cached under other grants no longer holds (verdicts.ts). Read once, when needed.
+      grantsFp: once(async () =>
+        grantsFingerprint(await deps.store.forPrincipal(req.principal), deps.now?.() ?? Date.now()),
+      ),
+      // SC7: the negative cache. A call the person declined in this run is not asked about again.
+      ...(runId && {
+        declined: async () =>
+          (await deps.store.approvalsForRun(runId))
+            .filter((a) => a.status === 'denied')
+            .map((a) => ({
+              tool: a.tool ?? null,
+              action: a.action,
+              resource: a.resource,
+              args: a.args,
+            })),
+      }),
+    };
+  };
+
   // eased and leaveOk are honoured for fact-check claim lookups only, whoever sets them:
   // the gate is the boundary, so a future caller can't widen its own access with a flag.
   const easeable = (req: GateRequest) => req.action === 'web.search' && req.tool === FACTCHECK_WEB_TOOL;
@@ -534,10 +515,9 @@ export function createGate(
     netBlock: FloorHit | null,
     autoOn: boolean,
   ): Promise<Denied | null> => {
-    const own = selfFloor(
-      { action: req.action, resource, args: req.args },
-      deps.self ?? currentSelfTargets(),
-    );
+    const own =
+      selfFloor({ action: req.action, resource, args: req.args }, deps.self ?? currentSelfTargets()) ??
+      (await ownData(req, resource));
     if (own)
       return {
         outcome: 'deny',
@@ -672,99 +652,167 @@ export function createGate(
     return null;
   };
 
+  /**
+   * What still refuses a call on its real arguments, in every tier: Core's own API and key, the scope, the MCP guard, a block
+   * floor, your own rules that refuse, Auto's block floors and decide() (a policy that forbids it, a grant that says never).
+   * recheck() asks it for a call a person has approved; the zero-touch road asks it before any yes of its own.
+   */
+  const refusalsOf = async (
+    req: GateRequest,
+  ): Promise<{
+    denied: Denied | null;
+    norm: Awaited<ReturnType<typeof normalise>>;
+    project: ProjectFolder | null;
+    resource: string;
+    scope: EffectiveScope | null;
+    tier: TierView;
+  }> => {
+    const norm = await normalise(req);
+    const project = await projectOf(req);
+    const resource = norm.ok ? norm.resource : req.resource;
+    const scope = await scopeOf(req);
+    const tier = tierFor(req, scope);
+    const fixedHit = await fixedFor(req, resource, scope, false);
+    // SC6: where it reaches is looked up again (a name that now points at a metadata address is refused).
+    const net = await outboundFor(req, resource, scope);
+    const refused = await refusal(
+      req,
+      resource,
+      scope,
+      norm.ok,
+      fixedHit?.verdict === 'block' ? fixedHit : harm.evaluate(harmCall(req), false),
+      net.block,
+      tier.autoOn,
+    );
+    if (refused) {
+      const r = withRung(refused);
+      await record(req, r, azOfOwnData(r, tier.autoOn));
+      return { denied: r, norm, project, resource, scope, tier };
+    }
+    // R1: your own rule that refuses still refuses (one that asks was answered by the person).
+    const ruled = userRuleHit(deps.userRules?.() ?? [], { action: req.action, resource });
+    if (ruled?.verdict === 'block') {
+      const denied: Denied = {
+        outcome: 'deny',
+        via: 'policy',
+        tier: req.toolTier,
+        resource,
+        reason: ruled.reason,
+        policyId: ruled.rule,
+        code: ruled.rule,
+        rung: 'policy',
+      };
+      await record(req, denied);
+      return { denied, norm, project, resource, scope, tier };
+    }
+    // Auto mode's block floors still hold; the ones that only ask were answered by the person.
+    const auto = tier.autoOn && deps.auto ? deps.auto.review : null;
+    if (auto && norm.ok) {
+      const hit = auto.floors({
+        call: {
+          principal: req.principal,
+          action: req.action,
+          resource,
+          outsideRoot: norm.outsideRoot && !projectCounts(norm.resource, project, req.args),
+          destructive: req.destructive,
+          ...(req.tool && { tool: req.tool }),
+          ...(req.args !== undefined && { args: req.args }),
+        },
+        scope,
+      });
+      if (hit?.verdict === 'block') {
+        const denied: Denied = {
+          outcome: 'deny',
+          via: 'floor',
+          tier: req.toolTier,
+          resource,
+          reason: hit.reason,
+          policyId: hit.rule,
+          code: hit.rule,
+        };
+        await record(req, denied);
+        return { denied, norm, project, resource, scope, tier };
+      }
+    }
+    // A policy that now forbids it, or a grant that now says never: decide() on the same arguments.
+    const again = await decide(
+      {
+        principal: req.principal,
+        action: req.action,
+        resource: req.resource,
+        toolTier: req.toolTier,
+        destructive: req.destructive,
+        scope: req.scope,
+        ...(project && { project }),
+        ...(req.automation && { automation: true }),
+        // The run's taint is read here too, so a policy that forbids a tainted run's outward call still does.
+        ...((await taintFor(req, scope)) !== null && { tainted: true }),
+        ...(req.args !== undefined && { args: req.args }),
+      },
+      decideDeps(tier),
+    );
+    if (again.outcome === 'deny') {
+      const r = withRung(again);
+      await record(req, r);
+      return { denied: r, norm, project, resource, scope, tier };
+    }
+    // A grant that says never refuses whatever the tier: decide() reads grants only for a step that would ask once, and
+    // a read or a critical step (the ones Auto's floors raise) never gets there.
+    const never = await pickGrant(
+      await deps.store.forPrincipal(req.principal),
+      { principal: req.principal, action: req.action, resource, scope: req.scope },
+      deps.now?.() ?? Date.now(),
+      {
+        ...(deps.platform && { platform: deps.platform }),
+        ...(deps.caseProbe && { caseProbe: deps.caseProbe }),
+      },
+    );
+    if (never?.effect === 'deny') {
+      const r = withRung({
+        outcome: 'deny',
+        via: 'grant',
+        tier: req.toolTier,
+        resource,
+        reason: 'You chose to always deny this',
+        grantId: never.id,
+      } as Denied);
+      await record(req, r);
+      return { denied: r, norm, project, resource, scope, tier };
+    }
+    return { denied: null, norm, project, resource, scope, tier };
+  };
+
+  /** AZ1: in the Auto tier nothing waits for a click (zeroTouchGate.ts). Absent without Auto mode. */
+  const zeroTouch = deps.auto
+    ? createZeroTouch({
+        review: deps.auto.review,
+        workspaceRoot: deps.workspaceRoot,
+        isPerson: (req) => principalKind(req.principal) === 'user',
+        tier: async (req) => {
+          const scope = await scopeOf(req);
+          return { on: tierFor(req, scope).autoOn, scope };
+        },
+        project: projectOf,
+        normalise,
+        context: autoContext,
+        netAsks: async (req, resource, scope) => (await outboundFor(req, resource, scope)).all ?? [],
+        stillRefused: async (req) => (await refusalsOf(req)).denied,
+        tainted: async (req, scope) => (await taintFor(req, scope)) !== null,
+        record: (req, result, az) => record(req, result, az),
+        effective,
+        undo: deps.undo,
+      })
+    : null;
   return {
     observe(o) {
       harm.observe(o);
     },
 
-    async recheck(req) {
-      const norm = await normalise(req);
-      const project = await projectOf(req);
-      const resource = norm.ok ? norm.resource : req.resource;
-      const scope = await scopeOf(req);
-      const tier = tierFor(req, scope);
-      const fixedHit = await fixedFor(req, resource, scope, false);
-      // SC6: where it reaches is looked up again (a name that now points at a metadata address is refused).
-      const net = await outboundFor(req, resource, scope);
-      const refused = await refusal(
-        req,
-        resource,
-        scope,
-        norm.ok,
-        fixedHit?.verdict === 'block' ? fixedHit : harm.evaluate(harmCall(req), false),
-        net.block,
-        tier.autoOn,
-      );
-      if (refused) {
-        const r = withRung(refused);
-        await record(req, r);
-        return r;
-      }
-      // R1: your own rule that refuses still refuses (one that asks was answered by the person).
-      const ruled = userRuleHit(deps.userRules?.() ?? [], { action: req.action, resource });
-      if (ruled?.verdict === 'block') {
-        const denied: Denied = {
-          outcome: 'deny',
-          via: 'policy',
-          tier: req.toolTier,
-          resource,
-          reason: ruled.reason,
-          policyId: ruled.rule,
-          code: ruled.rule,
-          rung: 'policy',
-        };
-        await record(req, denied);
-        return denied;
-      }
-      // Auto mode's block floors still hold; the ones that only ask were answered by the person.
+    async recheck(input) {
+      const req = await withNotebook(input);
+      const { denied, resource, tier } = await refusalsOf(req);
+      if (denied) return denied;
       const auto = tier.autoOn && deps.auto ? deps.auto.review : null;
-      if (auto && norm.ok) {
-        const hit = auto.floors({
-          call: {
-            principal: req.principal,
-            action: req.action,
-            resource,
-            outsideRoot: norm.outsideRoot && !projectCounts(norm.resource, project, req.args),
-            destructive: req.destructive,
-            ...(req.tool && { tool: req.tool }),
-            ...(req.args !== undefined && { args: req.args }),
-          },
-          scope,
-        });
-        if (hit?.verdict === 'block') {
-          const denied: Denied = {
-            outcome: 'deny',
-            via: 'floor',
-            tier: req.toolTier,
-            resource,
-            reason: hit.reason,
-            policyId: hit.rule,
-            code: hit.rule,
-          };
-          await record(req, denied);
-          return denied;
-        }
-      }
-      // A policy that now forbids it, or a grant that now says never: decide() on the same arguments.
-      const again = await decide(
-        {
-          principal: req.principal,
-          action: req.action,
-          resource: req.resource,
-          toolTier: req.toolTier,
-          destructive: req.destructive,
-          scope: req.scope,
-          ...(project && { project }),
-          ...(req.automation && { automation: true }),
-          ...(req.args !== undefined && { args: req.args }),
-        },
-        decideDeps(tier),
-      );
-      if (again.outcome === 'deny') {
-        const r = withRung(again);
-        await record(req, r);
-        return r;
-      }
       // The person said yes: a private address or a file that runs later is not asked about again in this run.
       outbound.approved({ runId: req.runId, action: req.action, resource, args: req.args });
       // SC3b: what it reads (a page, mail, a tool server's output) taints the run from here on.
@@ -780,8 +828,11 @@ export function createGate(
       return null;
     },
 
-    async check(req) {
-      const result = await checkCall(req);
+    async check(input) {
+      const req = await withNotebook(input);
+      const decided = await checkCall(req);
+      // AZ1: in the Auto tier an ask never reaches a person (zeroTouchGate.ts).
+      const result = decided.outcome === 'ask' && zeroTouch ? await zeroTouch(req, decided) : decided;
       // SC3b: a call that runs and brings outside content in taints the run and its thread.
       if (result.outcome === 'allow') await noteTaint(req);
       // R1: the run's tally of decisions (the run ledger), with what settled each.
@@ -827,7 +878,7 @@ export function createGate(
       );
       if (refused) {
         const r = withRung(refused);
-        await record(req, r);
+        await record(req, r, azOfOwnData(r, tier.autoOn));
         return r;
       }
 
@@ -919,49 +970,7 @@ export function createGate(
 
       // ---- Auto mode: floors before anything else ----
       const auto = tier.autoOn && deps.auto ? deps.auto.review : null;
-      const facts = auto ? await factsFor(req, resource, scope) : null;
-      const runId = req.runId;
-      const ctx: AutoContext | null = auto
-        ? {
-            call: {
-              principal: req.principal,
-              action: req.action,
-              resource,
-              outsideRoot: norm.ok
-                ? norm.outsideRoot && !projectCounts(norm.resource, project, req.args)
-                : true,
-              destructive: req.destructive,
-              ...(req.tool && { tool: req.tool }),
-              ...(req.args !== undefined && { args: req.args }),
-              ...(facts !== null && facts !== undefined && { facts }),
-            },
-            scope,
-            threadId: req.scope.threadId ?? null,
-            notebookId: req.scope.notebookId ?? null,
-            runId,
-            traceId: req.traceId,
-            root: deps.workspaceRoot,
-            ...(isLimited(project) && { limitedReach: true }),
-            shell: grammarOf(req),
-            ...(req.callId && { callId: req.callId }),
-            // SC7: a verdict cached under other grants no longer holds (verdicts.ts). Read once, when needed.
-            grantsFp: once(async () =>
-              grantsFingerprint(await deps.store.forPrincipal(req.principal), deps.now?.() ?? Date.now()),
-            ),
-            // SC7: the negative cache. A call the person declined in this run is not asked about again.
-            ...(runId && {
-              declined: async () =>
-                (await deps.store.approvalsForRun(runId))
-                  .filter((a) => a.status === 'denied')
-                  .map((a) => ({
-                    tool: a.tool ?? null,
-                    action: a.action,
-                    resource: a.resource,
-                    args: a.args,
-                  })),
-            }),
-          }
-        : null;
+      const ctx: AutoContext | null = auto ? await autoContext(req, norm, project, scope, resource) : null;
       /** A call is about to run: SC7 notes the outside text it brings into the run. */
       const ran = async () => {
         if (auto && ctx) await auto.noteInput(ctx);
@@ -1139,6 +1148,8 @@ export function createGate(
           reason: out.reason,
           rung: out.rung,
           ...unjudged,
+          // AZ1: a model that suspects an injection says so (auto.injection), and a hard stop is not a question.
+          ...(out.rule === 'auto.injection' && { rule: out.rule }),
           ...(out.batch_id && { batchId: out.batch_id }),
         };
       }

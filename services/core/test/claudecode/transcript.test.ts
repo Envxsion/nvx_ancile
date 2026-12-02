@@ -287,26 +287,43 @@ describe('the transcript reader', () => {
     const N = 2000;
     const B = 300;
     const K = 3000;
-    const rows: unknown[] = [];
-    let prev: string | null = null;
-    for (let i = 0; i < N; i++) {
-      rows.push(prompt(`u${i}`, prev, `step ${i}`));
-      rows.push(call(`a${i}`, `u${i}`, `msg_${i}`, `t${i}`));
-      rows.push(result(`r${i}`, `a${i}`, `a${i}`, `t${i}`));
-      prev = `r${i}`;
-    }
-    for (let b = 0; b < B; b++) rows.push(prompt(`b${b}`, `r${N - 1 - b}`, `branch ${b}`));
-    // Results whose parent was never written: each belongs after the call it answers, on every branch that has it.
-    for (let k = 0; k < K; k++) rows.push(result(`o${k}`, `gone${k}`, `a${k % N}`, `t${k % N}x`));
-    rows.push(prompt('end', `r${N - 1}`, 'carry on'));
-
-    const entries = parseEntries(rows.map((r) => JSON.stringify(r))).entries;
-    const t0 = performance.now();
+    const session = (n: number, b: number, k: number) => {
+      const rows: unknown[] = [];
+      let prev: string | null = null;
+      for (let i = 0; i < n; i++) {
+        rows.push(prompt(`u${i}`, prev, `step ${i}`));
+        rows.push(call(`a${i}`, `u${i}`, `msg_${i}`, `t${i}`));
+        rows.push(result(`r${i}`, `a${i}`, `a${i}`, `t${i}`));
+        prev = `r${i}`;
+      }
+      for (let x = 0; x < b; x++) rows.push(prompt(`b${x}`, `r${n - 1 - x}`, `branch ${x}`));
+      // Results whose parent was never written: each belongs after the call it answers, on every branch that has it.
+      for (let x = 0; x < k; x++) rows.push(result(`o${x}`, `gone${x}`, `a${x % n}`, `t${x % n}x`));
+      rows.push(prompt('end', `r${n - 1}`, 'carry on'));
+      return parseEntries(rows.map((r) => JSON.stringify(r))).entries;
+    };
+    const entries = session(N, B, K);
+    // The fastest of three builds: a shared runner only ever adds time to a run.
+    const best = (list: typeof entries) => {
+      let fastest = Number.POSITIVE_INFINITY;
+      for (let run = 0; run < 3; run++) {
+        const t0 = performance.now();
+        buildChains(list, SID);
+        fastest = Math.min(fastest, performance.now() - t0);
+      }
+      return fastest;
+    };
+    // What this guards is a build that grows with the square of the session (49 s, not about a second), so the
+    // method is the growth, not a wall-clock budget a slow runner would pass or fail by its speed: doubling the
+    // session must cost about twice as much (four times is the old, quadratic build).
+    const half = best(session(N / 2, B, K));
+    const full = best(entries);
+    expect(full / half).toBeLessThan(3.2);
+    // A backstop only, far above this machine's time, below the 49 s.
+    expect(full).toBeLessThan(15_000);
     const { chains, branches } = buildChains(entries, SID);
-    const ms = performance.now() - t0;
 
     expect(branches).toBe(B);
-    expect(ms).toBeLessThan(2000);
     const active = chains.at(-1) ?? [];
     const where = new Map(active.map((e, i) => [e.uuid, i]));
     for (let k = 0; k < K; k++) {

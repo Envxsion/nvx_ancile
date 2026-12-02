@@ -924,6 +924,10 @@
   ],
   "added": [
     {
+      "row": "computer.pairedBrowsers",
+      "reason": "The browsers and windows that can act as the owner, each with when it was paired and last used, and Remove; a browser is paired only by a confirm, and removing the current one signs it out"
+    },
+    {
       "row": "computer.followCheckout",
       "reason": "BA1: the desktop app can run a local nvx_ancile checkout's build instead of its bundled code (off by default, an advanced row); read by the desktop shell when it starts"
     },

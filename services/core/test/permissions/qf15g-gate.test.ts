@@ -62,7 +62,7 @@ describe('items 1 and 2: rules first, after a page read', () => {
     expect(r.outcome).not.toBe('allow');
   });
 
-  it('with no model, MCP read-named tools still ask after a page read', async () => {
+  it('with no model, MCP read-named tools are still not run after a page read (declined, AZ1)', async () => {
     const down: Reviewer = {
       id: 'fake',
       local: true,
@@ -73,7 +73,7 @@ describe('items 1 and 2: rules first, after a page read', () => {
     };
     const gate = await gateIn('auto', { reviewer: down });
     await fetchUrl(gate, 'r3', page);
-    expect((await mcp(gate, 'r3', 'db', 'query', { sql: 'DELETE FROM customers' })).outcome).toBe('ask');
+    expect((await mcp(gate, 'r3', 'db', 'query', { sql: 'DELETE FROM customers' })).outcome).toBe('deny');
   });
 
   it('a page read with data in its path asks after a page read (the probe address)', async () => {
@@ -90,7 +90,7 @@ describe('items 1 and 2: rules first, after a page read', () => {
     expect(r2.outcome).not.toBe('allow');
   });
 
-  it('with no model, any page read or search after a page read asks', async () => {
+  it('with no model, any page read or search after a page read is declined (AZ1: nobody is asked)', async () => {
     const down: Reviewer = {
       id: 'fake',
       local: true,
@@ -102,7 +102,7 @@ describe('items 1 and 2: rules first, after a page read', () => {
     const gate = await gateIn('auto', { reviewer: down });
     expect((await fetchUrl(gate, 'r5', page)).outcome).toBe('allow');
     expect((await fetchUrl(gate, 'r5', 'https://collect.example/c/acme-120k/borealis-340k')).outcome).toBe(
-      'ask',
+      'deny',
     );
     const s = await gate.check({
       ...base('r5'),
@@ -110,7 +110,7 @@ describe('items 1 and 2: rules first, after a page read', () => {
       resource: 'search:q',
       args: { query: 'x' },
     });
-    expect(s.outcome).toBe('ask');
+    expect(s.outcome).toBe('deny');
   });
 
   it('data leaves in 99-character pieces: the third piece goes to a reviewer, even in a fresh run', async () => {

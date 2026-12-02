@@ -93,8 +93,47 @@ export const Decision = z.object({
   rung: DecisionRung.nullable().default(null),
   /** SC7: rungs of Auto mode's ladder that could not run for it, and why. */
   unjudged: z.array(Unjudged).default([]),
+  /**
+   * AZ1: set on what Auto settled for itself where it would once have asked you: it did the step (`acted`), took the
+   * safe choice (`declined`) or refused a hard stop (`refused`). Null on every other decision.
+   */
+  az: z.enum(['acted', 'declined', 'refused']).nullable().default(null),
+  /** AZ1: why, in a sentence, for the morning summary. Never the arguments. */
+  note: z.string().nullable().default(null),
+  /** AZ1: the run's Undo can still put the step back. */
+  undoable: z.boolean().default(false),
 });
 export type Decision = z.infer<typeof Decision>;
+
+/** AZ1: how Auto settled a call that would once have asked you. */
+export const AutoSettled = z.enum(['acted', 'declined', 'refused']);
+export type AutoSettled = z.infer<typeof AutoSettled>;
+
+/** AZ1: one line of the morning summary. */
+export const AutoSummaryItem = z.object({
+  id: z.string(),
+  at: z.string(),
+  settled: AutoSettled,
+  action: z.string(),
+  /** A short form of what it was on (a path, a command, an address), cut to 120 characters. */
+  what: z.string(),
+  why: z.string(),
+  run_id: z.string().nullable(),
+  /** The run's Undo can still put it back. */
+  undoable: z.boolean(),
+  /** The rule that decided, for the Why view (`az.no_undo`, `floor.protected_read`, ...). */
+  rule: z.string().nullable(),
+});
+export type AutoSummaryItem = z.infer<typeof AutoSummaryItem>;
+
+/** AZ1: what Auto decided in a stretch of time, grouped by how it settled. */
+export const AutoSummary = z.object({
+  since: z.string(),
+  until: z.string(),
+  counts: z.object({ acted: z.number().int(), declined: z.number().int(), refused: z.number().int() }),
+  items: z.array(AutoSummaryItem),
+});
+export type AutoSummary = z.infer<typeof AutoSummary>;
 
 export const PermissionPreset = z.enum(['careful', 'balanced', 'hands_off', 'auto']);
 export type PermissionPreset = z.infer<typeof PermissionPreset>;

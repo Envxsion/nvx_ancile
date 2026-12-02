@@ -1,0 +1,62 @@
+/* Pairing: the question a connected window asks, and the list of paired browsers (src/pairing). Tokens only. */
+
+.pair-ask {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.pair-ask > div {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.pair-ask dt {
+  color: var(--mute);
+  font-size: var(--t-small);
+}
+.pair-ask dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pair-ask code {
+  font-size: var(--t-body);
+  letter-spacing: 0.08em;
+}
+
+.paired {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.paired__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.paired__row:last-child {
+  border-bottom: 0;
+}
+.paired__what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 18em;
+}
+.paired__name {
+  overflow-wrap: anywhere;
+}
+.paired__here {
+  color: var(--mute);
+}
+.paired__meta {
+  font-size: var(--t-small);
+}

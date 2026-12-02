@@ -43,7 +43,13 @@ function rig(opts: WindowStreamOptions = {}, busOpts: ConstructorParameters<type
     const user = c.req.header('x-test-user');
     if (user) c.set('principal', { userId: user } as NonNullable<AppEnv['Variables']['principal']>);
     const how = c.req.header('x-test-credential');
-    if (how) c.set('presented', { bearer: how === 'key', cookie: how === 'browser' });
+    if (how)
+      c.set('presented', {
+        bearer: how === 'key',
+        cookie: how === 'browser',
+        sessionId: null,
+        legacy: false,
+      });
     await next();
   });
   app.route('/api/v1', windowRoutes(streams));

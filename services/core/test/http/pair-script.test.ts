@@ -14,9 +14,23 @@ import { pathToFileURL } from 'node:url';
 import { serve } from '@hono/node-server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Harness, harness, LOCAL_KEY } from '../support/harness';
+import { browserCookie, COCKPIT_ORIGIN } from '../support/local';
 
 interface LocalApi {
   pairUrl(o: { coreUrl: string; key: string; where?: string; next?: string }): Promise<string>;
+  confirmInTerminal(o: {
+    coreUrl: string;
+    key: string;
+    ask: (r: { id: string; match_code: string; browser: string }) => Promise<boolean>;
+    waitMs?: number;
+  }): Promise<string>;
+  sessionHeaders(o: {
+    coreUrl: string;
+    key: string;
+    origin: string;
+    waitMs?: number;
+    log?: (m: string) => void;
+  }): Promise<{ cookie: string; origin: string }>;
   readKeyFile(file: string): string | null;
   keyFileIn(dir: string): string;
 }
@@ -54,29 +68,106 @@ describe('scripts/local-api.mjs', () => {
     expect(script.readKeyFile(file)).toBe(LOCAL_KEY);
   });
 
-  it('pairs a browser: a one-time address, a session cookie, and no key in the address', async () => {
+  it('starts a pairing: a one-time address, a waiting request that is no session, and no key in the address', async () => {
     const core = await listen();
     const url = await script.pairUrl({ coreUrl: core, key: LOCAL_KEY, where: core, next: '/notebooks' });
     expect(url).not.toContain(LOCAL_KEY);
     expect(new URL(url).pathname).toBe('/api/v1/session/pair');
 
-    const paired = await fetch(url, { redirect: 'manual' });
-    expect(paired.status).toBe(303);
-    expect(paired.headers.get('location')).toBe('/notebooks');
-    const cookie = paired.headers.getSetCookie().map((c) => c.split(';')[0] ?? '');
-    expect(cookie[0]).toMatch(/^ancile_session_7700=/);
-
-    // The browser, with its cookie, can read; a stranger on this machine, with nothing, cannot.
-    expect((await fetch(`${core}/api/v1/threads`, { headers: { cookie: cookie.join('; ') } })).status).toBe(
-      200,
-    );
+    const asked = await fetch(url, { redirect: 'manual' });
+    expect(asked.status).toBe(303);
+    expect(asked.headers.get('location')).toBe('/?pairing=waiting');
+    const cookies = asked.headers.getSetCookie().map((c) => c.split(';')[0] ?? '');
+    expect(cookies.some((c) => c.startsWith('ancile_session_'))).toBe(false);
+    const pending = cookies.find((c) => c.startsWith('ancile_pending_7700=')) ?? '';
+    expect(pending).not.toBe('');
+    // Waiting is not being paired: the browser with only its pending cookie, and a stranger with nothing, cannot read.
+    expect((await fetch(`${core}/api/v1/threads`, { headers: { cookie: pending } })).status).toBe(401);
     expect((await fetch(`${core}/api/v1/threads`)).status).toBe(401);
+
+    // A window that is already paired confirms it; then the waiting browser is given its own session.
+    const mine = {
+      cookie: browserCookie(h.localAuth),
+      origin: COCKPIT_ORIGIN,
+      'content-type': 'application/json',
+    };
+    const list = (await (await fetch(`${core}/api/v1/session/pairings`, { headers: mine })).json()) as {
+      items: { id: string }[];
+    };
+    const confirmed = await fetch(`${core}/api/v1/session/pairings/${list.items[0]?.id}/confirm`, {
+      method: 'POST',
+      headers: mine,
+      body: '{}',
+    });
+    expect(confirmed.status).toBe(200);
+    const status = await fetch(`${core}/api/v1/session/pair/status`, { headers: { cookie: pending } });
+    expect(await status.json()).toMatchObject({ status: 'approved', next: '/notebooks' });
+    const session = status.headers.getSetCookie().find((c) => c.startsWith('ancile_session_7700=')) ?? '';
+    expect(
+      (await fetch(`${core}/api/v1/threads`, { headers: { cookie: session.split(';')[0] ?? '' } })).status,
+    ).toBe(200);
     // The address works once.
     const again = await fetch(url, { redirect: 'manual' });
     expect(again.headers.get('location')).toBe('/?pair=failed');
     expect(again.headers.get('set-cookie')).toBeNull();
   });
 
+  it('confirms in the terminal only on an install nobody has paired, and says so once someone has', async () => {
+    const core = await listen();
+    // A browser is paired: the terminal is told to answer there.
+    expect(
+      await script.confirmInTerminal({ coreUrl: core, key: LOCAL_KEY, ask: async () => true, waitMs: 3_000 }),
+    ).toBe('in-browser');
+    // Nothing is paired: a request from `pnpm pair` is answered in this terminal.
+    for (const s of h.localAuth.sessionList(null)) h.localAuth.remove(s.id);
+    const url = await script.pairUrl({ coreUrl: core, key: LOCAL_KEY, where: core });
+    const asked = await fetch(url, { redirect: 'manual' });
+    const pending =
+      asked.headers
+        .getSetCookie()
+        .find((c) => c.startsWith('ancile_pending_'))
+        ?.split(';')[0] ?? '';
+    const seen: string[] = [];
+    const outcome = await script.confirmInTerminal({
+      coreUrl: core,
+      key: LOCAL_KEY,
+      ask: async (r) => {
+        seen.push(r.match_code);
+        return true;
+      },
+      waitMs: 5_000,
+    });
+    expect(outcome).toBe('confirmed');
+    expect(seen[0]).toMatch(/^\d{4}$/);
+    const status = await fetch(`${core}/api/v1/session/pair/status`, { headers: { cookie: pending } });
+    expect(((await status.json()) as { status: string }).status).toBe('approved');
+  });
+
+  it('gives a script a session on a fresh install, and waits for a paired window otherwise, saying so', async () => {
+    const core = await listen();
+    // A browser is paired and nobody answers: the script says what to do, then gives up.
+    const said: string[] = [];
+    await expect(
+      script.sessionHeaders({
+        coreUrl: core,
+        key: LOCAL_KEY,
+        origin: COCKPIT_ORIGIN,
+        waitMs: 1_500,
+        log: (m) => said.push(m),
+      }),
+    ).rejects.toThrow(/Nobody confirmed/);
+    expect(said.join(' ')).toMatch(/Confirm it in NVX Ancile/);
+    // Nothing is paired: this terminal answers for the script that runs in it.
+    for (const s of h.localAuth.sessionList(null)) h.localAuth.remove(s.id);
+    const got = await script.sessionHeaders({
+      coreUrl: core,
+      key: LOCAL_KEY,
+      origin: COCKPIT_ORIGIN,
+      waitMs: 8_000,
+    });
+    expect(got.cookie).toMatch(/^ancile_session_7700=/);
+    expect((await fetch(`${core}/api/v1/threads`, { headers: { cookie: got.cookie } })).status).toBe(200);
+  });
   it('says what is wrong when Core does not accept the key, and never repeats it', async () => {
     const core = await listen();
     const wrong = 'W'.repeat(43);

@@ -268,6 +268,12 @@ fn looks_like_secret(name: &str) -> bool {
         || ENDINGS.iter().any(|e| n.ends_with(e))
 }
 
+/// Core reads one line from its standard input when this says so: the secret that pairs the app's own window
+/// (host_secret.rs). The flag is not a secret; the secret itself is written to the pipe after the spawn.
+fn open_host_pipe(cmd: &mut Command) {
+    cmd.stdin(Stdio::piped()).env("ANCILE_HOST_PIPE", "1");
+}
+
 /// A process built from nothing (the lab): the basics from `source` (the app's own environment), then `own`.
 /// A name that looks like a secret is never taken from `source`, even if someone adds it to SYSTEM_ENV.
 fn isolated_env(
@@ -1052,9 +1058,23 @@ impl Supervisor {
             cmd.env_clear();
             cmd.envs(isolated_env(|k| std::env::var(k).ok(), own));
         }
-        let child = cmd
+        // Core is handed the secret that pairs this app's own window on its standard input (never in a file, an
+        // argument or the environment), each time it is started.
+        let hands_secret = spec.name == "core";
+        if hands_secret {
+            open_host_pipe(&mut cmd);
+        }
+        let mut child = cmd
             .spawn()
             .map_err(|e| format!("{} could not start: {e}", spec.name))?;
+        if hands_secret {
+            if let Some(mut stdin) = child.stdin.take() {
+                if let Err(e) = crate::host_secret::feed(&mut stdin, crate::host_secret::secret()) {
+                    // The window then cannot pair itself; it says so, and the person can use `pnpm pair`.
+                    log::warn!("could not hand Core the window's pairing secret: {e}");
+                }
+            }
+        }
         self.adopt(&child);
         self.children.lock().unwrap().insert(spec.name, child);
         Ok(())
@@ -1817,6 +1837,46 @@ mod lab_tests {
         ] {
             assert!(!looks_like_secret(k), "{k} should not look like a secret");
         }
+    }
+}
+
+#[cfg(test)]
+mod host_pipe_tests {
+    use super::*;
+
+    #[test]
+    fn core_is_told_a_line_is_coming_and_the_secret_is_in_no_variable_and_no_argument() {
+        let mut cmd = Command::new("core");
+        open_host_pipe(&mut cmd);
+        let flagged = cmd
+            .get_envs()
+            .any(|(k, v)| k == "ANCILE_HOST_PIPE" && v == Some(std::ffi::OsStr::new("1")));
+        assert!(flagged, "Core is not told to read its pipe");
+        let secret = crate::host_secret::secret();
+        assert!(
+            !cmd.get_envs()
+                .any(|(_, v)| v.is_some_and(|v| v.to_string_lossy().contains(secret))),
+            "the secret is in an environment variable"
+        );
+        assert!(!cmd.get_args().any(|a| a.to_string_lossy().contains(secret)));
+    }
+
+    #[test]
+    fn only_core_is_handed_the_secret_and_it_is_not_in_the_names_services_get() {
+        // The supervisor writes the secret to Core's pipe and to no other service's.
+        let src = include_str!("supervisor.rs");
+        let code = src.split("#[cfg(test)]").next().unwrap();
+        assert!(code.contains(r#"let hands_secret = spec.name == "core";"#));
+        assert_eq!(code.matches("host_secret::feed(").count(), 1);
+        // And the lab's environment, built from nothing, never names it.
+        assert!(!code.contains("HOST_SECRET"));
+    }
+
+    #[test]
+    fn the_secret_is_not_one_of_the_names_the_lab_may_take() {
+        // ANCILE_HOST_PIPE is a flag and looks like a secret by name, so it is never forwarded to the lab either.
+        assert!(looks_like_secret("ANCILE_HOST_PIPE"));
+        assert!(!SYSTEM_ENV.contains(&"ANCILE_HOST_PIPE"));
     }
 }
 

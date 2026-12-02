@@ -1878,7 +1878,7 @@ Each server shows whether it is connected and, when it is not, what went wrong i
         title: 'This computer',
         summary: 'Your edition, storage, memory and disk, sync and team, the desktop app, backup and moving.',
         keywords:
-          'this computer edition licence pro key storage space limit recently deleted trash tidy sync devices team desktop tray close update channel beta go back backup restore moving chat history setup recovery',
+          'this computer edition licence pro key storage space limit recently deleted trash tidy sync devices team desktop tray close update channel beta go back backup restore moving chat history setup recovery paired browsers pair connect browser sign out remove',
         related: ['settings', 'licence', 'trash', 'sync', 'desktop', 'source-versions', 'memory-scopes'],
         body: `This computer holds what belongs to this installation: your edition, the space it uses, sync and team, the desktop app, and moving from a backup. A switch or a choice that Core holds is recorded in the changes list (**Review**, at the top of Settings), and **Undo** puts it back. Storage limits show what they would remove before they are saved, and Recently deleted asks before it deletes for good. In the free edition, the Pro rows show what they are and how to turn them on.
 
@@ -1922,6 +1922,8 @@ ${teaser('desktop')}
 
 **Backup, restore and moving** brings everything over from another computer. A backup file (ending in .dump) copied into this computer's backups folder is listed here, and choosing it restores it. Restoring replaces what is here: you choose, NVX Ancile restarts, and Core applies the backup before it opens the database, showing progress. It is safest on a fresh install. Your notes in data/memory and files in data/files can be copied the same way. Chats from ChatGPT, Claude or Open WebUI come in from **Run setup again** (Bring my chats). That adds threads and changes nothing else.
 
+### Paired browsers
+**Paired browsers** lists every browser and window that can act as you: approve requests, change permissions and privacy, and manage your licence. Each shows when it was paired and when it was last used. **Remove** signs one out at once, and removing the one you are using signs you out. A browser is paired only when you confirm it. Run \`pnpm pair\` in the NVX Ancile folder: the new browser waits and shows a four-digit match code, and a window that is already connected asks **A browser on this computer asks to be paired as you. Pair it?** with the same code. Choose **Pair this browser** only if you just ran the command. **Decline** refuses it, and an unanswered request ends after two minutes. If nothing is connected yet, the terminal that ran \`pnpm pair\` asks instead. The desktop app connects its own window without a question. Programs that hold the install key can still read and work, but cannot answer for you, and every pairing and every refused old sign-in is noted in the guard's list and as a notice.
 ### Recovery
 
 **Run setup again** opens the set-up steps once more. Your notebooks, keys and settings stay as they are until you change them there.`,

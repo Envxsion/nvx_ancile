@@ -12,7 +12,7 @@
     "dev": "tauri dev",
     "build": "node scripts/bundle.mjs && tauri build",
     "typecheck": "node --check scripts/bundle.mjs && node --check scripts/publish-release.mjs && node --check scripts/third-party-licenses.mjs && node --check scripts/engine-runtimes.mjs",
-    "test": "node --test scripts/publish-release.test.mjs scripts/third-party-licenses.test.mjs scripts/third-party-licenses.rust.test.mjs scripts/engine-runtimes.test.mjs",
+    "test": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../../scripts/ci-node-reporter.mjs --test-reporter-destination=stdout scripts/publish-release.test.mjs scripts/third-party-licenses.test.mjs scripts/third-party-licenses.rust.test.mjs scripts/engine-runtimes.test.mjs",
     "licences": "node scripts/third-party-licenses.mjs"
   },
   "devDependencies": {

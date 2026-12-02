@@ -19,7 +19,7 @@
 import { CLIENT_ID_HEADER } from '@nvx/contracts/engines';
 import { ApiError } from '@nvx/contracts/errors';
 import { NONCE_HEADER } from '@nvx/contracts/reliability';
-import { LOCAL_KEY_REQUIRED } from '@nvx/contracts/session';
+import { LOCAL_KEY_REQUIRED, SESSION_REPLACED } from '@nvx/contracts/session';
 import type { z } from 'zod';
 import { useConnectGate } from '../app/connect-state';
 import { useSignInGate } from '../pro/signin-state';
@@ -121,6 +121,8 @@ async function request<T>(
       useSignInGate.getState().raise();
     // This browser is not connected to Core (it answers only its owner): say how, not a page of failures.
     if (parsed.success && parsed.data.error.code === LOCAL_KEY_REQUIRED) useConnectGate.getState().raise();
+    // A sign-in made by an earlier version, which is no longer accepted: connect once more, with a kinder first line.
+    if (parsed.success && parsed.data.error.code === SESSION_REPLACED) useConnectGate.getState().raise(true);
     throw new ApiCallError(
       res.status,
       parsed.success

@@ -26,6 +26,7 @@ import {
   type Approval,
   type ApprovalAuditRecord,
   type ApprovalSurface,
+  AutoSettled,
   type Decision,
   DecisionRung,
   type Grant,
@@ -40,9 +41,12 @@ import { pgSafe } from '../db/json';
 import { type OwnerAction, requireOwnerAction } from '../http/owner';
 import { hashArgs } from './argsHash';
 import type { GrantLike, GrantSource } from './decide';
-import { APPROVAL_USE_MS, type ApprovalNoteKind } from './notes';
+import type { ApprovalNoteKind } from './notes';
+import { keepResult, RESULT_KEEP_CHARS, savedResult, staleAnswer } from './results';
 import { defaultRung } from './rung';
 import { type ReplaySample, sampleStep } from './tidy';
+
+export { keepResult, RESULT_KEEP_CHARS, savedResult, staleAnswer };
 
 export interface NewApproval {
   runId: string;
@@ -144,6 +148,10 @@ export interface NewDecision {
   rung?: DecisionRung | null;
   /** SC7: Auto mode's rungs that could not run for it, and why. */
   unjudged?: Unjudged[];
+  /** AZ1: how Auto settled a call it would once have asked about (acted, declined, refused), with why. */
+  az?: AutoSettled | null;
+  note?: string | null;
+  undoable?: boolean;
 }
 
 export interface PermissionStore extends GrantSource {
@@ -215,6 +223,10 @@ export interface PermissionStore extends GrantSource {
 
   recordDecision(d: NewDecision): Promise<Decision>;
   listDecisions(limit?: number): Promise<Decision[]>;
+  /** AZ1: what Auto settled for itself between two times, newest first (the morning summary). */
+  autoDecisions(since: Date, until: Date, limit?: number): Promise<Decision[]>;
+  /** AZ1: how many of each Auto settled between two times, counted in the log (the list above is capped). */
+  autoCounts(since: Date, until: Date): Promise<{ acted: number; declined: number; refused: number }>;
   /** Every decision a run caused, oldest first (the "why" view). */
   decisionsForRun(runId: string): Promise<Decision[]>;
   /**
@@ -376,61 +388,6 @@ const recordFromRow = (r: RecordRow): ApprovalAuditRecord => ({
   at: r.at.toISOString(),
 });
 
-/** The most of a result that is kept to answer a retry from; a bigger one is not kept (the retry then asks). */
-export const RESULT_KEEP_CHARS = 64_000;
-
-/** The result as it is kept (in an envelope, so a result of null is not mistaken for none), or undefined when it cannot be. */
-export function keepResult(result: unknown): { v: unknown } | undefined {
-  try {
-    const text = JSON.stringify(pgSafe(result ?? null));
-    return text !== undefined && text.length <= RESULT_KEEP_CHARS ? { v: JSON.parse(text) } : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** What an approved call returned, when it was kept; null when it was not (too big, or it did not finish). */
-export function savedResult(a: Pick<ApprovalRecord, 'result'>): { value: unknown } | null {
-  const r = a.result;
-  return r !== null && typeof r === 'object' && 'v' in r ? { value: (r as { v: unknown }).v } : null;
-}
-
-/**
- * An approved answer that is no longer good for its call, and why: it was given for other content, the call it
- * allowed already ran for another step (a call id reused in a later round), it ran and failed, or it was never
- * used and has run out. Null when it is still the question's answer; `legacy` for one that vouches for nothing
- * (from before hashes), which is replaced without a word.
- */
-export function staleAnswer(
-  row: Pick<
-    ApprovalRecord,
-    | 'args_hash'
-    | 'approved_args_hash'
-    | 'status'
-    | 'tool'
-    | 'action'
-    | 'step_seq'
-    | 'decided_at'
-    | 'ran_status'
-  >,
-  a: { tool: string; action: string; stepSeq: number },
-  hash: string,
-  now: number,
-): ApprovalNoteKind | null | 'legacy' {
-  if (row.args_hash === null) return 'legacy';
-  if (row.args_hash !== hash || row.tool !== a.tool || row.action !== a.action) return 'changed';
-  if (row.status !== 'approved') return null;
-  // Answered without a hash: it vouches for nothing, and says nothing about why.
-  if (row.approved_args_hash === null) return 'legacy';
-  if (row.approved_args_hash !== hash) return 'changed';
-  if (row.ran_status !== null && row.step_seq !== a.stepSeq)
-    return row.ran_status === 'started' ? 'partial' : row.ran_status === 'failed' ? 'failed' : 'repeat';
-  if (row.ran_status === 'failed') return 'failed';
-  const decided = row.decided_at ? Date.parse(row.decided_at) : Number.NaN;
-  if (row.ran_status === null && Number.isFinite(decided) && now - decided > APPROVAL_USE_MS) return 'lapsed';
-  return null;
-}
-
 interface DecisionRow {
   id: string;
   at: Date;
@@ -446,6 +403,9 @@ interface DecisionRow {
   trace_id: string;
   rung: string | null;
   unjudged: unknown;
+  az: string | null;
+  note: string | null;
+  undoable: boolean | null;
 }
 
 /** Only the rungs and reasons the contract knows: an unknown value (a newer Core's) reads as not recorded. */
@@ -476,6 +436,9 @@ const decisionFromRow = (r: DecisionRow): Decision => ({
   trace_id: r.trace_id,
   rung: rungFrom(r.rung),
   unjudged: unjudgedFrom(r.unjudged),
+  az: AutoSettled.safeParse(r.az).data ?? null,
+  note: r.note ?? null,
+  undoable: r.undoable === true,
 });
 
 export class PgPermissionStore implements PermissionStore {
@@ -718,12 +681,30 @@ export class PgPermissionStore implements PermissionStore {
 
   async recordDecision(d: NewDecision) {
     const rows = await this.sql<DecisionRow[]>`
-      insert into core.decisions (id, user_id, principal, action, resource, tier, outcome, grant_id, approval_id, policy_id, run_id, trace_id, rung, unjudged)
+      insert into core.decisions (id, user_id, principal, action, resource, tier, outcome, grant_id, approval_id, policy_id, run_id, trace_id, rung, unjudged, az, note, undoable)
       values (${`dec_${ulid()}`}, ${d.userId}, ${d.principal}, ${d.action}, ${d.resource}, ${d.tier}, ${d.outcome},
         ${d.grantId ?? null}, ${d.approvalId ?? null}, ${d.policyId ?? null}, ${d.runId ?? null}, ${d.traceId},
-        ${d.rung ?? defaultRung(d)}, ${this.sql.json((d.unjudged ?? []) as never)})
+        ${d.rung ?? defaultRung(d)}, ${this.sql.json((d.unjudged ?? []) as never)},
+        ${d.az ?? null}, ${d.note ? d.note.slice(0, 400) : null}, ${d.undoable === true})
       returning *`;
     return decisionFromRow(rows[0] as DecisionRow);
+  }
+
+  async autoCounts(since: Date, until: Date) {
+    const rows = await this.sql<
+      { az: string; n: number }[]
+    >`select az, count(*)::int as n from core.decisions where az is not null and at >= ${since} and at < ${until} group by az`;
+    const out = { acted: 0, declined: 0, refused: 0 };
+    for (const r of rows) if (r.az in out) out[r.az as keyof typeof out] = r.n;
+    return out;
+  }
+
+  async autoDecisions(since: Date, until: Date, limit = 500) {
+    const rows = await this.sql<DecisionRow[]>`
+      select * from core.decisions
+      where az is not null and at >= ${since} and at < ${until}
+      order by at desc, id desc limit ${limit}`;
+    return rows.map(decisionFromRow);
   }
 
   async listDecisions(limit = 200) {
@@ -1059,9 +1040,28 @@ export class MemoryPermissionStore implements PermissionStore {
       trace_id: d.traceId,
       rung: d.rung ?? defaultRung(d),
       unjudged: d.unjudged ?? [],
+      az: d.az ?? null,
+      note: d.note ? d.note.slice(0, 400) : null,
+      undoable: d.undoable === true,
     };
     this.decisions.unshift(rec);
     return rec;
+  }
+
+  async autoCounts(since: Date, until: Date) {
+    const out = { acted: 0, declined: 0, refused: 0 };
+    for (const d of this.decisions)
+      if (d.az && Date.parse(d.at) >= since.getTime() && Date.parse(d.at) < until.getTime()) out[d.az]++;
+    return out;
+  }
+
+  async autoDecisions(since: Date, until: Date, limit = 500) {
+    return this.decisions
+      .filter(
+        (d) => d.az !== null && Date.parse(d.at) >= since.getTime() && Date.parse(d.at) < until.getTime(),
+      )
+      .slice(0, limit)
+      .map((x) => structuredClone(x));
   }
 
   async listDecisions(limit = 200) {

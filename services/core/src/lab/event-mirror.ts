@@ -54,7 +54,14 @@ import { labRefusal } from './confine';
 import { type Engine, EngineError, type EngineEvent, type PendingPermission } from './engine-client';
 import { hostedTool, hostedToolForAsk, type LabPasses } from './hosted';
 import { type LabPlace, mapAsk } from './permission-map';
-import { changesThings, type ModeSource, planCeiling } from './plan-mode';
+import {
+  changesThings,
+  type ModeSource,
+  PLAN_DECLINED_REPLY,
+  planCeiling,
+  planDeclinedRow,
+  planWouldAsk,
+} from './plan-mode';
 import { privateRefusalOf } from './private-calls';
 import { SessionFamily } from './session-family';
 
@@ -216,6 +223,13 @@ export class LabMirror {
   /** LB46: where each ask reads its thread's Plan or Build (wiring/lb46.ts). Without one every thread is Build. */
   useMode(source: ModeSource): void {
     this.mode = source;
+  }
+
+  /** AZ1: is this thread in the Auto tier (wiring in main.ts)? There, Plan mode declines an edit instead of asking. */
+  private autoTier?: (threadId: string) => Promise<boolean>;
+
+  useAutoTier(fn: (threadId: string) => Promise<boolean>): void {
+    this.autoTier = fn;
   }
 
   private async modeOf(threadId: string): Promise<LabMode> {
@@ -788,6 +802,25 @@ export class LabMirror {
       return;
     }
     // LB46: in Plan an edit or a command the gate would let through asks instead (plan-mode.ts); read at each ask.
+    const mode = await this.modeOf(turn.threadId);
+    const hostedWrite = changesThings(
+      this.deps.tools ? hostedToolForAsk(this.deps.tools, ask.permission) : undefined,
+    );
+    // AZ1: in the Auto tier nobody is asked: Plan declines the step before the gate runs, so the log never says it was done.
+    if (
+      planWouldAsk(mode, mapped.action, hostedWrite) &&
+      (await this.autoTier?.(turn.threadId).catch(() => false))
+    ) {
+      const by = {
+        userId: this.deps.userId,
+        principal: LAB_PRINCIPAL,
+        runId: turn.runId,
+        traceId: turn.traceId,
+      };
+      await this.deps.permissions.recordDecision(planDeclinedRow(mapped, by)).catch(() => undefined);
+      await this.answer(ask.id, ask.sessionID, turn.place.realDir, 'reject', PLAN_DECLINED_REPLY);
+      return;
+    }
     const decision = planCeiling(
       await this.deps.gate.check({
         userId: this.deps.userId,
@@ -804,9 +837,9 @@ export class LabMirror {
         // (an MCP tool, a hosted one) is read on the arguments the engine asked with.
         ...(!/^(fs|shell|http|web):/.test(mapped.resource) && { args: ask.metadata ?? {} }),
       }),
-      await this.modeOf(turn.threadId),
+      mode,
       mapped.action,
-      changesThings(this.deps.tools ? hostedToolForAsk(this.deps.tools, ask.permission) : undefined),
+      hostedWrite,
     );
     if (decision.outcome === 'allow') {
       await this.answer(ask.id, ask.sessionID, turn.place.realDir, 'once');

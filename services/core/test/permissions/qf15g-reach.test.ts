@@ -18,7 +18,9 @@ const base = (runId: string) => ({
   runId,
   traceId: 't',
 });
-const ruleOf = (d: unknown) => (d as { rule?: string }).rule;
+// AZ1: an ask carries its rule as 'rule'. Auto declines instead of asking, and the same rule is the deny's 'code'.
+const ruleOf = (d: unknown) => (d as { rule?: string; code?: string }).rule ?? (d as { code?: string }).code;
+const settled = (preset: string) => (preset === 'auto' ? 'deny' : 'ask');
 type G = Awaited<ReturnType<typeof gateIn>>;
 
 describe('items 3 and 4: the reach floor fails closed in a limited folder', () => {
@@ -115,7 +117,7 @@ describe('items 3 and 4: the reach floor fails closed in a limited folder', () =
       // A run that has read nothing: the floor itself answers.
       for (const c of hits) {
         const d = await sh(gate, c, `run-clean-${preset}`);
-        if (d.outcome !== 'ask' || ruleOf(d) !== 'floor.limited_reach')
+        if (d.outcome !== settled(preset) || ruleOf(d) !== 'floor.limited_reach')
           bad.push(`${c} => ${d.outcome} ${ruleOf(d)}`);
       }
       // A run that has read a page (the review's setting): still no allow.
@@ -128,7 +130,7 @@ describe('items 3 and 4: the reach floor fails closed in a limited folder', () =
       });
       for (const c of hits) {
         const d = await sh(gate, c, `run-${preset}`);
-        if (d.outcome !== 'ask') bad.push(`tainted: ${c} => ${d.outcome} ${ruleOf(d)}`);
+        if (d.outcome !== settled(preset)) bad.push(`tainted: ${c} => ${d.outcome} ${ruleOf(d)}`);
       }
       expect(bad).toEqual([]);
     });
