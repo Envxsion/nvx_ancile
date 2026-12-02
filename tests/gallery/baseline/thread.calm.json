@@ -1,17 +1,7 @@
 {
  "entries": [
   {"id":"thread.calm","state":"actionsYou","variant":"base","rule":"overlap","target":".msg__actions > button.ap-btn.ap-btn--bar | .space-y-4 > p","row":"UO1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"base","rule":"spill","target":".tool-step > summary","row":"UO1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"base","rule":"text-size","target":".tool-step__label > span.tool-step__target","row":"UO1"},
   {"id":"thread.calm","state":"expandedTurn","variant":"base","rule":"text-size","target":".tool-step__text > span.tool-step__cmd","row":"UO1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"calm","rule":"spill","target":".tool-step > summary","row":"UO1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"forced-colours","rule":"spill","target":".tool-step > summary","row":"AC1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"max","rule":"spill","target":".tool-step > summary","row":"UO1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"max","rule":"tap","target":".tool-step > summary [large]","row":"UO1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"max","rule":"text-size","target":".tool-step__label > span.tool-step__target","row":"UO1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"max","rule":"text-size","target":".tool-step__text > span.tool-step__cmd","row":"UO1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"min","rule":"spill","target":".tool-step > summary","row":"UO1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"reduced-motion","rule":"spill","target":".tool-step > summary","row":"UO1"},
-  {"id":"thread.calm","state":"expandedTurn","variant":"touch","rule":"tap","target":".tool-step > summary [coarse]","row":"UO1"}
+  {"id":"thread.calm","state":"expandedTurn","variant":"max","rule":"text-size","target":".tool-step__text > span.tool-step__cmd","row":"UO1"}
  ]
 }

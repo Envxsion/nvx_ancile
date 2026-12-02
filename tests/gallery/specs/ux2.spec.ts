@@ -46,7 +46,8 @@ for (const world of WORLD_IDS)
       });
       const row = page.locator('[data-setting="models.apiKeys"]');
       await row.waitFor();
-      const words = (await row.locator('.st-row__words').boundingBox())?.width ?? 0;
+      // The row is an Aperture section now: its words (name and line) are .ap-section__words.
+      const words = (await row.locator('.ap-section__words').boundingBox())?.width ?? 0;
       const name = (await row.locator('.st-row__name').boundingBox())?.height ?? 0;
       // 15rem is 240px: the label may not go under it, and one line of name is about 30px tall.
       expect(words).toBeGreaterThanOrEqual(235);
@@ -157,13 +158,18 @@ for (const world of WORLD_IDS)
         if (!e) throw new Error(`no ${name(k)}`);
         return e;
       };
-      // The column is the prose's own box, and every block that is not short has the same left and right edges.
-      const col = at('prose');
+      // The column is the list's own box, and every block that is not short has the same left and right edges.
+      // Prose is short by nature, in the other sense: a paragraph keeps the reading measure inside the column (the
+      // setting's 60 to 80 characters), so it starts on the column's edge and may end before it.
+      const col = at('list');
       expect(col.r - col.l, name('the column has a width')).toBeGreaterThan(300);
-      for (const k of ['title', 'list', 'table', 'surface', 'code', 'notice', 'composer'] as const) {
+      for (const k of ['title', 'table', 'surface', 'code', 'notice', 'composer'] as const) {
         expect(Math.abs(at(k).l - col.l), `${name(k)} left`).toBeLessThanOrEqual(1);
         expect(Math.abs(at(k).r - col.r), `${name(k)} right`).toBeLessThanOrEqual(1);
       }
+      const prose = at('prose');
+      expect(Math.abs(prose.l - col.l), name('prose left')).toBeLessThanOrEqual(1);
+      expect(prose.r, name('prose stays inside the column')).toBeLessThanOrEqual(col.r + 1);
       // Your message keeps its side (the start) and sits wholly inside the column.
       const you = at('bubble');
       expect(you.l, name('your message starts at the column edge')).toBeGreaterThanOrEqual(col.l - 1);
@@ -207,10 +213,9 @@ for (const world of WORLD_IDS)
       // The bar fades in on hover; wait for it to be visible, then measure.
       await expect(bar).toHaveCSS('opacity', '1');
       const b = (await bar.boundingBox()) ?? { x: 0, width: 0 };
-      const col = (await page.locator('.msg[data-role="assistant"] .md > p').first().boundingBox()) ?? {
-        x: 0,
-        width: 0,
-      };
+      // The column is the list's box: the bar sits at its edge, and a paragraph (kept to the reading measure) may end
+      // before it.
+      const col = (await page.locator('.thread__messages').boundingBox()) ?? { x: 0, width: 0 };
       expect(Math.abs(b.x + b.width - (col.x + col.width))).toBeLessThanOrEqual(1);
     });
   }

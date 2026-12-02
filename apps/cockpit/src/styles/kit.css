@@ -1392,18 +1392,27 @@ html[data-resizing] .shell {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The kind, what the source holds, how old it is: one line of words that wraps at a dot when the pane is slim, and
+   breaks a word that is longer than the line. It was a row of boxes with the detail cut by an ellipsis, and the kind
+   and the age kept their width, so in a slim pane the detail was left with about five letters (GL1). Nothing here is
+   cut: the whole of it is always read, and the line is as tall as the words need. */
 .source-card__meta {
-  display: flex;
-  gap: 5px;
   min-width: 0;
   font-size: var(--t-meta);
   color: var(--mute);
-  white-space: nowrap;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }
-.source-card__detail {
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* A kind and an age are short; they move to the next line whole. */
+.source-card__meta > span:not(.source-card__detail) {
+  white-space: nowrap;
+}
+/* The dot is a word of its own: a space either side (the markup has them) and a little more air than a space. */
+.source-card__meta > [aria-hidden='true'] {
+  margin-inline: 1.5px;
+}
+.source-card__always {
+  display: inline-block;
+  vertical-align: -2px;
 }
 .source-card[data-status='failed'] .source-card__detail {
   color: var(--fail);

@@ -1114,6 +1114,11 @@
   .st-body {
     padding: 20px 8px 16px;
   }
+  /* While the sidebar is away (as it is in a window this narrow) its grip lies on the left edge of the page, as wide as
+     a place to press (edge.css): the page starts past it instead of under it. */
+  .shell__main:has(> .edge--rail) .st-body {
+    padding-inline-start: max(8px, var(--hit, 24px));
+  }
   .st-foot {
     padding: 0 16px 40px;
   }

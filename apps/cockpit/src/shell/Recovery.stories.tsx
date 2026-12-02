@@ -54,7 +54,11 @@ function Frame({
         style={{
           display: 'grid',
           gridTemplateColumns: railShown ? '30% minmax(0, 1fr)' : 'minmax(0, 1fr)',
-          gridTemplateRows: statusBar ? `minmax(0, 1fr) var(--status-h, 30px)` : 'minmax(0, 1fr) 6px',
+          // A hidden status bar leaves a strip that is the grip's own height: 22px at least, so with large targets
+          // it never lies over the page (the real shell gives the main sheet a margin for it, styles/edge.css).
+          gridTemplateRows: statusBar
+            ? `minmax(0, 1fr) var(--status-h, 30px)`
+            : 'minmax(0, 1fr) max(22px, calc(var(--hit, 24px) / 2))',
           gridTemplateAreas: railShown ? `'rail main' 'status status'` : `'main' 'status'`,
           height: H,
           background: 'var(--chrome)',
@@ -88,7 +92,17 @@ function Frame({
             overflow: 'hidden',
           }}
         >
-          <div style={{ padding: '16px 40px', fontSize: 'var(--t-ui)' }}>{x.str.paragraph}</div>
+          {/* The page: a line that fits the sheet, breaks a long word, and keeps clear of the grips on both sides
+              (each is --hit wide, 44 with large targets), as a screen's own gutters do. */}
+          <div
+            style={{
+              overflowWrap: 'anywhere',
+              padding: '16px max(40px, calc(var(--hit, 24px) + 12px))',
+              fontSize: 'var(--t-ui)',
+            }}
+          >
+            {x.str.sentence}
+          </div>
           <EdgeHandles sidePanel={sidePanel} />
         </div>
         {statusBar ? (

@@ -294,7 +294,8 @@ export default defineStories({
   id: 'engines.cards',
   contract: engineCardContract,
   title: 'Engine cards',
-  minTile: [320, 560],
+  // The tallest state (the terms the card is held against) is about 676 px at this width: the tile holds it whole.
+  minTile: [320, 700],
   maturity: 'draft',
   meta: { layer: 2, intent: 'write', attention: 'medium' },
   states: {

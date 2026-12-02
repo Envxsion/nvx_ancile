@@ -114,7 +114,8 @@
   padding: 0 5px;
   border-radius: var(--r-pill);
   text-align: center;
-  color: var(--mute);
+  /* A badge is 12px or less, so it holds 4.5:1 on the rail's own surface (--mute reads 4.06 there, in Day). */
+  color: var(--fg-3);
   box-shadow: inset 0 0 0 1px var(--hair-2);
 }
 /* A status group names its state in its title colour: what waits on you and what failed read first. */
@@ -216,6 +217,19 @@ html[data-shift] .rail__row:hover .rail__stat {
 :root[data-input='touch'] .rail__trail .rail__more,
 :root[data-input='touch'] .rail__row:is(:hover, :focus-within) .rail__stat {
   opacity: 1;
+}
+
+/* Large targets, and a small interface zoom: the sidebar's rows, section buttons and the link in an empty list are
+   never smaller than the drawn control (--ctl: 24 on screen at any zoom, 44 with large targets, 48 on touch with them). */
+.rail__new,
+.rail__section-btn,
+.rail__ghost,
+.rail__foot-item,
+.rail__place,
+.rail__tab,
+.rail__row > .rail__item,
+.rail__empty > .ap-btn--link {
+  min-height: var(--ctl, 24px);
 }
 
 /* A finger needs 40 px: the sidebar's rows and fields grow, and a row's two lines are already taller. */

@@ -40,20 +40,28 @@
  * ------------------------------------------------------------------
  */
 
-import { AncileError, type LabMode, type Part, stepTitle } from '@nvx/contracts';
-import type { EventBus } from '../events/bus';
-import type { GuardLedger } from '../guard/ledger';
+import type { LabMode, Part } from '@nvx/contracts';
 import { logFor } from '../obs/logger';
 import { refusalForModel } from '../permissions/decide';
-import type { Gate } from '../permissions/gate';
 import { APPROVAL_TTL_MS } from '../permissions/reconcile';
-import type { ApprovalRecord, PermissionStore } from '../permissions/store';
+import type { ApprovalRecord } from '../permissions/store';
 import type { RunEventLog } from '../runs/events';
-import type { ToolRegistry } from '../tools/registry';
 import { labRefusal } from './confine';
-import { type Engine, EngineError, type EngineEvent, type PendingPermission } from './engine-client';
-import { hostedTool, hostedToolForAsk, type LabPasses } from './hosted';
-import { type LabPlace, mapAsk } from './permission-map';
+import { EngineError, type EngineEvent, type PendingPermission } from './engine-client';
+import { hostedTool, hostedToolForAsk } from './hosted';
+import { PartMirror } from './mirror-parts';
+import {
+  ALERT_EVERY_MS,
+  type LabOutcome,
+  type LabTurn,
+  type Live,
+  type MirrorDeps,
+  REJECT_CASCADE_MS,
+  SENT_KEEP_MS,
+  type Sent,
+} from './mirror-types';
+import { ERROR_WORDS, labTimedOut } from './mirror-words';
+import { mapAsk } from './permission-map';
 import {
   changesThings,
   type ModeSource,
@@ -69,130 +77,8 @@ const log = logFor('lab');
 
 export const LAB_PRINCIPAL = 'agent:lab';
 
-export interface LabTurn {
-  runId: string;
-  traceId: string;
-  threadId: string;
-  workspaceId: string;
-  /** The Ancile message this run is writing. */
-  messageId: string;
-  sessionId: string;
-  place: LabPlace;
-}
-
-export interface LabOutcome {
-  status: 'complete' | 'error' | 'stopped';
-  parts: Part[];
-  usage: { input: number; output: number; costUsd: number };
-  error: { title: string; hint: string; code?: string } | null;
-  /** The engine's id for the prompt this run sent: undo reverts to it. */
-  promptMessageId: string | null;
-}
-
-interface PartState {
-  kind: 'text' | 'reasoning' | 'tool';
-  text: string;
-  call?: { callId: string; tool: string; args: unknown };
-  result?: { ok: boolean; output: unknown };
-}
-
-interface Live {
-  turn: LabTurn;
-  roles: Map<string, 'user' | 'assistant'>;
-  held: Map<string, EngineEvent[]>; // events for messages whose role is not known yet
-  parts: Map<string, PartState>;
-  started: boolean;
-  promptMessageId: string | null;
-  usage: { input: number; output: number; costUsd: number };
-  error: { title: string; hint: string; code?: string; aborted: boolean } | null;
-  done: ((o: LabOutcome) => void) | null;
-  outcome: LabOutcome | null;
-  seq: number;
-  /** Set when the engine took an answer Core did not send: the run ends with this, whatever else the engine says. */
-  tampered: { title: string; hint: string } | null;
-}
-
-/** An answer Core sent to the engine, kept so an answer it did not send can be told from its own. */
-interface Sent {
-  reply: 'once' | 'reject';
-  sessionId: string;
-  at: number;
-  /** The engine reported this answer back. */
-  seen: boolean;
-  /** The engine refused Core's answer because it already had one: someone else was first. */
-  lost: boolean;
-}
-
-/** How long Core remembers what it answered: long enough for the engine's report to arrive, however late. */
-const SENT_KEEP_MS = 10 * 60_000;
-/** The engine rejects a session's other requests when one is rejected; those reports follow within moments. */
-const REJECT_CASCADE_MS = 30_000;
-/** One notice to the person per session in this long, however many answers come. */
-const ALERT_EVERY_MS = 60_000;
-
-export interface MirrorDeps {
-  engine: Engine;
-  events: RunEventLog;
-  gate: Gate;
-  permissions: PermissionStore;
-  bus?: EventBus;
-  /** Where an answer Core did not send is written down (the guard's ledger). */
-  ledger?: Pick<GuardLedger, 'add'>;
-  userId: string;
-  /** How long a question waits for an answer before it expires (default 24 h). */
-  approvalTtlMs?: number;
-  /** Core's tools: an "ancile_<tool>" ask is checked as that hosted tool. */
-  tools?: Pick<ToolRegistry, 'get'>;
-  /** Where an approved hosted-tool ask leaves its one-call pass (lab/mcp-server.ts spends it). */
-  passes?: LabPasses;
-  /** A run started or finished mirroring: the lab's hosted tools are listed for a different set of threads (lab/mcp-server.ts). */
-  onTurns?: () => void;
-  /** LB5: a tool the engine ran has finished: the shadow store takes a checkpoint (undo/wire.ts). Never throws. */
-  onStep?: (e: {
-    runId: string;
-    folder: string;
-    call: string;
-    tool: string;
-    input: unknown;
-  }) => Promise<unknown>;
-}
-
-const MAX_RESULT = 4_000;
-
-function clip(v: unknown): unknown {
-  const s = typeof v === 'string' ? v : JSON.stringify(v ?? null);
-  return s.length > MAX_RESULT ? `${s.slice(0, MAX_RESULT)}…` : v;
-}
-
-function preview(v: unknown): string {
-  const s = typeof v === 'string' ? v : JSON.stringify(v ?? null);
-  return s.length > 280 ? `${s.slice(0, 280)}…` : s;
-}
-
-const ERROR_WORDS: Record<string, { title: string; hint: string }> = {
-  ProviderAuthError: {
-    title: 'The lab could not reach a model',
-    hint: 'Check your provider keys in Settings → Models.',
-  },
-  APIError: { title: 'The model behind the lab failed', hint: 'Try again; Ancile falls back where it can.' },
-  ContextOverflowError: {
-    title: 'The lab ran out of context',
-    hint: 'Start a new thread for a fresh session.',
-  },
-  MessageOutputLengthError: { title: 'The lab hit its output limit', hint: 'Ask it to continue.' },
-  ContentFilterError: { title: 'The model declined this', hint: 'Rephrase, or pick another model.' },
-};
-
-export function labTimedOut(ms: number): AncileError {
-  const minutes = Math.round(ms / 60_000);
-  return new AncileError({
-    code: 'lab.timed_out',
-    title: `The lab did not finish within ${minutes} minutes`,
-    hint: 'It was stopped. Check what it changed, then run it again with a smaller task.',
-    status: 504,
-    errorClass: 'transient',
-  });
-}
+export type { LabOutcome, LabTurn, MirrorDeps } from './mirror-types';
+export { labTimedOut };
 
 export class LabMirror {
   private readonly live = new Map<string, Live>(); // by engine session id
@@ -204,7 +90,11 @@ export class LabMirror {
   private readonly alerted = new Map<string, number>(); // engine session id → when the person was last told
   private readonly sessions = new SessionFamily(this.live); // which run a model call's session belongs to
 
-  constructor(private readonly deps: MirrorDeps) {}
+  private readonly parts: PartMirror;
+
+  constructor(private readonly deps: MirrorDeps) {
+    this.parts = new PartMirror(deps);
+  }
 
   /**
    * Does a model call that names this session (and, for a subagent, its parent) belong to a lab run? True for a
@@ -325,7 +215,7 @@ export class LabMirror {
         cleanup();
         resolve({
           status: 'stopped',
-          parts: this.partsOf(l),
+          parts: this.parts.partsOf(l),
           usage: l.usage,
           error: null,
           promptMessageId: l.promptMessageId,
@@ -369,7 +259,7 @@ export class LabMirror {
       l.promptMessageId ??= msgs[lastUser]?.info.id ?? null;
       for (const m of answer) {
         l.roles.set(m.info.id, 'assistant');
-        for (const part of m.parts) await this.onPart(l, part);
+        for (const part of m.parts) await this.parts.onPart(l, part);
         if (m.info.tokens)
           l.usage = {
             input: m.info.tokens.input ?? 0,
@@ -504,8 +394,8 @@ export class LabMirror {
         }
         if (role !== 'assistant' || !l.started) return;
         if (e.type === 'message.part.delta')
-          await this.onDelta(l, p.partID as string, p.field as string, p.delta as string);
-        else await this.onPart(l, p.part as Record<string, unknown>);
+          await this.parts.onDelta(l, p.partID as string, p.field as string, p.delta as string);
+        else await this.parts.onPart(l, p.part as Record<string, unknown>);
         return;
       }
       case 'session.status':
@@ -539,98 +429,11 @@ export class LabMirror {
     l.error = { ...words, aborted };
   }
 
-  private async onDelta(l: Live, partId: string, field: string, delta: string) {
-    if (field !== 'text' || !delta) return;
-    const s = l.parts.get(partId) ?? { kind: 'text' as const, text: '' };
-    s.text += delta;
-    l.parts.set(partId, s);
-    if (s.kind !== 'tool')
-      await this.emit(l, {
-        type: s.kind === 'reasoning' ? 'reasoning.delta' : 'text.delta',
-        message_id: l.turn.messageId,
-        delta,
-      });
-  }
-
-  private async onPart(l: Live, part: Record<string, unknown>) {
-    const id = part.id as string;
-    const type = part.type as string;
-    if (type === 'text' || type === 'reasoning') {
-      const s = l.parts.get(id) ?? { kind: type, text: '' };
-      s.kind = type;
-      const full = (part.text as string | undefined) ?? '';
-      if (full.length > s.text.length && full.startsWith(s.text)) {
-        const delta = full.slice(s.text.length);
-        s.text = full;
-        l.parts.set(id, s);
-        await this.emit(l, {
-          type: type === 'reasoning' ? 'reasoning.delta' : 'text.delta',
-          message_id: l.turn.messageId,
-          delta,
-        });
-      } else {
-        l.parts.set(id, s);
-      }
-      return;
-    }
-    if (type !== 'tool') return;
-    const state = part.state as { status: string; input?: unknown; output?: unknown; error?: unknown };
-    const tool = part.tool as string;
-    const callId = part.callID as string;
-    let s = l.parts.get(id);
-    if (!s) {
-      s = { kind: 'tool', text: '', call: { callId, tool, args: state.input ?? {} } };
-      l.parts.set(id, s);
-      const tier = mapAsk({ permission: tool, patterns: [], metadata: {} }, l.turn.place).tier;
-      await this.emit(l, {
-        type: 'tool.call',
-        call_id: callId,
-        tool,
-        args_preview: state.input ?? {},
-        tier,
-        title: stepTitle(tool, state.input),
-      });
-    } else if (s.call && state.input !== undefined) s.call.args = state.input;
-    if (!s.result && (state.status === 'completed' || state.status === 'error')) {
-      const ok = state.status === 'completed';
-      s.result = { ok, output: clip(ok ? state.output : state.error) };
-      await this.emit(l, {
-        type: 'tool.result',
-        call_id: callId,
-        ok,
-        preview: preview(ok ? state.output : state.error),
-      });
-      await this.deps
-        .onStep?.({
-          runId: l.turn.runId,
-          folder: l.turn.place.realDir,
-          call: callId,
-          tool,
-          input: state.input ?? {},
-        })
-        .catch(() => undefined);
-    }
-  }
-
-  private partsOf(l: Live): Part[] {
-    const out: Part[] = [];
-    for (const s of l.parts.values()) {
-      if (s.kind === 'text' && s.text) out.push({ type: 'text', text: s.text });
-      else if (s.kind === 'reasoning' && s.text) out.push({ type: 'reasoning', text: s.text });
-      else if (s.kind === 'tool' && s.call) {
-        out.push({ type: 'tool_call', call_id: s.call.callId, tool: s.call.tool, args: s.call.args });
-        if (s.result)
-          out.push({ type: 'tool_result', call_id: s.call.callId, ok: s.result.ok, result: s.result.output });
-      }
-    }
-    return out;
-  }
-
   private finish(l: Live) {
     if (l.outcome) return;
     l.outcome = {
       status: l.tampered ? 'error' : l.error?.aborted ? 'stopped' : l.error ? 'error' : 'complete',
-      parts: this.partsOf(l),
+      parts: this.parts.partsOf(l),
       usage: l.usage,
       error:
         l.tampered ??
@@ -649,7 +452,7 @@ export class LabMirror {
   /** Parts so far, for a snapshot after a restart. */
   snapshot(sessionId: string): Part[] {
     const l = this.live.get(sessionId);
-    return l ? this.partsOf(l) : [];
+    return l ? this.parts.partsOf(l) : [];
   }
 
   /**

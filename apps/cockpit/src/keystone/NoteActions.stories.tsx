@@ -83,7 +83,8 @@ function row(title: string, meta: string, off?: string) {
 export default defineStories({
   id: 'keystone.notes',
   title: 'Notes in Keystone',
-  minTile: [300, 320],
+  // An answer to a note, with its sources, is about 361 px tall at this width: the tile holds it whole.
+  minTile: [300, 380],
   maturity: 'draft',
   meta: { layer: 3, intent: 'read', attention: 'medium', loaded: 'rows' },
   states: {

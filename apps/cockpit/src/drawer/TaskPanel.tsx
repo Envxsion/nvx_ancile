@@ -336,7 +336,7 @@ function FileMark({ f, c, changed }: { f: TaskState['files'][number]; c: Ctx; ch
       <span className="task__path" title={f.path}>
         {f.path}
       </span>
-      <span className="task__mark" data-mark={f.status} data-text="meta">
+      <span className="task__filemark" data-mark={f.status} data-text="meta">
         {FILE_MARKS[f.status] ?? f.status}
       </span>
       {changed ? (

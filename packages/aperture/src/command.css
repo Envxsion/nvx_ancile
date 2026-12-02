@@ -121,7 +121,8 @@
   flex: none;
   align-items: center;
   gap: var(--sp-2);
-  min-height: 28px;
+  /* 28 with a mouse; the press target on touch and with large targets (the chip comes off when pressed). */
+  min-height: max(28px, var(--ctl, 24px));
   max-width: 50%;
   margin: 0;
   padding: 0 var(--sp-3);
@@ -366,7 +367,7 @@
 }
 .ap-cmd__filters select,
 .ap-cmd__filters input {
-  min-height: 26px;
+  min-height: max(26px, var(--ctl, 24px));
   max-width: 16ch;
   border: 1px solid var(--hair-2);
   border-radius: var(--r-sm);

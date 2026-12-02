@@ -77,7 +77,8 @@ export async function migrate(
 ): Promise<string[]> {
   const pending = (await pendingMigrations(sql, dir)).filter((n) => !opts.only || n === opts.only);
   for (const name of pending) {
-    const body = await readFile(join(dir, name), 'utf8');
+    // A Windows editor can save a byte-order mark at the start, which Postgres reads as a syntax error.
+    const body = (await readFile(join(dir, name), 'utf8')).replace(/^﻿/, '');
     assertTransactional(name, body);
     // One transaction per file: the change and its ledger row, or neither.
     await sql.begin(async (tx) => {

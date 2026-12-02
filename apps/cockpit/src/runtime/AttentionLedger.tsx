@@ -50,14 +50,16 @@ export function AttentionLedger({ entries }: { entries: readonly LedgerEntry[] }
       <Tbody>
         {rows.map((e) => (
           <Tr key={e.id} data-state={e.state}>
-            <Th row>{e.text}</Th>
-            <Td>
+            <Th row wrap>
+              {e.text}
+            </Th>
+            <Td wrap>
               {CLASS_WORDS[e.class]}
               {e.loweredFrom ? (
                 <span className="mute"> (lowered from {CLASS_WORDS[e.loweredFrom]})</span>
               ) : null}
             </Td>
-            <Td>{e.what}</Td>
+            <Td wrap>{e.what}</Td>
           </Tr>
         ))}
       </Tbody>

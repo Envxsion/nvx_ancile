@@ -32,61 +32,37 @@
 import { createHash } from 'node:crypto';
 import {
   AncileError,
-  type AnswerEffort,
-  type AnswerRoute,
-  type Attempt,
   billedNoteWords,
-  type CompactionProvenance,
   CRITICAL_HANDOVER_INSTRUCTION,
-  type EngineContextReport,
-  type EpochProvenance,
-  type EpochReason,
   ID_PREFIX,
   isClaudeCodeModel,
-  type Message,
   type ModelConfig,
   type ModelDefaults,
   type Part,
   type Recovered,
   type RetrievalTrace,
-  type RunEvent,
   SOURCE_TOOL_NAMES,
   SOURCE_TOOLS,
   type SourcesMode,
-  type SteeredNote,
   stepTitle,
   type Usage,
-  type UsageCall,
 } from '@nvx/contracts';
 import { collectRecoveries, type RecoveryInfo } from '@nvx/resilience';
 import { ulid } from 'ulid';
-import type { JobSwitches } from '../automations/settings';
-import { CLAUDE_CODE_PROMPT_TOO_LONG, ccErrors } from '../claudecode/errors';
 import { turnContext } from '../context-compiler/turn';
 import { commandsRun } from '../efficiency/commands';
-import type { TurnEfficiency } from '../efficiency/hooks';
 import { toolTokens } from '../efficiency/lean';
-import { callFingerprint, type StuckState, wantsRepeat } from '../efficiency/stuck';
+import { callFingerprint, wantsRepeat } from '../efficiency/stuck';
 import { isLocalModel } from '../engines/local';
-import type { EventBus } from '../events/bus';
-import { answeredBySeam, billedSaid, continuedSeam, fabricSeam, type SourceNames } from '../fabric/seams';
+import { answeredBySeam, billedSaid, continuedSeam, fabricSeam } from '../fabric/seams';
 import { executeFlow, type FlowState, type ModelCallResult, provenanceOf } from '../flows/execute';
-import {
-  type FlowReplay,
-  type FlowsService,
-  makeTurnRuntime,
-  type RouteAgain,
-  withFlow,
-} from '../flows/turn';
-import { NODE_STILL_STARTING } from '../gateway/compute';
+import { type FlowsService, makeTurnRuntime, withFlow } from '../flows/turn';
 import { sentOfAnswer, sentText, toSdkMessages } from '../gateway/convert';
 import { effortLevels } from '../gateway/effort';
-import { ChainFailedError, type FailedAttempt, type Gateway } from '../gateway/gateway';
 import { servedWindow } from '../gateway/ollama-chat';
-import { canChat, type ModelRegistry, type Need, type Route, type RouteOptions } from '../gateway/registry';
 import { repairReason } from '../gateway/repairs';
 import { NoRouteError } from '../gateway/router';
-import type { LocalModelOptions, ModelMessage, ModelRequest, StreamChunk, ToolDef } from '../gateway/types';
+import type { ModelRequest, StreamChunk, ToolDef } from '../gateway/types';
 import {
   lookNote,
   newSourceTurn,
@@ -94,21 +70,19 @@ import {
   type SourceTurn,
   withToolPassages,
 } from '../knowledge/source-tools';
-import { summariesBlock, type TurnLinks } from '../links/service';
+import { summariesBlock } from '../links/service';
 import { toolHash } from '../mcp/fingerprint';
 import { MEMORY_INDEX_OVER, MEMORY_INDEX_OVER_MAX } from '../memory/index-pack';
 import { approxTokens } from '../memory/inject';
-import type { MemoryService } from '../memory/service';
 import { logFor } from '../obs/logger';
-import { type ReplayInput, replayedResult } from '../obs/replay';
+import { replayedResult } from '../obs/replay';
 import { scrubToolDeep } from '../obs/scrubResult';
 import { approvedFor, hashArgs } from '../permissions/argsHash';
 import { refusalForModel } from '../permissions/decide';
-import type { Gate } from '../permissions/gate';
 import { ALREADY_DONE, APPROVAL_USE_MS, type ApprovalNoteKind, REPEAT_WINDOW_MS } from '../permissions/notes';
 import { APPROVAL_TTL_MS } from '../permissions/reconcile';
 import { noticeOnce, SECRET_NOTICE } from '../permissions/secretGuard';
-import { type ApprovalRecord, type PermissionStore, savedResult } from '../permissions/store';
+import { type ApprovalRecord, savedResult } from '../permissions/store';
 import { callKey, Occurrences } from '../runs/callKey';
 import {
   type RunContext,
@@ -121,18 +95,15 @@ import {
 } from '../runs/engine';
 import type { RunEventInput } from '../runs/events';
 import { type EarlierRead, fileReadOf, maybeFold, readOnce, savedOf } from '../saver';
-import type { FoldBackoff } from '../saver/backoff';
 import type { SaverMode } from '../saver/fold';
 import { styleFor } from '../saver/style';
 import { allowedSources, type ScopeResolver } from '../scopes';
 import { keepsLocal } from '../scopes/combine';
 import { webIsOff } from '../search/web-mode';
 import { saveHealth } from '../system/saveHealth';
-import type { CompactionStateHook } from '../taskstate/service';
-import type { BranchStore } from '../threads/branches';
 import { contextWatch, prepareTurnContext, reserveFor } from '../threads/compact';
 import { ancestorPath } from '../threads/path';
-import { asTree, type MessageRecord, type SentForm, type ThreadRepo, textOf } from '../threads/repo';
+import { asTree, type MessageRecord, type SentForm, textOf } from '../threads/repo';
 import {
   connectorLines,
   type DemandConfig,
@@ -142,10 +113,9 @@ import {
   LOAD_TOOLS,
   loadedFrom,
   loadedSpecs,
-  type ToolDemand,
 } from '../tools/demand';
-import { DEFAULT_OFFLOAD_CHARS, maybeOffload, type ToolArtifactStore } from '../tools/offload';
-import { holdCall, type ToolRegistry, type ToolScope, type ToolSpec } from '../tools/registry';
+import { DEFAULT_OFFLOAD_CHARS, maybeOffload } from '../tools/offload';
+import { holdCall, type ToolScope, type ToolSpec } from '../tools/registry';
 import { settleHumanNode } from './autoHuman';
 import { applyCitations, citationLabel, labelsOfRefs, relabelCitations } from './citations';
 import { branchKeyFor, historyFor, pathFor, spliceNotes, systemPrompt, withTurnContext } from './context';
@@ -155,7 +125,6 @@ import {
   cacheTtlMs,
   contextBlock,
   type EpochRecord,
-  type EpochStore,
   epochReason,
   frozenSystem,
   logEpochStart,
@@ -170,15 +139,43 @@ import {
   warnToolsChanged,
 } from './epoch';
 import { explainLinks, searchWithLinks } from './links';
-import { type LoopState, noteResult } from './loopguard';
+import { noteResult } from './loopguard';
 import { nativeWebEvents, webRoundEnd } from './native-web';
 import { declaredTools, requestOverhead } from './overhead';
 import { PartialSaver } from './partial';
 import { noteCall, noteRecovery, recoveryOf, stopOf, usageOut } from './receipt';
 import { refitFor, requestTokens } from './refit';
-import { emptyNote, type Grounding, queryFor, type RetrievalLimits, type Retriever } from './retrieval';
-import type { SteerBus } from './steer';
+import { emptyNote, queryFor } from './retrieval';
 import { offerSplit } from './tool-offer';
+import {
+  describeFailure,
+  fabricNames,
+  fabricRoute,
+  pinnedUnavailable,
+  turnNeeds,
+  whyShort,
+} from './turn-failure';
+import {
+  appendReasoning,
+  appendText,
+  argsPreview,
+  compactionOut,
+  epochOut,
+  noteServed,
+  resultPreview,
+  routeOf,
+  settleUnreported,
+  watched,
+} from './turn-parts';
+import {
+  type ConductorDeps,
+  type EngineContextHook,
+  type MemoryProvenance,
+  type QueuedCall,
+  stepDuration,
+  type TurnCheckpoint,
+  type TurnFrame,
+} from './turn-types';
 import { approvedLeftUnrun, nodeStopped } from './turn-words';
 import {
   flowThreadStart,
@@ -187,543 +184,28 @@ import {
   noteToolWork,
   projectFolderLine,
   projectFolderOf,
-  type TaskWorkHooks,
 } from './turnHooks';
-import { numberedWebResult, type WebTurn } from './web-sources';
+import { numberedWebResult } from './web-sources';
 
+export { describeFailure, priceWords, turnNeeds, whyShort } from './turn-failure';
+export { appendReasoning } from './turn-parts';
+export type {
+  AnsweredTurn,
+  ConductorDeps,
+  EffortQuery,
+  EngineContextHook,
+  MemoryProvenance,
+  QueuedCall,
+  TurnCheckpoint,
+  TurnFrame,
+  TurnInput,
+} from './turn-types';
+export { initialCheckpoint, stepDuration } from './turn-types';
 export { approvedLeftUnrun, nodeStopped, plainLine, titleFrom } from './turn-words';
 
 const log = logFor('conductor');
 
-export interface TurnInput {
-  threadId: string;
-  workspaceId: string;
-  notebookId: string | null;
-  userMessageId: string;
-  assistantMessageId: string;
-  explicitModel: string | null;
-  /**
-   * Where explicitModel came from. A model chosen for this message (@model,
-   * "just the next message", regenerate with another model) answers instead
-   * of any flow; a thread's model only answers when no flow does.
-   */
-  modelFrom?: 'message' | 'thread' | null;
-  /** The thread's model could not answer, so it was passed over (provenance.route). */
-  threadModelUnready?: string;
-  taskClass: string;
-  /** Sources the user @-mentioned: retrieval looks only at these. */
-  sourceIds?: string[];
-  /** A repository the user @-mentioned: git tools on this turn act on it. */
-  repoId?: string;
-  /** A re-run (Phase 5 replay): tools are answered from this record, never run. */
-  replay?: ReplayInput;
-  /** Parts the answer starts with (a re-run keeps the steps before its start). */
-  seedParts?: Part[];
-  /** Flows (Phase 5b): answer through this flow (`@flow` on the message). */
-  flowId?: string;
-  /** Flows: repeat a recorded answer's route (regenerate, same route). */
-  flowReplay?: FlowReplay;
-  /** Flows: answer through this flow version (route again). */
-  routeAgain?: RouteAgain;
-  /** Extra instructions for this answer only, after the system prompt. */
-  instructions?: string;
-  /** The caller's own record for this answer, kept in its provenance. */
-  provenanceExtra?: Record<string, unknown>;
-  /** Started by an automation: tool calls are decided as unattended (base.cedar). */
-  automation?: boolean;
-  /** QF15f: the person typed the message this turn answers. Anything else (Beam, Insights, a flow test, an automation) leaves it out, so no decision or goal is taken in their name. */
-  typedByPerson?: boolean;
-}
-
-export interface QueuedCall {
-  callId: string;
-  tool: string;
-  args: unknown;
-  /** Step number for the run's idempotency ledger, fixed when the call is queued. */
-  seq: number;
-}
-
-export interface TurnCheckpoint {
-  v: 1;
-  input: TurnInput;
-  parts: Part[];
-  rounds: number;
-  nextSeq: number;
-  queue: QueuedCall[];
-  waiting: { approvalId: string; callId: string } | null;
-  /** The last model round produced no tool calls: the answer is complete. */
-  answered: boolean;
-  /** LB1: the call that has been failing the same way, and how many times in a row. */
-  loop?: LoopState;
-  /** LB1: set when that reached the limit; the line the user reads, added once the queue is settled. */
-  loopStop?: string;
-  /** RF1a: the stuck check's counts for this turn (efficiency/stuck.ts). */
-  stuck?: StuckState;
-  /** RF1a: the tools this thread started without (lean context) and the tokens that saves per request. */
-  lean?: { left_out: string[]; saved_tokens: number } | null;
-  answeredBy: string | null;
-  chain: string[];
-  attempts: { model: string; reason: string; detail: string }[];
-  usage: {
-    input: number;
-    output: number;
-    cached: number;
-    /** What the answer cost: provider-billed where it said, else list price (Usage.cost_usd). */
-    costUsd: number;
-    /** Roadmap WY1, all absent on older checkpoints: cache writes, list price, the provider's bill, and each call. */
-    written?: number;
-    listUsd?: number;
-    billedUsd?: number;
-    cacheReported?: boolean;
-    calls?: UsageCall[];
-    /** OpenRouter: who served the last call, and whether it hit the output cap. */
-    served?: { provider: string | null; model: string | null; cut_off: boolean };
-    /** The turn was stopped before the provider reported usage: these figures are an estimate. */
-    estimated?: boolean;
-  };
-  /** When the turn began (epoch ms), so each call records its start as an offset (Usage.calls). */
-  startedAt?: number;
-  /** Retries that worked, for the receipt's "Worth knowing" (provenance.recovered). */
-  recovered?: Recovered[];
-  /** A model round has been asked and has not reported its usage yet (stopped mid-stream = unbilled by us). */
-  roundOpen?: { inTokens: number; outChars: number; modelId: string; startedAt: number } | null;
-  /** Why the last model round stopped, when it was not a plain end ('length': cut off at the limit). */
-  stop?: string | null;
-  /** Images in the conversation that the answering model could not be shown (names). */
-  imagesNotShown?: string[];
-  /** Retrieval ran for this turn (notebook threads only); absent on older checkpoints. */
-  retrieved?: boolean;
-  /** S1: how sources reach this turn, what looking at them has spent, and the passages it gave. */
-  sourceTurn?: SourceTurn;
-  grounding?: Grounding | null;
-  retrievalError?: { code: string; title: string } | null;
-  /** RX1: related work from other conversations, skills and what has been learned, fenced; '' or absent when none. */
-  related?: string;
-  /** HO1: models further down the chain the request was rebuilt for (a smaller window), and at what size. */
-  refit?: { model_id: string; level: string; tokens_before: number; tokens_after: number }[];
-  /** Compaction was considered for this turn (DESIGN.md §8.4); absent on older checkpoints. */
-  compactionChecked?: boolean;
-  compaction?: (CompactionProvenance & { note: string; skipThrough: string }) | null;
-  /** RF1c: snapshots of earlier turns this message points back at (efficiency/history.ts); empty when none. */
-  recallBlock?: string;
-  /** The memory pack last injected (Phase 4); becomes provenance.memory. */
-  memory?: MemoryProvenance | null;
-  /** TX1b: the memory index of this turn, tokens before and after (for the cache ledger). */
-  memoryIndex?: { before_tokens: number; after_tokens: number } | null;
-  /** Flows (Phase 5b): the flow answering this turn was resolved (null: plain chat). */
-  flowChecked?: boolean;
-  flow?: FlowState | null;
-  /** How this answer was routed and why (provenance.route). */
-  route?: AnswerRoute;
-  /** Flows: each flow tool call's fixed step number (idempotent across restarts) and its node. */
-  flowToolSeq?: Record<string, number>;
-  flowToolNodes?: Record<string, string>;
-  /** Recorded calls a re-run has already answered from (indexes into input.replay.calls). */
-  replayUsed?: number[];
-  /** Engines (docs/engines.md): how a mixed thread's context was fitted (provenance.engine_context). */
-  engineContext?: EngineContextReport | null;
-  /** Context links read for this turn (provenance.links); absent on older checkpoints. */
-  linked?: TurnLinks | null;
-  /** EN1: the reasoning effort chosen for this turn (provenance.effort), decided once. */
-  effort?: AnswerEffort | null;
-  effortChecked?: boolean;
-  /** CH7: notes the person added while this answer was being written, and the model round each went into. */
-  steered?: SteeredNote[];
-  /**
-   * When each tool call still to settle was made (epoch ms), so its result
-   * records how long the step took (tool_result.duration_ms), across a
-   * pause for approval or a restart. Absent on older checkpoints: those
-   * results carry no duration.
-   */
-  stepStarted?: Record<string, number>;
-  /** CA2: the prompt epoch this turn answers in, fixed before the first model round. */
-  frame?: TurnFrame | null;
-  /** CA5: calls that left a provider's cache on purpose (an OpenRouter pin whose upstream was down). Absent when none. */
-  cacheResets?: { model_id: string; reason: string; provider: string | null; detail: string }[];
-  /**
-   * AV1: the last tool this turn ran that is not a read (its name and the hash of its arguments). The same call
-   * repeated straight after it, with nothing else changed in between, is answered from its saved result; any
-   * other call that ran since makes a repeat a new question (rerunning the tests after an edit is not a retry).
-   */
-  lastEffect?: { tool: string; hash: string };
-  /** NW1: the answer's one numbered list of web sources, and what the model's own search did (web-sources.ts). */
-  web?: WebTurn;
-}
-
-/** What a turn's request is built from, fixed at its first model round so every round starts alike. */
-export interface TurnFrame {
-  epochId: string;
-  reason: EpochReason;
-  /** This turn began the epoch. */
-  started: boolean;
-  /** The varying context rides at the end of the request (false: the family's switch is off). */
-  endContext: boolean;
-  lane: string;
-  toolsHash: string;
-  memoryCommit: string | null;
-  /** The context in front of the newest question: the whole block when endContext, else the sources. */
-  block: string;
-}
-
-/** A step's duration from when it was called; undefined when the start was never recorded. */
-export function stepDuration(started: unknown, now: number): number | undefined {
-  if (typeof started !== 'number' || !Number.isFinite(started) || !Number.isFinite(now)) return undefined;
-  // A clock stepped back between the call and its result is not a negative duration.
-  return Math.max(0, Math.round(now - started));
-}
-
-/** Engines (docs/engines.md): what a model round is given beyond the conductor's own parts. */
-export type EngineContextHook = (a: {
-  threadId: string;
-  notebookId: string | null;
-  messages: import('../threads/repo').MessageRecord[];
-  userMessageId: string;
-  model: ModelConfig | undefined;
-  /** The compaction summary this turn already chose, if any. */
-  compaction: { summaryId: string; skipThrough: string; note: string } | null;
-  /** Tokens of the system prompt, memory, sources and instructions. */
-  fixedTokens: number;
-}) => Promise<{
-  /** The fitted history for a mixed thread; null: the conductor's own (historyFor). */
-  history: ModelMessage[] | null;
-  /** With history: the summary and recalled turns, in place of the compaction note. */
-  note: string;
-  /** The thread's and notebook's instructions and persona, every turn. */
-  instructions: string;
-  report: EngineContextReport | null;
-}>;
-
-/** What an answer records about the memory it was given (contracts MemoryProvenance). */
-export interface MemoryProvenance {
-  files: { path: string; commit: string; entries: string[]; tokens: number; dropped: number }[];
-  tokens: number;
-  truncated: number;
-}
-
-export function initialCheckpoint(input: TurnInput): TurnCheckpoint {
-  return {
-    v: 1,
-    input,
-    parts: input.seedParts ? [...input.seedParts] : [],
-    rounds: 0,
-    nextSeq: 1,
-    queue: [],
-    waiting: null,
-    answered: false,
-    answeredBy: null,
-    chain: [],
-    attempts: [],
-    usage: { input: 0, output: 0, cached: 0, costUsd: 0 },
-  };
-}
-
-export interface ConductorDeps {
-  repo: ThreadRepo;
-  registry: ModelRegistry;
-  gateway: Gateway;
-  tools: ToolRegistry;
-  gate: Gate;
-  permissions: PermissionStore;
-  bus?: EventBus;
-  userId: string;
-  promptsDir: string;
-  /** Tool rounds per turn before the conductor stops and says so. */
-  maxRounds?: number;
-  toolTimeoutMs?: number;
-  /** RL6: where a large tool result is stored aside. Without it every result is sent whole. */
-  toolResults?: ToolArtifactStore;
-  /** RL6: characters above which a result is stored aside (Settings → Models); 0 sends results whole. */
-  toolResultLimit?: () => Promise<number>;
-  /**
-   * TX1: the Saver mode for a thread (the thread's own, else its notebook's, else the workspace's). Absent:
-   * off. Needs `toolResults`, which holds the full text under each fold's handle.
-   */
-  saverMode?: (s: { threadId: string; notebookId: string | null }) => Promise<SaverMode>;
-  /** TX1: which tools the model keeps opening in full; folding is off for them in that thread. */
-  saverBackoff?: FoldBackoff;
-  /** Delta batching window; 0 sends every delta (tests). */
-  deltaMs?: number;
-  /** DR1: how often a streaming answer is saved to its message row (ms). Default 2500. */
-  partialMs?: number;
-  /** How long a question waits for an answer before it expires (default 24 h). */
-  approvalTtlMs?: number;
-  /** The same, for a question an automation raised (ANCILE_APPROVAL_TTL_AUTOMATION_S). */
-  automationApprovalTtlMs?: number;
-  /**
-   * AZ1: is this thread in the Auto tier? Then nothing in it waits for a click: a flow's Human node is answered
-   * with the safe choice and the run goes on. Absent: no tier is known, and the node asks, as before.
-   */
-  inAutoTier?: (s: { threadId: string; notebookId: string | null }) => Promise<boolean>;
-  /** Finds passages in a notebook's sources; without it, turns are never grounded. */
-  retriever?: Retriever;
-  /** Passages per turn and per source (config/retrieval.yaml); defaults to 8, at most 4 from one source. */
-  retrievalLimits?: RetrievalLimits;
-  /** M11: the context compiler (modes, section room, receipts). Absent: the packers run as they always did. */
-  context?: import('../context-compiler/service').ContextCompiler;
-  notebookTitle?: (id: string) => Promise<string | null>;
-  /** How many sources a notebook has (null: unknown). With none, the turn is not searched and no note is added. */
-  /** The thread or its notebook has a repository linked (git and GitHub tools are offered). */
-  /** Whether any repository is registered; without one the git and GitHub tools cannot work and are not offered. */
-  hasRepos?: () => boolean;
-  notebookSourceCount?: (id: string) => Promise<number | null>;
-  /** Branch names and summaries; without it, turns are never compacted. */
-  branches?: BranchStore;
-  /** Memory: injected before each model call, learned from after the turn. */
-  memory?: Pick<MemoryService, 'pack' | 'afterTurn'>;
-  /**
-   * Called once an answer has finished (status complete), after it is saved.
-   * Phase 4 uses it for grounded mode: the answer is fact-checked. Its errors
-   * are logged and never touch the answer.
-   */
-  afterAnswer?: (a: AnsweredTurn) => Promise<void>;
-  /** Flows (Phase 5b): when a flow applies, it answers instead of the single model round. */
-  flows?: FlowsService;
-  /** Scopes (docs/scopes.md): which sources retrieval reads, and whether memory is read or written. */
-  scopes?: ScopeResolver;
-  /** Engines (docs/engines.md): fitted context for mixed threads, and NVX Ancile's instructions. */
-  engineContext?: EngineContextHook;
-  /** Context links (docs/notebooks.md): other notebooks' sources and threads' summaries, scope-checked now. */
-  links?: { forTurn(threadId: string): Promise<TurnLinks> };
-  /** S1: how a notebook's sources reach the model (null: follows the model). Errors are ignored. */
-  sourcesMode?: (notebookId: string) => Promise<SourcesMode | null>;
-  /**
-   * S2: the sources the notebook marks Always include, as one block (empty when none). It is read within
-   * the thread's scope; errors are ignored and the turn goes without.
-   */
-  alwaysInclude?: (q: { notebookId: string; threadId: string }) => Promise<string>;
-  /** QF15b: the notebook's project folder, when usable (notebooks/folder.ts): tools start there. Null: the shared workspace. */
-  projectFolder?: Parameters<typeof projectFolderOf>[0];
-  /**
-   * S1: whether the thread has a source it may read (its notebook's or a linked one's). Asked when an epoch starts;
-   * absent or failing: the source tools are offered.
-   */
-  hasSources?: (q: { notebookId: string | null; threadId: string }) => Promise<boolean>;
-  /**
-   * EN1: reasoning effort for a turn whose thread sets none (Pro: notebook defaults, auto effort).
-   * Asked once per turn and only for a model that takes effort; its errors are logged and ignored.
-   */
-  effortFor?: (q: EffortQuery) => Promise<AnswerEffort | null>;
-  /**
-   * The effort and thinking every thread gets when it chose none (Models › Defaults and routing). Read when
-   * a turn is sent, never written to a thread. Its errors are logged and the model keeps its own default.
-   */
-  modelDefaults?: () => Promise<ModelDefaults>;
-  /** LM1: keep-alive and context length for a local model in this notebook (Pro). Errors are ignored. */
-  localModelFor?: (q: { modelId: string; notebookId: string | null }) => Promise<LocalModelOptions | null>;
-  /** CH7 (Pro): notes added while the model works reach it at the next step (conductor/steer.ts). */
-  steer?: SteerBus;
-  /** The built-in automations' switches (Watch the context window); absent: all on. */
-  switches?: JobSwitches;
-  /** CA2: where prompt epochs are kept; absent: in memory only (tests). */
-  epochs?: EpochStore;
-  /**
-   * CA2: whether a model family gets what varies (date, memory ranked for the
-   * question, notes, this answer's instructions) at the end of the request
-   * instead of in the system prompt. Default on; the Flow lab can turn it off
-   * for a family whose small models follow end-of-request instructions badly.
-   */
-  endContext?: (family: string) => boolean | Promise<boolean>;
-  /**
-   * HO2b: the thread's task state as one bounded block for the end of the request, or null (no state beyond the
-   * title, or a model that may not read it). `local` is whether the model runs on this machine; `cloudOk` is
-   * false when the thread's scope keeps its data here. Errors are logged and the turn goes without.
-   */
-  taskState?: (q: {
-    threadId: string;
-    headId: string;
-    runId: string;
-    local: boolean;
-    cloudOk: boolean;
-  }) => Promise<string | null>;
-  /**
-   * HO2c, critical handover: true from a handover the person asked to confirm until they do. The turn then offers
-   * no tools, and its end-of-request block asks the model to restate the goal, open items and next step. Errors
-   * are logged and the turn goes on as usual (the gate still decides every call).
-   */
-  handoverHold?: (q: { threadId: string; headId: string; runId: string }) => Promise<boolean>;
-  /** HO2b: the sources an answer cited, for the task state (source ids and versions). Errors are logged. */
-  sourcesUsed?: (runId: string, sources: { id: string; version: string | null }[]) => Promise<unknown>;
-  /** QF15c: the task state fills as the work happens (taskstate/work.ts), after an answer and when a tool call settles. */
-  taskWork?: TaskWorkHooks;
-  /** HO2b: a compaction also refreshes the thread's task state (taskstate/service.ts refreshHook). */
-  compactionState?: CompactionStateHook;
-  /**
-   * MC4, TD1: above the person's cap, connector tools are found on demand (tools/demand.ts). Absent: every
-   * tool is offered, as before.
-   */
-  toolDemand?: ToolDemand;
-  /**
-   * RF1a: the efficiency layer (efficiency/hooks.ts): the stuck check on every settled tool result, and lean
-   * context when a thread's first epoch opens and when a turn ends. Absent: none of it runs.
-   */
-  efficiency?: TurnEfficiency;
-  /** The clock epochs read (cold points, the date in the context block); tests move it. */
-  now?: () => number;
-}
-
-/** EN1: what an effort decision may use. */
-export interface EffortQuery {
-  threadId: string;
-  notebookId: string | null;
-  /** The question being answered. */
-  text: string;
-  /** The levels the first model of the chain takes. */
-  levels: readonly ('low' | 'medium' | 'high')[];
-  signal: AbortSignal;
-}
-
-export interface AnsweredTurn {
-  messageId: string;
-  threadId: string;
-  workspaceId: string;
-  notebookId: string | null;
-  /** The question it answers. */
-  userMessageId?: string;
-  /** The flow that answered, if one did. */
-  flowId?: string | null;
-  /** The model that answered (the first in its chain). */
-  modelId?: string | null;
-  /** What the caller who started the turn recorded for it (StartTurn.provenanceExtra). */
-  extra?: Record<string, unknown>;
-}
-
 const PRINCIPAL = 'agent:default';
-
-/** What the reply records about its compaction (the note itself lives in the summary). */
-/** provenance.route: recorded at the flow check; a turn without Flows answers by model. */
-const routeOf = (cp: TurnCheckpoint): AnswerRoute => {
-  let r: AnswerRoute = cp.route ?? { kind: 'model', from: cp.input.modelFrom ?? 'default' };
-  if (cp.input.threadModelUnready) r = { ...r, thread_model_unready: cp.input.threadModelUnready };
-  return r.kind === 'model' && cp.answeredBy ? { ...r, model_id: cp.answeredBy } : r;
-};
-
-/** provenance.epoch: which epoch the answer was written in, and why it began. */
-const epochOut = (f: TurnFrame): EpochProvenance => ({
-  id: f.epochId,
-  reason: f.reason,
-  started: f.started,
-  model_family: f.lane,
-  tools_hash: f.toolsHash,
-  memory_commit: f.memoryCommit,
-  end_context: f.endContext,
-});
-
-const compactionOut = ({ note: _n, skipThrough: _s, ...rest }: NonNullable<TurnCheckpoint['compaction']>) =>
-  rest satisfies CompactionProvenance;
-
-function argsPreview(args: unknown): unknown {
-  const s = JSON.stringify(args ?? {});
-  if (s.length <= 2_000) return args;
-  return { preview: `${s.slice(0, 2_000)}…`, truncated: true };
-}
-
-function resultPreview(result: unknown): string {
-  const s = typeof result === 'string' ? result : JSON.stringify(result);
-  return s.length > 280 ? `${s.slice(0, 280)}…` : s;
-}
-
-/** Keep who served an OpenRouter call, and flag an answer cut off at the endpoint's output cap. */
-function noteServed(
-  cp: TurnCheckpoint,
-  c: { finishReason: string; served?: { provider: string | null; model: string | null } },
-) {
-  if (!c.served) return;
-  cp.usage.served = { ...c.served, cut_off: c.finishReason === 'length' };
-}
-
-/**
- * Iterate `source` with every step run inside a recovery collector, so a retry
- * that worked anywhere under the model call is noted. Async iteration resumes in
- * the caller's context, which is why each `next()` is wrapped, not the loop.
- */
-async function* watched<T>(source: AsyncIterable<T>, sink: (info: RecoveryInfo) => void): AsyncGenerator<T> {
-  const it = source[Symbol.asyncIterator]();
-  try {
-    for (;;) {
-      const step = await collectRecoveries(sink, () => it.next());
-      if (step.done) return;
-      yield step.value;
-    }
-  } finally {
-    await it.return?.().catch(() => undefined);
-  }
-}
-
-function appendText(parts: Part[], type: 'text' | 'reasoning', delta: string) {
-  const last = parts.at(-1);
-  if (last && last.type === type) last.text += delta;
-  else parts.push(type === 'text' ? { type: 'text', text: delta } : { type: 'reasoning', text: delta });
-}
-
-/**
- * CA1: reasoning exactly as it arrived. A new block starts its own part; what the
- * provider signed (Anthropic's signature, OpenRouter's reasoning_details) is kept
- * on that part and goes back verbatim. `state.fresh` marks that the next piece
- * opens a new part rather than extending the last.
- */
-export function appendReasoning(
-  parts: Part[],
-  c: { delta: string; block?: true; meta?: Record<string, unknown> },
-  state: { fresh: boolean },
-) {
-  if (c.block) state.fresh = true;
-  if (!c.delta && !c.meta) return;
-  const last = parts.at(-1);
-  let target: Extract<Part, { type: 'reasoning' }>;
-  if (last?.type === 'reasoning' && !state.fresh) target = last;
-  else {
-    target = { type: 'reasoning', text: '' };
-    parts.push(target);
-    state.fresh = false;
-  }
-  target.text += c.delta;
-  if (c.meta) target.provider_meta = { ...target.provider_meta, ...c.meta };
-}
-
-/**
- * A turn stopped (or failed) after a model round was asked but before the
- * provider said what it used. The provider bills what it received, so count an
- * estimate rather than nothing: the request's size in, the text so far out, marked
- * as an estimate (usage.estimated) so meters read "about", not exact.
- */
-function settleUnreported(
-  cp: TurnCheckpoint,
-  status: 'complete' | 'stopped' | 'error',
-  price?: (m: string) => ModelConfig | undefined,
-) {
-  const open = cp.roundOpen;
-  if (!open) return;
-  cp.roundOpen = null;
-  // A person's stop sent the request, so its input was billed; a failure that streamed nothing was not.
-  if (status !== 'stopped' && open.outChars === 0) return;
-  const now = Date.now();
-  noteCall(cp.usage, {
-    model: price?.(open.modelId),
-    modelId: open.modelId,
-    usage: { inputTokens: open.inTokens, outputTokens: Math.ceil(open.outChars / 4) },
-    startedMs: open.startedAt - (cp.startedAt ?? open.startedAt),
-    at: open.startedAt,
-    ms: now - open.startedAt,
-  });
-  cp.usage.estimated = true;
-}
-
-/** One short sentence for the seam: the provider's own words when they read as a sentence, else the class in words. */
-const CLASS_WORDS: Record<string, string> = {
-  transient: 'had a temporary problem',
-  capacity: 'was at capacity',
-  refusal: 'declined the request',
-  context_overflow: 'could not fit the conversation',
-  policy: 'was blocked',
-  permanent: 'is not available',
-  bug: 'failed',
-};
-export function whyShort(name: string, a: { reason: string; detail: string }): string {
-  const one = a.detail.replace(/\s+/g, ' ').trim();
-  const sentence = /^[^{}<>]{8,160}$/.test(one) && !/\b(?:https?:|sk-|key)\b/i.test(one) ? one : '';
-  if (sentence) return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
-  return `${name} ${CLASS_WORDS[a.reason] ?? 'could not answer'}.`;
-}
 
 export function chatTurnHandler(deps: ConductorDeps): RunHandler {
   const maxRounds = deps.maxRounds ?? 8;
@@ -3338,149 +2820,4 @@ ${cp.loopStop}`,
       await deps.repo.patchThread(cp.input.threadId, {});
     },
   };
-}
-
-/** What a stand-in model must handle for this turn: images it can see, and room for the conversation. */
-/** FB1: the fabric's route, or the plain chain for a registry without one (a test's stand-in). */
-function fabricRoute(
-  reg: ModelRegistry,
-  taskClass: string,
-  explicit: string | null | undefined,
-  opts: RouteOptions,
-): Route {
-  if (typeof (reg as Partial<ModelRegistry>).route === 'function')
-    return reg.route(taskClass, explicit, opts);
-  const chain = reg.chain(taskClass, explicit, opts);
-  return { chain, head: chain[0]?.id ?? null, seams: [], allOut: null };
-}
-
-/** FB1: the payment source of a model and a source's name, or nothing (no fabric, or a test's stand-in). */
-function fabricNames(reg: ModelRegistry): SourceNames {
-  const r = reg as Partial<ModelRegistry>;
-  return {
-    sourceOf: (id) => (typeof r.sourceOf === 'function' ? reg.sourceOf(id) : null),
-    nameOf: (id) => (typeof r.sourceName === 'function' ? reg.sourceName(id) : id),
-  };
-}
-
-export function turnNeeds(all: readonly Message[]): { needs?: Need[]; ctxTokens?: number } {
-  const hasImage = all.some((m) => m.parts.some((p) => p.type === 'image'));
-  const text = all.flatMap((m) => m.parts.flatMap((p) => (p.type === 'text' ? [p.text] : []))).join(' ');
-  const ctxTokens = approxTokens(text);
-  return { ...(hasImage && { needs: ['vision' as const] }), ...(ctxTokens > 0 && { ctxTokens }) };
-}
-
-const perMtok = (n: number) => `$${Number(n.toFixed(n < 1 ? 3 : 2))}`;
-export const priceWords = (m: ModelConfig) =>
-  m.price.input_per_mtok === 0 && m.price.output_per_mtok === 0
-    ? 'no per-token price'
-    : `${perMtok(m.price.input_per_mtok)} in, ${perMtok(m.price.output_per_mtok)} out per million tokens`;
-
-/**
- * "Same price or cheaper" (DESIGN.md §7.2): a model the person pinned fell back
- * only to models no dearer than it. When it fails and none of those can answer,
- * the turn stops here, naming the dearer models the unpinned route would have used,
- * so the person chooses (the Cockpit shows each as a button) instead of paying more unasked.
- */
-function pinnedUnavailable(
-  err: unknown,
-  cp: TurnCheckpoint,
-  registry: ModelRegistry,
-): { event: Omit<Extract<RunEvent, { type: 'error' }>, 'seq' | 'at' | 'type'> } | null {
-  const pinned = cp.input.explicitModel;
-  if (!(err instanceof ChainFailedError) || !pinned || err.attempts[0]?.model !== pinned) return null;
-  const tried = new Set(err.attempts.map((a) => a.model));
-  let route: ModelConfig[] = [];
-  try {
-    route = registry.chain(cp.input.taskClass, null);
-  } catch {
-    return null;
-  }
-  const was = registry.get(pinned);
-  // Cheaper models first, from every ready chat model (not only this class's chain): the ones that
-  // were not tried because the fallback list has a cap. Then the dearer ones the default route uses.
-  const cheaper = was ? registry.cheaperThan(was, { exclude: tried }) : [];
-  const seen = new Set<string>();
-  const options = [...cheaper, ...route]
-    .filter((m) => !tried.has(m.id) && m.id !== pinned && canChat(m) && !seen.has(m.id) && !!seen.add(m.id))
-    .slice(0, 3)
-    .map((m) => ({ model_id: m.id, name: m.display_name, price: priceWords(m) }));
-  if (!options.length) return null;
-  const name = was?.display_name ?? pinned;
-  const first = err.attempts[0] as FailedAttempt;
-  // Plain words from the class, never the provider's own text: that stays in the attempts below.
-  // A GPU node that was still starting is not "at capacity": say what happened and that it may be ready soon.
-  const what = first.detail.includes(NODE_STILL_STARTING)
-    ? `${name}'s GPU node was still starting when the wait ran out; it may be ready in a few minutes.`
-    : `${name} ${CLASS_WORDS[first.errorClass] ?? 'could not answer'}${first.errorClass === 'transient' ? ' and did not answer when asked again' : ''}.`;
-  const others = err.attempts.length - 1;
-  const cheaperTried = err.attempts.slice(1).some((a) => {
-    const m = registry.get(a.model);
-    return !!m && !!was && m.price.output_per_mtok <= was.price.output_per_mtok;
-  });
-  const next =
-    others > 0 && cheaperTried
-      ? 'The cheaper models tried after it could not answer either.'
-      : 'No cheaper model could take over.';
-  return {
-    event: {
-      code: 'model.pinned_unavailable',
-      title: `${name} could not answer`,
-      hint: `${what} ${next} NVX Ancile will not move a model you chose to a dearer one without asking.`,
-      attempts: err.attempts.map((a) => ({
-        target: a.model,
-        class: a.errorClass,
-        ms: 0,
-        note: a.detail.slice(0, 300),
-      })),
-      options,
-    },
-  };
-}
-
-export function describeFailure(
-  err: unknown,
-): { event: Omit<Extract<RunEvent, { type: 'error' }>, 'seq' | 'at' | 'type'> } | null {
-  if (err instanceof NoRouteError) {
-    return {
-      event: {
-        code: 'model.not_configured',
-        title: 'No model is ready to answer',
-        hint: 'Add a provider key in Settings → Models, or start Ancile with the offline test model.',
-        attempts: [],
-      },
-    };
-  }
-  if (err instanceof ChainFailedError) {
-    const attempts: Attempt[] = err.attempts.map((a) => ({
-      target: a.model,
-      class: a.errorClass,
-      ms: 0,
-      note: a.detail.slice(0, 300),
-    }));
-    const tooLong = err.attempts.find((a) => a.detail.startsWith(CLAUDE_CODE_PROMPT_TOO_LONG));
-    if (tooLong && err.attempts.length === 1) {
-      const e = ccErrors.promptTooLong(tooLong.detail);
-      return { event: { code: e.code, title: e.title, hint: e.hint, attempts } };
-    }
-    // The last model's trouble, when its provider's adapter named it (no credit, wrong region...).
-    const named = err.attempts.at(-1);
-    if (named?.code && named.title && named.hint)
-      return { event: { code: named.code, title: named.title, hint: named.hint, attempts } };
-    const auth = err.attempts.some((a) => /401|403|api key|x-api-key|unauthor/i.test(a.detail));
-    return {
-      event: {
-        code: 'model.chain_exhausted',
-        title: 'No model could answer',
-        hint: auth
-          ? 'A provider rejected its key. Update it in Settings → Models.'
-          : 'Each attempt and its reason are listed. Check your keys and Health.',
-        attempts,
-      },
-    };
-  }
-  if (err instanceof AncileError) {
-    return { event: { code: err.code, title: err.title, hint: err.hint, attempts: err.attempts } };
-  }
-  return null;
 }

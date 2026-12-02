@@ -159,20 +159,20 @@ export function SourceCard({
                 {s.title}
               </span>
               <span className="source-card__meta">
-                <span>{fileKind(s)}</span>
-                <span aria-hidden="true">·</span>
+                <span>{fileKind(s)}</span> <span aria-hidden="true">·</span>{' '}
                 <span className="source-card__detail" title={s.detail}>
                   {s.detail}
                 </span>
                 {s.createdAt && !working ? (
                   <>
-                    <span aria-hidden="true">·</span>
-                    <span>{relative(s.createdAt)}</span>
+                    {' '}
+                    <span aria-hidden="true">·</span> <span>{relative(s.createdAt)}</span>
                   </>
                 ) : null}
                 {always ? (
                   <>
-                    <span aria-hidden="true">·</span>
+                    {' '}
+                    <span aria-hidden="true">·</span>{' '}
                     <span
                       className="source-card__always"
                       title="Always included: its whole text goes in every request, up to a limit"

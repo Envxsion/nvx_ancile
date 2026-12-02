@@ -26,6 +26,11 @@ describe('the migrations are numbered once each', () => {
     expect(numbers.filter((n, i) => numbers.indexOf(n) !== i)).toEqual([]);
   });
 
+  it('no file starts with a byte-order mark, which Postgres reads as a syntax error on a fresh database', () => {
+    const marked = files.filter((f) => readFileSync(join(DIR, f))[0] === 0xef);
+    expect(marked).toEqual([]);
+  });
+
   it('the pairing’s ledger migration is 0114, the only one of its name, and leaves 0113 to Auto mode', () => {
     expect(files.filter((f) => f.includes('guard_session_events'))).toEqual([
       '0114_guard_session_events.sql',

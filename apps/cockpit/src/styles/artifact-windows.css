@@ -32,6 +32,11 @@
 .shell__main[data-art-tab] .ws {
   visibility: hidden;
 }
+/* The room is a scroll region when a window is dragged past its edge, and a scroll region takes focus: its ring sits
+   inside it, where the main sheet (overflow: hidden) cannot cut it off. */
+.ws:focus-visible {
+  outline-offset: calc(var(--focus-w, 2px) * -1);
+}
 
 /* --- A window ---------------------------------------------------------------- */
 

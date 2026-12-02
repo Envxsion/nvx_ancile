@@ -63,6 +63,11 @@
   gap: var(--sp-2);
   min-height: var(--sp-6);
 }
+/* A text action beside a section's title is a press target of the drawn control's size (24 on screen at any zoom, 44 or
+   more with large targets and on touch): its hit area cannot grow into the rows beside it. */
+.ap-section__actions > .ap-btn.ap-btn--link {
+  min-height: var(--ctl, 24px);
+}
 
 .ap-section__body {
   min-width: 0;

@@ -51,7 +51,8 @@ const failed = (c: StoryCtx, title: string, hint: string, code?: string) =>
 export default defineStories({
   id: 'sources.card',
   title: 'Source card',
-  minTile: [240, 96],
+  // Room for the kind, the detail and the age to wrap onto a second line in the narrowest tile.
+  minTile: [240, 120],
   maturity: 'draft',
   meta: { layer: 2, intent: 'inspect', attention: 'low' },
   states: {

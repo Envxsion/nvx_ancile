@@ -24,7 +24,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, statSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
-import { homedir as osHomedir, totalmem as osTotalmem } from 'node:os';
+import { totalmem as osTotalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { serve } from '@hono/node-server';
 import {
@@ -36,43 +36,18 @@ import {
   type OcrView,
   type PermissionPreset,
   PRESET_OF_TIER,
-  planRefusalWords,
   readPreset,
   type SearchResponse,
   type TierPreset,
   tierOfPreset,
 } from '@nvx/contracts';
 import { CircuitBreaker } from '@nvx/resilience';
-import { ulid } from 'ulid';
-import { AcpLive } from './acp/live';
-import { EngineRegistry } from './acp/registry';
-import { acpEngineRoutes, engineKeySource, PgEngineState } from './acp/routes';
-import { denyHost } from './acp/signin';
 import { createActivity } from './activity';
-import { activityRoutes } from './activity/routes';
 import { createApp } from './app';
-import { attachmentRoutes } from './attachments/routes';
 import { AttachmentService } from './attachments/service';
-import {
-  AutomationRunner,
-  awaitAnswer,
-  builtinOptions,
-  jobSetup,
-  memoryCaptureLink,
-  PgAutomationStore,
-  scheduledJobs,
-  testMemoryPush,
-  userJobs,
-} from './automations';
-import { scheduleRoutes } from './automations/comingUp';
-import { automationRoutes } from './automations/routes';
+import { PgAutomationStore } from './automations';
 import { BuiltinSettings, KnowledgeSync } from './automations/settings';
-import { automationActions, startEventTriggers, withFactFailed } from './automations/wiring';
 import { appVersion, chosenTier, RELEASE_BUILD, telemetryEndpoint, trustedKeys } from './build';
-import { pgDecisionReads } from './cases/pg';
-import { caseRoutes } from './cases/routes';
-import { CaseStore } from './cases/store';
-import { chatImportRoutes } from './chatimport/routes';
 import { ChatImportService } from './chatimport/service';
 import { PgChatImportStore } from './chatimport/store';
 import { createClaudeCode } from './claudecode';
@@ -81,32 +56,21 @@ import { ClaudeCodeLive, nativeProbe } from './claudecode/live';
 import { ClaudeCodeMcpList } from './claudecode/mcp-list';
 import { ClaudeCodeMcpManage } from './claudecode/mcp-manage';
 import { ClaudeMcpEndpoint } from './claudecode/mcp-server';
-import { claudeConfigDir } from './claudecode/paths';
 import { PlanLimits } from './claudecode/plan-limits';
 import { PgPlanSampleStore, PlanSamples } from './claudecode/plan-samples';
-import { claudeCodeRoutes } from './claudecode/routes';
 import { PgRepoPairStore, SameRepoFinder } from './claudecode/same-repo';
 import { PgClaudeCodeStore } from './claudecode/store';
 import { ComputeAgent } from './compute/agent';
 import { startComputeBridge } from './compute/bridge';
 import { controllerClient } from './compute/controller';
-import { computeRoutes, connectRunPod, disconnectRunPod, providerSync } from './compute/routes';
+import { providerSync } from './compute/routes';
 import { wakeKeySync } from './compute/wake';
-import { type EndContextSwitch, endContextOn, PgEpochStore, toolsInScope } from './conductor/epoch';
-import { declaredTools, requestOverhead } from './conductor/overhead';
-import { chatTurnHandler } from './conductor/pipeline';
 import { capPerSource, DEFAULT_LIMITS, fetchK, knowledgeRetriever } from './conductor/retrieval';
 import { sourceAccess } from './conductor/source-access';
 import { SteerBus } from './conductor/steer';
 import { type AncileConfig, ConfigError, loadConfig } from './config/load';
 import { newTraceId, setFetchSpanHook } from './context';
-import {
-  CREDENTIALS,
-  credentialRoutes,
-  ENV_FOR_SECRET,
-  GIT_REMOTE,
-  MEMORY_REMOTE_SECRET,
-} from './credentials/routes';
+import { ENV_FOR_SECRET, MEMORY_REMOTE_SECRET } from './credentials/routes';
 import { findPgTools, listBackups, takeBackup } from './db/backup';
 import { ensureOwner } from './db/bootstrap';
 import { connect } from './db/client';
@@ -114,127 +78,70 @@ import { setDatabasePort, setLastTested } from './db/damage';
 import { type Prepared, prepareDatabase } from './db/prepare';
 import { RestoreTester, readLastTest } from './db/restoreTest';
 import { controllerMigrationsDir, knowledgeVersionsDir, schemaState } from './db/version';
-import { decideRoute, decisionTriage } from './decisions/ask';
 import { ALLOWANCES, CLOUDFLARE_ALLOWANCE, SECRETS as DECISION_SECRETS } from './decisions/catalogue';
 import { DecisionRouter } from './decisions/router';
-import { decisionRoutes } from './decisions/routes';
 import { buildChecks } from './diagnostics/checks';
-import { clientErrorRoutes } from './diagnostics/client-errors';
-import { diagnosticRoutes, PgDiagnosticStore } from './diagnostics/routes';
+import { PgDiagnosticStore } from './diagnostics/routes';
 import { DiagnosticRunner } from './diagnostics/runner';
-import { WebRecorder, webRecordRoutes } from './diagnostics/web-record';
 // RF1a: the efficiency layer, part 1.
 import { FactLedger, PgFactStore } from './efficiency/fact-ledger';
-import { LeanContext } from './efficiency/lean-context';
-import { offPeakHook } from './efficiency/offpeak';
-import { Presets } from './efficiency/presets';
-import { prefApplier, Retro } from './efficiency/retro';
-import { efficiencyRoutes } from './efficiency/routes';
-import { PgLeanStore } from './efficiency/store';
-import { StuckCheck } from './efficiency/stuck-check';
-import { answerRows } from './efficiency/value-map';
 import { ClaudeCodeEngine, Engines, GatewayEngine, scopeFromDb } from './engines';
 import { AcpEngine } from './engines/acp';
 import { claudeHooks } from './engines/claude';
-import { gatewayContextHook } from './engines/gateway';
 import { ClaudeMemoryMirror } from './engines/memory';
 import { ClaudeCodeModelClient, syncClaudeCodeModels } from './engines/mode-a';
-import { engineRoutes } from './engines/routes';
-import { EngineRuntimes } from './engines/runtime-fetch';
 import { isLocalModel, setOllamaEndpoint } from './engines/select';
 import { PgEngineStore } from './engines/store';
 import { loadEnv } from './env';
 import { PgEventBus } from './events/bus';
 import { Budget, PgCapSpend } from './fabric/budget';
-import { budgetRoutes } from './fabric/budget-routes';
 import { Fabric } from './fabric/fabric';
-import {
-  interactiveOnly,
-  interactiveOnlyPlanOf,
-  type PlanGateDeps,
-  planGate,
-  planOfEngine,
-} from './fabric/plan-gate';
-import { codexReadings, PlanReports, refusalReading } from './fabric/plan-readings';
-import { planRoutes } from './fabric/plan-routes';
 import { QueuedClient, SourceQueue } from './fabric/queue';
-import { fabricRoutes } from './fabric/routes';
 import { PgSourceSpend } from './fabric/spend';
-import { fetchVerdicts, PlanBook, VERDICTS_EVERY_MS } from './fabric/verdicts';
-import { preflightJudge } from './factcheck/allow';
-import { PgVerdictCacheStore, VerdictCache } from './factcheck/cache';
-import { correctClaim } from './factcheck/correct';
-import { factcheckHandler, startFactcheck } from './factcheck/handler';
+import { VERDICTS_EVERY_MS } from './fabric/verdicts';
+import { startFactcheck } from './factcheck/handler';
 import { countVerdicts, isSealed } from './factcheck/pipeline';
-import { trustRoutes } from './factcheck/routes';
-import { checkSelection } from './factcheck/selection';
-import { canonicalFamily, familyFromModelId, JudgeSlots } from './factcheck/steps';
-import { PgFactcheckStore } from './factcheck/store';
-import { DECISION_TRIAGE_TIERS, fromDecisions, setTriageProvider } from './factcheck/triage';
-import { webAvailability, webPolicy } from './factcheck/web';
-import { webSearchChain } from './factcheck/web-models';
-import { nativeProbe as filesProbe, rootSource } from './files/roots';
-import { fileRoutes } from './files/routes';
-import { FileService } from './files/service';
-import { flowRoutes, memoryText } from './flows/routes';
-import { PgFlowStore } from './flows/store';
-import { flowTools } from './flows/tools';
-import { flowTryHandler } from './flows/try';
-import { FlowsService } from './flows/turn';
-import { flowToolDeps } from './flows/wire';
 import { Allowances, Counters } from './free/allowances';
-import { freeRoutes } from './free/routes';
 import { paidFromCredit } from './gateway/billing';
 import { CreditLedger, PgCreditSpend } from './gateway/credit';
-import { creditRoutes } from './gateway/credit-routes';
 import { installLiveGuard, installSendGuard, liveGuardActive, liveStatus } from './gateway/e2e-guard';
 import { HttpEmbedBackend } from './gateway/embed';
 import { FakeProvider } from './gateway/fake';
 import { Gateway } from './gateway/gateway';
-import { AiSdkClient, DEFAULT_SECRET, languageModelFor } from './gateway/providers';
-import { canChat, ModelRegistry, RoutingClient } from './gateway/registry';
+import { AiSdkClient, DEFAULT_SECRET } from './gateway/providers';
+import { ModelRegistry, RoutingClient } from './gateway/registry';
 import { configureGit, gitBinary } from './git/binary';
 import { createGuard } from './guard/wire';
 import { supervisorHooks } from './health/hooks';
 import { coreProbes } from './health/probes';
 import { restartAdapterFor } from './health/restart';
-import { healthRoutes, systemHealthOf } from './health/routes';
+import { systemHealthOf } from './health/routes';
 import { DEFAULT_SUPERVISOR, startSupervisor } from './health/supervisor';
-import { historyRoutes } from './history/routes';
-import { HistoryMarks } from './history/service';
 import { createHistory } from './history/wire';
 import { startLocalAccess } from './http/localSetup';
 import { PgNonceStore } from './http/nonce';
 import { requireOwnerAction } from './http/owner';
 import { sessionEvents } from './http/sessionEvents';
-import { imageRoutes } from './images/routes';
 import { ImageService } from './images/service';
 import { ImageStore, PgImageRows } from './images/store';
 import { imageTool } from './images/tool';
 import { attachedFiles } from './interpreter/attached';
-import { interpreterRoutes } from './interpreter/routes';
 import { PyodideRuntime } from './interpreter/runtime';
 import { InterpreterService, PgFigureStore } from './interpreter/service';
 import { pythonTool } from './interpreter/tool';
-import { jobRoutes } from './jobs/routes';
 import { JobModels } from './jobs/store';
-import { alwaysInclude } from './knowledge/always-include';
 import { knowledgeClient } from './knowledge/client';
 import { EmbeddingService } from './knowledge/embedding';
 import { PgTombstoneStore, sourceIntegrity } from './knowledge/integrity';
-import { anyReadableSource, sourceTools } from './knowledge/source-tools';
-import { knowledgeStorage } from './knowledge/versions';
+import { sourceTools } from './knowledge/source-tools';
 import { labCallers } from './lab/callers';
 import { HttpEngine } from './lab/engine-client';
-import { LAB_PRINCIPAL, LabMirror } from './lab/event-mirror';
+import { LabMirror } from './lab/event-mirror';
 import { readLabFormat, writeLabFormat } from './lab/format-setting';
-import { labHandler } from './lab/handler';
 import { LabPasses } from './lab/hosted';
 import { LabMcpEndpoint } from './lab/mcp-server';
-import { labRoutes } from './lab/routes';
 import { LicenceClock } from './license/clock';
 import { DeviceKey } from './license/device';
-import { licenseRoutes } from './license/routes';
 import {
   assertNoLicenceTokensInEnv,
   HostBackend,
@@ -244,26 +151,20 @@ import {
   withLicenceTokens,
 } from './license/tokens';
 import { hasFeature, OFFICIAL_LICENSE_KEYS, parseKeyMap } from './license/verify';
-import { linkRoutes } from './links/routes';
 import { LinkService, type LinkServiceDeps } from './links/service';
 import { PgLinkStore } from './links/store';
 import { threadSummary } from './links/summary';
 import { LoadedModels } from './localmodels/loaded';
 import { OllamaClient } from './localmodels/ollama';
-import { localModelRoutes } from './localmodels/routes';
 import { LocalModels } from './localmodels/service';
-import { logIngestRoutes, logRoutes } from './logs/routes';
+import { logIngestRoutes } from './logs/routes';
 import { McpAdvisories } from './mcp/advisory';
 import { watchClaudeCodeMcp } from './mcp/claude-code-watch';
-import { mcpClientRoutes } from './mcp/clients';
-import { McpDetector } from './mcp/detect';
 import { EngineMcpProxy } from './mcp/engine-proxy';
 import { McpToolGuard, PgMcpApprovalStore } from './mcp/guard';
-import { McpImport } from './mcp/import';
 import { McpManager } from './mcp/manager';
 import { McpOfferService } from './mcp/offer';
 import { McpPresets } from './mcp/presets';
-import { toolRoutes } from './mcp/routes';
 import { mcpEndpoint, PgMcpClientStore } from './mcp/server';
 import { McpService } from './mcp/service';
 import { PgMcpServerStore } from './mcp/store';
@@ -273,31 +174,22 @@ import { utilityFrom } from './memory/llm';
 import { notebookLookup } from './memory/notebookLookup';
 import { PgProposalStore } from './memory/proposals';
 import { GitMemoryProvider } from './memory/repo';
-import { memoryRoutes } from './memory/routes';
 import { DEFAULT_MEMORY_CONFIG, MemoryService } from './memory/service';
 import { MemoryTransfer } from './memory/transfer';
-import { ModelDefaultsStore, modelDefaultsRoutes } from './models/defaults';
-import { modelWatchRoutes } from './models/watch/routes';
+import { ModelDefaultsStore } from './models/defaults';
 import { modelRefusal } from './models/watch/testcall';
-import { CodexClient } from './native/codex';
-import { allowanceOf, codexReporter, locateOnPath, mmxReporter, PlanReporters } from './native/reporters';
 import { sourcesOf as notebookSourceList } from './notebooks/delete';
-import { folderRoutes } from './notebooks/folder-routes';
 import { NotebookMergeService } from './notebooks/merge';
 import { PgMergeStore } from './notebooks/merge-store';
-import { notebookRoutes } from './notebooks/routes';
-import { notificationRoutes, PgNotificationStore, startNotificationSink } from './notifications/routes';
+import { PgNotificationStore, startNotificationSink } from './notifications/routes';
 import { log, setLogTap } from './obs/logger';
-import { traceRoutes } from './obs/routes';
 import { setSpanSink, startSpan } from './obs/spans';
 import { ObsPipeline, PgObsStore, toNewLog } from './obs/store';
 import { startTracing, stopTracing } from './obs/tracing';
-import { fromInfo } from './openrouter/advisor';
 import { EndpointsCache } from './openrouter/endpoints';
-import { openRouterRoutes } from './openrouter/routes';
 import { OpenRouterService } from './openrouter/service';
 import { OutboxRelay } from './outbox/relay';
-import { busStreamRoutes, busSystemRoutes } from './outbox/routes';
+import { busStreamRoutes } from './outbox/routes';
 import { busProbe } from './outbox/status';
 import { CoreOutbox } from './outbox/writer';
 import {
@@ -306,21 +198,17 @@ import {
   PgPlanStore,
   PgVerdictStore,
 } from './permissions/auto';
-import { ReviewerCheck } from './permissions/auto/check';
-import { autoRoutes } from './permissions/auto/routes';
 import { reviewContext } from './permissions/auto/sources';
 import { chosenReviewers, coreReviewers, largerReviewers } from './permissions/auto/wire';
-import { AutoReviewSettings, autonomyRoutes } from './permissions/autonomy-routes';
-import { MorningSummary } from './permissions/autoSummary';
+import { AutoReviewSettings } from './permissions/autonomy-routes';
 import { loadCedarEvaluator } from './permissions/cedar';
 import { configureChildEnvPass } from './permissions/childEnv';
 import type { PolicyEvaluator } from './permissions/decide';
 import { GATE, type GateRoot, gateFor } from './permissions/factory';
 import { composeFixed } from './permissions/fixed';
 import type { GateAutonomy } from './permissions/gate';
-import { HarmGuard, SafetyCapsStore, safetyCapsRoutes } from './permissions/harm';
+import { HarmGuard, SafetyCapsStore } from './permissions/harm';
 import { systemResolve } from './permissions/outbound';
-import { reconcileApprovals, withdrawApprovals } from './permissions/reconcile';
 import { heldForTier } from './permissions/retries';
 import { permissionRoutes } from './permissions/routes';
 import { configureSelfTargets } from './permissions/selfguard';
@@ -330,109 +218,72 @@ import { PgPermissionStore } from './permissions/store';
 import { PgTaintStore, TaintLedger } from './permissions/taint';
 import { DecisionTallies, PgTallyStore } from './permissions/tally';
 import { Autonomy, PgTierRows } from './permissions/tiers';
-import { flowsPort, gitMemory, knowledgeSources, pgAutomations, pgSettings } from './portability/adapters';
-import { portabilityRoutes } from './portability/routes';
-import { PortabilityService } from './portability/service';
 import { HeldSettings, heldAdapters } from './preferences/held';
 import { recordHeldChanges } from './preferences/heldRoutes';
 import { GitSettingsHistory } from './preferences/history';
-import { settingsRoutes } from './preferences/routes';
 import { SettingsService } from './preferences/service';
 import { keepsLocalOrUnsure, privateOrUnsure } from './privacy/helper-scope';
 import { PrivateMcp } from './privacy/mcp';
 import { PrivacyPolicies } from './privacy/policy';
-import { privacyRoutes } from './privacy/routes';
 import { loadPro } from './pro';
 import { proAnswers } from './pro/answers';
-import { proDataRoutes } from './pro/data';
 import { proExportSource } from './pro/exportsource';
 import { DEVICE_KEY as DEVICE_ID_KEY } from './pro/free';
 import { proPackHost } from './pro/packs';
-import { lockedProRoutes, ownerIdentity, proRoutes } from './pro/routes';
+import { ownerIdentity } from './pro/routes';
 import { proServices } from './pro/services';
 import { sqlSyncSource } from './pro/sync-source';
-import type { ProHooks, ProRemoval, ProTrashEvent } from './pro/types';
+import type { ProHooks, ProRemoval } from './pro/types';
 import { RepoGuard } from './repos/guard';
-import { repoRoutes } from './repos/routes';
 import { PgRunEventLog } from './runs/events';
 import { PgRunLedger } from './runs/ledger';
-import { runLedgerRoutes } from './runs/routes';
 import { StopAll } from './runs/stop-all';
-import { stopAllRoutes } from './runs/stop-all-routes';
 import { PgRunStore } from './runs/store';
-import { RunWorker } from './runs/worker';
-import { type AutomationHarmDeps, guardAutomations, HarmIntent } from './safety/harmIntent';
+import { HarmIntent } from './safety/harmIntent';
 import { Labels, PgLabelStore } from './safety/labels';
 import { entityCandidates, NeedToKnow, PgNeedToKnowLog, PgPurposeStore } from './safety/needToKnow';
-import { safetyRoutes } from './safety/routes';
 import { FoldBackoff } from './saver/backoff';
-import { isSaverMode, type SaverMode } from './saver/fold';
 import { memoryOpenTool } from './saver/memory-open';
-import { allowedSources, checkToolCall, PgScopeStore, scopeResolver } from './scopes';
+import { PgScopeStore, scopeResolver } from './scopes';
 import { keepsLocal } from './scopes/combine';
-import { classifier, PgSharedHistoryStore, SharedHistory } from './scopes/history';
-import { scopeRoutes } from './scopes/routes';
-import { layerFactcheckWeb, outcomesOf } from './search/factcheck';
-import { EngineHealth } from './search/health';
-import { SearchLayer, searchFreeDeps } from './search/layer';
-import { Quotas } from './search/quota';
-import { PgReliabilityStore, Reliability } from './search/reliability';
-import { searchRoutes } from './search/routes';
-import { SearchSettingsStore } from './search/settings';
-import { searchTools } from './search/tools';
 import { lateReader } from './search/web-mode';
 import { EnvFirstSecretStore, importEnvKeys, PgSecretStore, SecretBox, takeEnvSecrets } from './secrets';
 import { PgSettings, SETTING } from './settings';
-import { liveTester, setupRoutes } from './setup/routes';
 import { patternLesson } from './signals/lesson';
-import { signalRoutes } from './signals/routes';
 import { SignalService } from './signals/service';
 import { PgSignalStore } from './signals/store';
 import {
   observeApi as signalApi,
-  checked as signalChecked,
   finishedCall as signalFinished,
   receipt as signalReceipt,
   observeRunEvents as signalRunEvents,
 } from './signals/writers';
-import { PgStateStore, stateRoutes } from './state/routes';
+import { PgStateStore } from './state/routes';
 import { bootRestore } from './system/bootRestore';
-import { DesktopHost, desktopInternalRoutes, desktopRoutes } from './system/desktop';
-import { sourceDiskGuard } from './system/disk';
+import { DesktopHost, desktopInternalRoutes } from './system/desktop';
 import {
   beginSession,
   CLEAN_EXIT_CODES,
   HEARTBEAT_MS,
   heartbeat,
   markCleanExit,
-  recoveryRoutes,
   settleInterrupted,
 } from './system/recovery';
 import { mustApply, readStaged } from './system/stagedRestore';
-import { startupInternalRoutes, startupRoutes, stoppedApp } from './system/startup';
-import { themeRoutes } from './system/theme';
-import { type TidyDeps, tidyRoutes, tidyStorage } from './system/tidy';
-import {
-  readUpdateChannel,
-  setUpdateChannel,
-  UpdateOfferBox,
-  updateInternalRoutes,
-  updateRoutes,
-} from './system/updates';
+import { startupInternalRoutes, stoppedApp } from './system/startup';
+import type { TidyDeps } from './system/tidy';
+import { readUpdateChannel, setUpdateChannel, UpdateOfferBox, updateInternalRoutes } from './system/updates';
 import { WakeWatch } from './system/wake';
 import { EnvCapture } from './taskstate/env';
 import { LabFileMirror, ToolFileMirror } from './taskstate/files';
 import { HandoverService, pickSummary, type SummarySource, threadSummariser } from './taskstate/handover';
-import { handoverRoutes } from './taskstate/handover-routes';
 import { pgContextOf, pgPathSource } from './taskstate/pg-context';
 import { TaskRecorder } from './taskstate/recorder';
 import { makeStepRegater, ResumeService } from './taskstate/resume';
-import { taskStateRoutes } from './taskstate/routes';
 import { readCapped, TaskStateService } from './taskstate/service';
 import { PgTaskBackend, TaskStateLog } from './taskstate/store';
 import { TurnWork } from './taskstate/work';
 import { flowShape, observeApi, observeRunEvents, serverEnv, usageOf } from './telemetry/collect';
-import { telemetryRoutes } from './telemetry/routes';
 import { Telemetry } from './telemetry/service';
 import { PgTelemetryStore } from './telemetry/store';
 import { utilityWaiting } from './terminal/agent/detached';
@@ -442,33 +293,34 @@ import { terminalTools } from './terminal/agent/tools';
 import { findHelperBinary, ProcessHelper } from './terminal/helper';
 import { TerminalManager } from './terminal/manager';
 import { TabStore, tabsPath } from './terminal/restore';
-import { terminalRoutes } from './terminal/routes';
-import { PgBookmarkStore } from './threads/bookmarks';
 import { PgBranchStore } from './threads/branches';
-import { branchRoutes } from './threads/branchRoutes';
 import { ancestorPath } from './threads/path';
 import { asTree, PgThreadRepo } from './threads/repo';
-import { threadRoutes } from './threads/routes';
 import { PgSendLocks } from './threads/send-lock';
-import { StoredInService, storedInRoutes } from './threads/stored-in';
-import { branchSuggester } from './threads/suggest';
-import { pgTagIndex, tagRoutes } from './threads/tagRoutes';
-import { threadNamer } from './threads/title';
 import { demandTools, ToolDemand } from './tools/demand';
-import { DEFAULT_OFFLOAD_CHARS, PgToolArtifacts, RETENTION_DAYS, resultFetchTool } from './tools/offload';
+import { PgToolArtifacts, RETENTION_DAYS, resultFetchTool } from './tools/offload';
 import { overrideFor } from './tools/registry';
-import { trashRoutes } from './trash/routes';
 import { scheduleDailyPass } from './trash/schedule';
-import { RecentlyDeleted } from './trash/service';
-import { PgStorageProbe, StoragePolicy } from './trash/storage';
 import { wireUndo } from './undo/wire';
 import { CacheLedger, PgCacheLedgerStore } from './usage/cache-ledger';
 import { PgCallLedger } from './usage/ledger';
-import { PgUsageSource, spendUsd, usageHistory } from './usage/report';
-import { usageRoutes } from './usage/routes';
+import { PgUsageSource, usageHistory } from './usage/report';
+import { wireAutomations } from './wiring/automations';
 import { autoTierOf, autoTierOfThread, undoForGate } from './wiring/az1';
+import { wireEnginesAndPlans } from './wiring/engines-plans';
+import { wireFactcheckAndSearch } from './wiring/factcheck-web';
 import { wirePv6 } from './wiring/pv6';
-import { projectAt, projectFolderFor, taskWorkHooks, testRunPreview } from './wiring/qf15';
+import { projectAt, projectFolderFor } from './wiring/qf15';
+import { wireEfficiency } from './wiring/rf1';
+import { wireNotebookRoutes } from './wiring/routes-notebooks';
+import { wireOpsRoutes } from './wiring/routes-ops';
+import { wireSafetyRoutes } from './wiring/routes-safety';
+import { wireSetupRoutes } from './wiring/routes-setup';
+import { wireThreadRoutes } from './wiring/routes-threads';
+import { wireTrustRoutes } from './wiring/routes-trust';
+import { wireWorkspaceRoutes } from './wiring/routes-workspace';
+import { wireRunWorker } from './wiring/run-worker';
+import { wireTrashAndFlows } from './wiring/trash-flows';
 import * as w22 from './wiring/w22';
 
 // The desktop app says which NVX Ancile this is; otherwise the version Core was built as (build.ts).
@@ -1394,119 +1246,22 @@ async function main() {
   });
   const signalLayer: SignalService = signals;
   void signalLayer.load();
-  // RF1a: the efficiency layer, part 1. The stuck check asks DM1's decision models (a private notebook only one on
-  // this computer); lean context follows the tier (R1) and never changes a private notebook without asking.
-  // Settings â€º Models â€º Spend and limits: each part can be switched off (read when used; absent or unreadable: on).
-  const efficiencyOn = async (key: 'advanced.stuckCheck' | 'advanced.leanContext' | 'advanced.retro') =>
-    (await preferences.get('everywhere')).values[key] !== false;
-  // RF1b: Plan, Build, Review and Budget. A model is a pick when it can answer now and is a chat model.
-  const presets = new Presets({
+  const { presets, stuckCheck, leanContext, retro, autoSummary } = wireEfficiency({
+    preferences: () => preferences,
     settings,
-    jobs: jobModels,
-    models: () =>
-      registry
-        .all()
-        .filter((m) => registry.status(m) === 'ready' && canChat(m))
-        .map((m) => ({
-          id: m.id,
-          name: m.display_name,
-          billing: isLocalModel(m)
-            ? ('local' as const)
-            : m.provider === 'claude_code'
-              ? ('plan' as const)
-              : ('key' as const),
-          ready: true,
-          tools: m.capabilities.includes('tools'),
-        })),
+    jobModels,
+    registry,
+    decisions,
+    scopes,
+    signalLayer,
+    sql,
+    tools,
+    autonomy,
+    owner,
+    scopeStore,
+    permissions,
+    events,
   });
-  void presets.load().catch(() => undefined);
-  const stuckCheck = new StuckCheck({
-    reviewer: () => presets.reviewer(),
-    decider: decisions,
-    privateOf: async (q) => (await scopes.effective(q)).private === true,
-    signals: signalLayer,
-    enabled: () => efficiencyOn('advanced.stuckCheck'),
-  });
-  const leanContext = new LeanContext({
-    store: new PgLeanStore(sql),
-    tools: (notebookId) => toolsInScope(tools.list(), notebookId),
-    tierOf: async ({ notebookId, threadId }) => {
-      const priv = (await scopes.effective({ notebookId, threadId })).private === true;
-      return { tier: autonomy.for({ notebookId, threadId, private: priv }).tier, private: priv };
-    },
-    signals: signalLayer,
-    enabled: () => efficiencyOn('advanced.leanContext'),
-  });
-  // RF1c: the weekly "What I'd change". A pass is rules over your own answers (no model), at most one a week;
-  // a change is applied only when accepted (in Auto, when it spends no more), and every one has Undo.
-  const retro = new Retro({
-    settings,
-    tier: async () => autonomy.for({ notebookId: null, threadId: null, private: false }).tier,
-    enabled: () => efficiencyOn('advanced.retro'),
-    appliers: {
-      summarise_early: prefApplier(() => preferences, 'advanced.plannedCompaction', true),
-      cheaper_background: {
-        apply: async () => {
-          await presets.act({ action: 'turn_on', preset: 'budget' });
-          return null;
-        },
-        undo: async () => {
-          await presets.act({ action: 'turn_off', preset: 'budget' });
-        },
-      },
-    },
-    evidence: async () => {
-      const answers = await answerRows({
-        sql,
-        workspaceId: owner.workspaceId,
-        privateOf: async (ids) => {
-          const out = new Set<string>();
-          for (const id of ids) if (await scopeStore.isPrivate(id).catch(() => true)) out.add(id);
-          return out;
-        },
-      });
-      const background = await sql<{ purpose: string; usd: number; calls: number }[]>`
-        select purpose, coalesce(sum(cost_usd), 0)::float8 as usd, count(*)::int as calls
-        from core.model_calls
-        where workspace_id = ${owner.workspaceId} and at > now() - interval '28 days'
-          and purpose not in ('chat', 'flow', 'efficiency')
-        group by purpose`;
-      return {
-        answers,
-        background: [...background],
-        backgroundDays: 28,
-        prefs: {
-          plannedCompaction:
-            (await preferences.get('everywhere')).values['advanced.plannedCompaction'] !== false,
-          budgetOn: (await presets.view()).budget.on,
-        },
-        nameOf: (id) => registry.get(id)?.display_name ?? null,
-      };
-    },
-  });
-  void retro.load().catch(() => undefined);
-  // Background: look once an hour whether a week has passed; the pass itself is cheap and runs once a week.
-  const retroTimer = setInterval(() => void retro.tick(), 3_600_000);
-  retroTimer.unref();
-  // AZ1: Auto never asks, so once a day, after the morning hour, one notice says what it decided and why (the list
-  // is behind it). Nothing decided, nothing said.
-  const autoSummary = new MorningSummary({
-    store: permissions,
-    settings,
-    notify: (n) =>
-      events.publish({
-        type: 'notification',
-        id: n.id,
-        level: 'info',
-        title: n.title,
-        body: n.body,
-        action: { label: 'See what Auto decided', href: '/settings/privacy' },
-        category: 'health',
-      }),
-  });
-  const autoSummaryTimer = setInterval(() => void autoSummary.tick().catch(() => undefined), 3_600_000);
-  autoSummaryTimer.unref();
-  void autoSummary.tick().catch(() => undefined);
   registry.setRecordReader(signalLayer);
   const countFinished = signalFinished(signalLayer);
   gateway.onFinished((c) => {
@@ -2116,222 +1871,43 @@ async function main() {
     handoff: cc5.service,
     log,
   }); // CC6, RP2c: wiring/rp2c.ts
-  // EH1a: engines over the Agent Client Protocol. The registry knows what is installed and what the maker's terms say;
-  // the live layer runs a thread's turn on one and serves everything it asks of Ancile through the gate.
-  // EH1f: an engine SDK's runtime is fetched here, never shipped with the installer; the card offers it.
-  const engineRuntimes = new EngineRuntimes({
-    dir: resolve(env.ANCILE_DATA_DIR, 'engines'),
-    // C2: an engine download waits while disk space or memory is short.
-    guardWait: (engine) => hostGuard.guard.hold('download', `Downloading the ${engine} runtime`),
-    // A fetched runtime ends the card's "running over ACP" line; a removed one brings it back on the next turn.
-    changed: (engine) => {
-      void engineRuntimes
-        .path(engine)
-        .then((p) => {
-          if (p) engineRegistry.noteFallback(engine, null);
-        })
-        .catch(() => undefined);
-    },
-  });
-  const engineRegistry = new EngineRegistry({
-    state: new PgEngineState(sql, owner.workspaceId),
-    keys: engineKeySource(secrets),
-    dir: resolve(env.ANCILE_DATA_DIR, 'engines'),
-    runtime: (id) => engineRuntimes.describe(id),
-    ...(env.ANCILE_ENGINES === 'off' && {
-      off: 'Engines are switched off in this run (ANCILE_ENGINES=off).',
-    }),
-    // DR1: safe mode starts without engines.
-    ...(safeMode &&
-      env.ANCILE_ENGINES !== 'off' && { off: 'Engines are off while NVX Ancile is in safe mode.' }),
-    // EH1b: the card's usage line, NVX Ancile's own count of each engine's turns from the run ledger.
-    usage: async () => {
-      const rows = await sql<{ engine: string; h5: string; d7: string }[]>`
-        select checkpoint->>'engineId' as engine,
-               count(*) filter (where created_at > now() - interval '5 hours') as h5,
-               count(*) as d7
-        from core.runs
-        where kind = 'engine' and created_at > now() - interval '7 days'
-        group by 1`;
-      return Object.fromEntries(
-        rows
-          .filter((r) => r.engine)
-          .map((r) => [r.engine, { turns_5h: Number(r.h5), turns_7d: Number(r.d7) }] as const),
-      );
-    },
-    // EH1c: the plan's allowance as the engine's maker reports it (Codex's app-server), from PV2a's plan reports.
-    allowance: (id) => {
-      try {
-        const p = planOfEngine(planGateDeps, id);
-        return p ? allowanceOf(planReports.get(p.id, Date.now()), Date.now()) : null;
-      } catch {
-        // Asked before the plan book below is built (start-up): nothing reported yet.
-        return null;
-      }
-    },
-  });
-  // WS2: the terminal manager is built below (it needs the project folders); an engine's commands reach it through this.
-  const terminalsRef: { current: TerminalManager | null } = { current: null };
-  // PV2a: the verdict list in force (built in, or a newer one nvx.sh signed), your confirmations, and the
-  // makers' own allowance reports. nvx.sh is asked only once its public key is set (verdicts.ts).
-  const planBook = new PlanBook({
+  const {
+    engineRuntimes,
+    engineRegistry,
+    terminalsRef,
+    planBook,
+    planReports,
+    planGateDeps,
+    planReporters,
+    mcpDetector,
+    mcpImporter,
+    acpLive,
+  } = await wireEnginesAndPlans({
+    env,
+    hostGuard,
+    sql,
+    owner,
+    secrets,
+    safeMode,
     settings,
-    ...(env.ANCILE_ENGINES !== 'off' && { fetchToken: fetchVerdicts() }),
-    notify: (n) =>
-      events.publish({
-        type: 'notification',
-        id: n.id,
-        level: 'info',
-        title: n.title,
-        body: n.body,
-        action: { label: 'Open plans', href: '/settings/models' },
-        category: 'health',
-      }),
-  });
-  await planBook
-    .load()
-    .catch((err: unknown) => log.warn({ err }, 'the plans list was not read; the built-in one applies'));
-  const planReports = new PlanReports();
-  const planGateDeps: PlanGateDeps = {
-    book: planBook,
-    billingOf: (id) => {
-      try {
-        return engineRegistry.definition(id).billing;
-      } catch {
-        return null;
-      }
-    },
-    planOfModel: (id) => {
-      const m = registry.get(id);
-      return m && fabric ? (fabric.source(fabric.sourceOf(m))?.plan ?? null) : null;
-    },
-  };
-  // EH1c: the makers' own tools asked for their plans' allowance when the plan cards refresh (at most once a
-  // minute, only for a plan you confirmed): Codex's app-server and MiniMax's `mmx quota`.
-  const engineScratch = async () => {
-    const dir = resolve(env.ANCILE_DATA_DIR, 'engines', 'work', '_signin');
-    await mkdir(dir, { recursive: true });
-    return dir;
-  };
-  const enginesOn = env.ANCILE_ENGINES !== 'off';
-  const planReporters = new PlanReporters({
-    reports: planReports,
-    confirmed: (id) => planBook.confirmed(id),
-    makerOf: (id) => planBook.entry(id)?.maker ?? 'The maker',
-    changed: () => void fabric?.refresh(true).catch(() => undefined),
-    reporters: [
-      codexReporter({
-        start: async () => {
-          if (!enginesOn) return null;
-          const u = await engineRegistry.usable('codex');
-          return CodexClient.start(
-            { cmd: u.cmd, args: u.args, env: u.env, cwd: await engineScratch() },
-            denyHost,
-            u.def.capabilities,
-            u.def.name,
-            { pin: u.def.pin },
-          );
-        },
-      }),
-      mmxReporter({ locate: () => (enginesOn ? locateOnPath('mmx', process.env, existsSync) : null) }),
-    ],
-  });
-  // EH1e: MCP servers found in Codex, Copilot and Cursor, and "Use in NVX Ancile" for them. Codex is asked first
-  // (a short-lived app-server, like the plan reporter's), its config files second.
-  const mcpImportHolder: { current: McpImport | null } = { current: null };
-  const mcpDetector = new McpDetector({
-    home: osHomedir(),
-    folders: async () => (await claudeCode.service.projects()).map((p) => p.cwd),
-    imported: async () => (await mcpImportHolder.current?.importedSet()) ?? new Set<string>(),
-    codexStatus: async () => {
-      if (!enginesOn) return null;
-      const u = await engineRegistry.usable('codex').catch(() => null);
-      if (!u) return null;
-      const client = await CodexClient.start(
-        { cmd: u.cmd, args: u.args, env: u.env, cwd: await engineScratch() },
-        denyHost,
-        u.def.capabilities,
-        u.def.name,
-        { pin: u.def.pin },
-      );
-      try {
-        return { codexHome: client.codexHome, list: await client.mcpStatus() };
-      } finally {
-        client.close();
-      }
-    },
-  });
-  const mcpImporter = new McpImport({ detector: mcpDetector, servers: mcpServers, settings });
-  mcpImportHolder.current = mcpImporter;
-  const acpLive = new AcpLive({
-    undo: undo.engine,
-    // C2: wait or ask before a turn starts, pause at a step when the disk is full.
-    guard: hostGuard.guard,
-    // EH1e: what a session is offered from the shared MCP pool: the proxy, with every other server switched off.
-    mcpOffer: (engineId, threadId, caps) => mcpOffers.offerFor(engineId, threadId, caps),
-    mcpUnasked: (engineId, threadId, title) => mcpOffers.unaskedVerdict(engineId, threadId, title),
-    // EH1f: the offer is forgotten when a thread's engine session ends, so the card's left-on list does not grow.
-    mcpForget: (engineId, threadId) => mcpOffers.forget(engineId, threadId),
-    runtimes: engineRuntimes,
-    // EH1c: Codex's own rate-limit reports and account changes, as a live session sends them.
-    nativeOptions: (id) =>
-      id === 'codex'
-        ? {
-            onRateLimits: (snaps) => {
-              const p = planOfEngine(planGateDeps, id);
-              if (p) planReporters.reported(p.id, codexReadings(snaps, Date.now()));
-            },
-            onAccount: (signedIn) => engineRegistry.noteSignIn(id, signedIn ? 'signed_in' : 'signed_out'),
-          }
-        : id === 'copilot'
-          ? {
-              // EH1d: Copilot's own report of the plan's premium requests, through its maker's SDK.
-              onQuota: (readings) => {
-                const p = planOfEngine(planGateDeps, id);
-                if (p) planReporters.reported(p.id, readings);
-              },
-            }
-          : {},
-    // PV2a: a plan's terms first, and its limit on requests at once (the queue the model client shares).
-    planGate: planGate(planGateDeps),
-    // The engine said its plan is used up: its card says Out, and the fabric reads it again.
-    onPlanOut: (id) => {
-      const p = planOfEngine(planGateDeps, id);
-      if (!p) return;
-      planReports.set(p.id, [refusalReading(Date.now())], Date.now());
-      void fabric?.refresh(true).catch(() => undefined);
-    },
-    slots: { slotFor: (id) => fabric?.slotForEngine(id) ?? null, queue: fabricQueue },
-    agentTab: (a) => terminalsRef.current?.agentTab(a) ?? null,
-    // EH1b: what an engine that takes over a thread is handed (sources by title, the HO1 summary), and the seam.
-    sourcesFor: (notebookId) => notebookSources(notebookId),
-    // CC5: an engine that takes over a thread starts from a handoff pack when one can be written (wiring/cc5.ts).
-    summaryFor: cc5.engineSummary(async (threadId, headId) => {
-      const s = await summaryFor(threadId, headId, null, 0);
-      return s ? { level: s.level, text: s.text } : null;
-    }),
-    markHandover: cc5.markHandover,
-    workspaceId: owner.workspaceId,
-    userId: owner.userId,
-    registry: engineRegistry,
+    events,
+    registry,
+    fabric: () => fabric,
+    claudeCode,
+    mcpServers,
+    undo,
+    mcpOffers,
+    fabricQueue,
+    notebookSources,
+    cc5,
+    summaryFor,
     threads,
-    runs: runStore,
-    events: runEvents,
-    worker: { kick: () => worker.kick() },
-    bus: events,
+    runStore,
+    runEvents,
+    worker: () => worker,
     permissions,
-    gateFor: folderGate,
-    // The notebook's project folder when it has a usable one; otherwise an empty folder of Ancile's own.
-    folderFor: async (t) => {
-      if (t.notebook_id) {
-        const f = await projectFolders.requireProjectFolder({ notebookId: t.notebook_id }).catch(() => null);
-        if (f) return f.path;
-      }
-      const dir = resolve(env.ANCILE_DATA_DIR, 'engines', 'work', t.id);
-      await mkdir(dir, { recursive: true });
-      return dir;
-    },
-    approvalTtlMs: env.ANCILE_APPROVAL_TTL_S * 1000,
+    folderGate,
+    projectFolders: () => projectFolders,
   });
   // FB1 + PS1: every way to pay, in one place. registry.chain() asks it on every pick, so routing
   // tiers, decision models, automations, Beam, flows and Keystone's estimator all choose from it.
@@ -2427,257 +2003,78 @@ async function main() {
     if (await acpLive.resolved(a, status, reason)) return true;
     return mirror ? mirror.resolved(a, status, reason) : false;
   };
-  const factchecks = new PgFactcheckStore(sql);
-  // ---- Flows (Phase 5b): graphs that decide how a message is answered ----
-  const flowStore = new PgFlowStore(sql, owner.workspaceId);
-  // EX1: export everything (or one notebook) to open formats, and read it back in.
-  const portabilityNotebooks = notebookLookup({
-    workspaceId: owner.workspaceId,
-    notebooks,
-    scopes: scopeStore,
-  });
-  const notebookIdsHere = async () => (await notebooks.list(owner.workspaceId)).map((n) => n.id);
-  const portability = new PortabilityService({
-    workspaceId: owner.workspaceId,
-    notebooks,
-    threads,
-    branches: branchStore,
-    images: imageStore,
-    sources: knowledgeSources({ kn, workspaceId: owner.workspaceId, notebookIds: notebookIdsHere, dataDir }),
-    memory: gitMemory({
-      provider: memoryProvider,
-      transfer: memoryTransfer,
-      notebooks: async () =>
-        (await portabilityNotebooks()).map((n) => ({ id: n.id, slug: n.slug, private: n.private })),
-      // QF15f: a thread or task note is exported with its notebook, so a private one stays out.
-      // QF15h: a thread in the Trash is found too; one that cannot be found at all counts as private.
-      scope: {
-        runThread: async (id) => (await runStore.get(id))?.threadId ?? null,
-        stateOf: async (id) => (await threads.statesOf(owner.workspaceId, [id]))[0] ?? null,
-      },
-    }),
-    settings: pgSettings(sql, settings),
-    flows: flowsPort({ flows: flowStore, notebookIds: notebookIdsHere }),
-    automations: pgAutomations(sql),
-    isPrivate: (id) => scopeStore.isPrivate(id),
-    // A private notebook comes back private: this only ever tightens.
-    makePrivate: async (id) => void (await sql`update core.notebooks set private = true where id = ${id}`),
-    exportsDir: join(dataDir, 'exports'),
-  });
-  // Recently deleted (docs/notebooks.md, Restoring): notebooks, notes, sources and threads wait 30 days.
-  // One daily pass removes what is past its time (never during a run), then applies the storage limits.
-  const proTrashed = async (e: ProTrashEvent) => {
-    await proHooks?.trashed?.(e);
-  };
-  const storageProbe = new PgStorageProbe(sql, async () =>
-    (await listBackups(dataDir)).reduce((n, b) => n + b.bytes, 0),
-  );
-  const historyMarks = new HistoryMarks(settings);
-  const recentlyDeleted = new RecentlyDeleted({
-    workspaceId: owner.workspaceId,
-    notebooks,
-    threads,
-    kn,
-    tombstones,
-    scopes: scopeStore,
-    settings,
-    runs: runStore,
+  const {
+    factchecks,
     flowStore,
-    claudeCode: claudeCode.service,
-    automations: { resumeFor: async (t) => (await automations.resumeFor(t)) ?? 0 },
-    bus: events,
-    pro: {
-      removed: proRemoved,
-      restored: async (e) => {
-        await proHooks?.restored?.(e);
-      },
-      retentionDays: async (e) => (await proHooks?.trashRetentionDays?.(e)) ?? null,
-    },
-    afterThreadPurge: async (id) => {
-      await flowStore.orphan('thread', id);
-      await imageStore.deleteThread(id);
-    },
-    sizes: storageProbe,
-    isKept: async (kind, id) => (await historyMarks.keeps()).has(`deleted|all|${kind}:${id}`),
-  });
-  const storagePolicy = new StoragePolicy({
-    workspaceId: owner.workspaceId,
-    settings,
+    portability,
+    proTrashed,
+    historyMarks,
+    recentlyDeleted,
+    storagePolicy,
+    flows,
+  } = wireTrashAndFlows({
+    sql,
+    owner,
+    notebooks,
+    scopeStore,
+    threads,
+    branchStore,
+    imageStore,
     kn,
-    trash: recentlyDeleted,
-    probe: storageProbe,
-    retentionDays: 30,
-  });
-  const flows = new FlowsService({
-    store: flowStore,
-    repo: threads,
+    dataDir,
+    memoryProvider,
+    memoryTransfer,
+    runStore,
+    settings,
+    proHooks: () => proHooks,
+    tombstones,
+    claudeCode,
+    automations: () => automations,
+    events,
+    proRemoved,
     registry,
     gateway,
-    promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
-    retriever: knowledgeRetriever(kn, retrievalLimits),
-    kn,
-    memory: memoryText((q) => memory.pack(q)),
-    decideRoute: (q) =>
-      decideRoute(
-        decisions,
-        { text: q.text, routes: q.routes, instructions: q.instructions, multi: q.multi, context: q.context },
-        { notebookId: q.notebookId, threadId: q.threadId ?? null },
-      ),
-    monthSpendUsd: async () => {
-      const now = new Date();
-      // Billed model usage (not Claude Code: your Claude plan covers it), plus what GPU
-      // nodes have cost this month (when the Controller answers).
-      const models = await spendUsd(sql, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)));
-      const gpu = await compute
-        .get<{ total_to_date: number }>('/costs')
-        .then((c) => Number(c.total_to_date) || 0)
-        .catch(() => 0);
-      return models + gpu;
-    },
-    // A rule's "node is awake": the Controller's own view of the node.
-    nodeAwake: async (nodeId) =>
-      compute
-        .get<{ items: { id: string; observed_state: string }[] }>('/nodes')
-        .then((r) => r.items.some((n) => n.id === nodeId && n.observed_state === 'running'))
-        .catch(() => false),
+    env,
+    retrievalLimits,
+    memory,
+    decisions,
+    compute,
   });
-  // ---- end Flows ----
-  // One name per family (Claude Code's `claude` is the Anthropic API's `anthropic`), so a judge is told apart from the writer's family whatever the spelling.
-  const familyOf = (id: string | null) =>
-    id ? (canonicalFamily(registry.get(id)?.family) ?? familyFromModelId(id)) : null;
-  // Every fact-check shares these: at most "fact-check judges at once" Claude Code sessions (Settings â†’ Claude Code).
-  const factcheckJudges = new JudgeSlots(async () => (await claudeCode.service.settings()).factcheck_judges);
-  // Fact-checks on the web (FC4): the notebook's setting, this check's allow, and the scope's keep-local rules.
-  // SearXNG when SEARXNG_URL is set; else a small web search through a key you already have, within a daily cap.
-  const webRecorder = new WebRecorder(dataDir);
-  // WB2a: the model routes keep their daily cap; SearXNG (SEARXNG_URL, or Settings) is the search layer's now.
-  const modelWebSearch = webSearchChain({
-    recorder: webRecorder,
-    models: () => registry.readyChat(),
-    secret: (name) => secrets.get(name),
+  const {
+    familyOf,
+    factcheckJudges,
+    webRecorder,
+    modelWebSearch,
+    searchSettings,
+    searchLayer,
+    factcheckWeb,
+    webFor,
+    verdictCache,
+    notebookFlags,
+  } = await wireFactcheckAndSearch({
+    registry,
+    claudeCode,
+    dataDir,
+    secrets,
     settings,
-    capUsd: () => config.factcheck?.web_daily_cap_usd ?? 0.25,
-    ledger: callLedger,
-    searxng: null,
-    // SK1: the model route the person chose to try first for web lookups.
-    pinned: () => jobModels.route('web'),
+    config,
+    callLedger,
+    jobModels,
+    env,
+    VERSION,
+    scopes,
+    privacy,
+    events,
+    sql,
+    freeCounters,
+    kn,
+    tools,
+    memory,
+    notebooks,
+    flows,
+    presetNow: () => presetNow,
+    decisions,
   });
-  // WB2a: Ancile's own search layer (search/layer.ts), one for fact check, chat, flows, MCP and the Cockpit.
-  const searchSettings = new SearchSettingsStore(settings, env.SEARXNG_URL);
-  await searchSettings.load();
-  const searchLayer = new SearchLayer({
-    version: VERSION,
-    settings: searchSettings,
-    keyOf: (id) => secrets.get(CREDENTIALS[id].secret),
-    // A private notebook never searches, except a fact-check lookup Settings â€º Private notebooks allowed
-    // (the gate's own leaveOk rule, decided before the layer is asked); a scope can refuse web.search too.
-    privacy: async ({ notebookId, threadId }, leaveOk) => {
-      if (!notebookId && !threadId) return { private: false, allowed: true };
-      const scope = await scopes.effective({ threadId, notebookId }).catch(() => null);
-      if (!scope)
-        return {
-          private: true,
-          allowed: false,
-          reason: 'Its notebook could not be read, so the web was not searched.',
-        };
-      if (scope.private) {
-        const ok = leaveOk === true && (await privacy.allows('factcheck_web', { notebookId, threadId }));
-        return { private: true, allowed: ok };
-      }
-      if (keepsLocal(scope)) return { private: true, allowed: false };
-      const check = checkToolCall(scope, { action: 'web.search', resource: 'web:search/query' });
-      return check.ok
-        ? { private: false, allowed: true }
-        : { private: false, allowed: false, reason: `The web was not searched: ${check.reason}.` };
-    },
-    health: new EngineHealth({
-      settings,
-      publish: (topic, p) => void events.publishMessage(topic, p as never).catch(() => undefined),
-    }),
-    reliability: new Reliability(new PgReliabilityStore(sql), {
-      publish: (p) => void events.publishMessage('search.reliability.changed', p).catch(() => undefined),
-    }),
-    quotas: new Quotas(freeCounters, settings),
-    ...searchFreeDeps(kn, settings), // WB3: free web search (DDGS in Knowledge) and the rotation's memory
-    // The rotation's second step: a model's own web search, within fact check's daily web cap.
-    modelSearch: async (query, signal) => {
-      const hits = await modelWebSearch.search(query, signal).catch(() => null);
-      const via = hits?.[0]?.via;
-      if (!hits?.length) return null;
-      return {
-        results: hits.map((h) => ({ url: h.url, title: h.title, snippet: h.snippet, type: 'page' as const })),
-        costUsd: via?.cost_usd ?? 0,
-        label: `Searched with ${via?.label ?? 'a model'}`,
-      };
-    },
-    // A paid engine's query, in Usage as `web` with its cost (a model's search is recorded by its route).
-    spent: (engine, usd) =>
-      void callLedger
-        .record({
-          purpose: 'web',
-          engine: 'gateway',
-          modelId: `search:${engine}`,
-          provider: engine,
-          inputTokens: 0,
-          outputTokens: 0,
-          cachedTokens: 0,
-          costUsd: usd,
-          at: new Date(),
-        })
-        .catch(() => undefined),
-  });
-  for (const t of searchTools(searchLayer)) tools.register(t, overrideFor(config.tools?.tools, t.action));
-  // FW3: the tools the new flow nodes call (http_request, notify_send, memory_propose, memory_search, notebook_search, sql_query).
-  for (const t of flowTools(
-    flowToolDeps({
-      userAgent: () => searchLayer.userAgent(),
-      proxy: () => searchSettings.now().proxy_url,
-      publish: (e) => events.publish(e),
-      effectiveScope: (s) =>
-        s?.notebookId || s?.threadId
-          ? scopes.effective({ notebookId: s?.notebookId ?? null, threadId: s?.threadId ?? null })
-          : Promise.resolve(null),
-      keepsLocal,
-      consider: (c, o) => memory.consider(c, o),
-      notebook: async (id) => {
-        const n = await notebooks.get(id);
-        return n ? { id: n.id, slug: n.slug, title: n.title } : null;
-      },
-      searchMemory: async (q, limit) => (await memory.search(q, limit)).items,
-      passages: (q) => flows.retrievePassages({ ...q, strict: true }),
-      secret: (name) => secrets.get(name),
-    }),
-  ))
-    tools.register(t, overrideFor(config.tools?.tools, t.action));
-  const factcheckWeb = layerFactcheckWeb({ layer: searchLayer, models: modelWebSearch });
-  const webFor: NonNullable<Parameters<typeof startFactcheck>[0]['webFor']> = async (a) =>
-    webPolicy({
-      ...(await webAvailability(factcheckWeb)),
-      scope: await scopes.effective({ threadId: a.threadId }).catch(() => null),
-      // On unless the notebook switched it off (config/factcheck.yaml web_search is the default).
-      notebookWeb: a.notebookId
-        ? ((await notebooks.get(a.notebookId))?.check_on_web ?? true)
-        : config.factcheck?.web_search !== false,
-      requested: a.requested,
-      strict: presetNow === 'careful',
-      privateWeb: await privacy.allows('factcheck_web', { notebookId: a.notebookId, threadId: a.threadId }),
-    });
-  // The decision layer sorts claims into obvious, ordinary and careful; a miss is `rules`, so the rules decide and nothing blocks.
-  setTriageProvider(
-    fromDecisions((ctx) =>
-      decisionTriage(decisions, {
-        tiers: DECISION_TRIAGE_TIERS,
-        fallbackTier: 'rules',
-        ctx: { notebookId: ctx.notebookId ?? null, threadId: ctx.threadId ?? null },
-      }),
-    ),
-  );
-  // Mission-critical and verdict sharing are notebook settings (TR3, SI1).
-  const verdictCache = new VerdictCache(new PgVerdictCacheStore(sql), privacy);
-  const notebookFlags = async (id: string | null) => {
-    const nb = id ? await notebooks.get(id) : undefined;
-    return { critical: nb?.critical === true, sharing: nb?.share_checks === true };
-  };
   // Engines (docs/engines.md): a turn in any thread with any model, its scope checked first.
   // CH6 (Pro): a token estimate on each chip; read at each attachment, so a lapse stops it at once.
   const attachments = new AttachmentService({
@@ -2725,248 +2122,76 @@ async function main() {
   // state); until it is, a sweep leaves the run for its next beat rather than guessing.
   let requeueCheck: ((run: { id: string; threadId: string | null }) => Promise<number>) | null = null;
   // The reconciler resumes runs through the worker it belongs to (called only after start()).
-  const worker: RunWorker = new RunWorker({
-    beforeRequeue: async (run) => {
-      if (!requeueCheck) throw new Error('the resume check is not ready yet');
-      return requeueCheck(run);
-    },
-    concurrency: env.ANCILE_RUN_CONCURRENCY,
-    store: runStore,
-    events: runEvents,
-    bus: events,
-    // The agent board and the run record read the run's own log; this only says that it moved.
-    onState: (run, seq) => events.publishMessage('run.state.changed', { run, seq }),
-    // RL1a: rows left open for a run that ended or vanished are settled on the sweeper's beat.
-    reconcileLedger: (o) => runLedger.reconcile(o),
-    reconcile: () =>
-      reconcileApprovals({
-        permissions,
-        runs: runStore,
-        events: runEvents,
-        bus: events,
-        worker: w22.unlessHeld(worker, heldRuns),
-        userId: owner.userId,
-        traceId: newTraceId,
-        onResolved: (a, status, reason) => relayAnswer(a, status, reason),
-      }),
-    onSettled: async (run) => {
-      await withdrawApprovals({ permissions, bus: events }, run.id);
-      // HO2c: the models the run used are known now.
-      await envCapture.capture(run.id, { again: true });
-      // HO2a: bring the run's task state up to date with who answered which approval (a cancelled one becomes an open item).
-      const records = await permissions.approvalRecords({ runId: run.id, limit: 200 }).catch(() => []);
-      await taskRecorder.syncApprovals(
-        run.id,
-        records.map((r) => ({
-          approvalId: r.approval_id,
-          decision: r.decision,
-          what: `${r.tool} ${r.resource}`,
-        })),
-      );
-    },
-    steps: {
-      starting: async (runId, seq, key, kind) => {
-        await envCapture.capture(runId);
-        return taskRecorder.mirrorStepStarting(runId, seq, key, kind);
-      },
-      settled: (runId, seq, key, outcome) => taskRecorder.mirrorStepSettled(runId, seq, key, outcome),
-    },
-    handlers: {
-      chat_turn: chatTurnHandler({
-        repo: threads,
-        registry,
-        gateway,
-        tools,
-        toolResults,
-        saverBackoff,
-        // TX1: Settings â†’ Models â†’ Saver; the thread's own choice wins, then its notebook's, then the workspace's.
-        saverMode: async ({ threadId, notebookId }): Promise<SaverMode> => {
-          const read = async (scope: string): Promise<SaverMode | undefined> => {
-            const v = await preferences.get(scope).then(
-              (d) => d.values['advanced.saver'],
-              () => undefined,
-            );
-            return isSaverMode(v) ? v : undefined;
-          };
-          return (
-            (await read(`thread:${threadId}`)) ??
-            (notebookId ? await read(`notebook:${notebookId}`) : undefined) ??
-            (await read('everywhere')) ??
-            'off'
-          );
-        },
-        // Settings â†’ Models â†’ Largest tool result sent whole (thousands of characters; 0 sends everything whole).
-        toolResultLimit: async () => {
-          const kb = (await preferences.get('everywhere')).values['advanced.toolResultKb'];
-          return typeof kb === 'number' && kb >= 0 ? kb * 1000 : DEFAULT_OFFLOAD_CHARS;
-        },
-        gate,
-        permissions,
-        bus: events,
-        userId: owner.userId,
-        promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
-        approvalTtlMs: env.ANCILE_APPROVAL_TTL_S * 1000,
-        automationApprovalTtlMs: env.ANCILE_APPROVAL_TTL_AUTOMATION_S * 1000,
-        // AZ1: in the Auto tier a flow's Human node is answered with the safe choice, not waited for.
-        inAutoTier: inAutoTierOf,
-        retriever: notesKit.retriever(knowledgeRetriever(kn, retrievalLimits)),
-        retrievalLimits,
-        context: m11.compiler,
-        scopes,
-        // Only a notebook in this workspace lends its title (an @-mentioned id is user input).
-        notebookTitle: async (id) => {
-          const nb = await notebooks.get(id);
-          return nb && nb.workspace_id === owner.workspaceId ? nb.title : null;
-        },
-        hasRepos: () => repos.hasAny(),
-        notebookSourceCount: async (id) => {
-          const s = await kn.get<{ sources: number }>(`/notebooks/${encodeURIComponent(id)}/stats`);
-          return typeof s.sources === 'number' ? s.sources : null;
-        },
-        branches: branchStore,
-        flows,
-        memory,
-        engineContext: gatewayContextHook({ threads, store: engineStore }),
-        links: contextLinks,
-        sourcesMode: async (id) => (await notebooks.get(id))?.sources_mode ?? null,
-        hasSources: async ({ notebookId, threadId }) =>
-          anyReadableSource(await sourceAccessFor({ notebookId, threadId }), (id) =>
-            notebookSourceList(kn, id),
-          ),
-        // QF15b: file tools and the terminal work in the notebook's project folder when it has a usable one.
-        projectFolder: w22.worktrees.agentFinder(projectFolderFor(() => projectFolders)), // RP2a
-        // S2: the notebook's marked sources, within what the thread's scope lets it read.
-        alwaysInclude: async ({ notebookId, threadId }) => {
-          const scope = await scopes.effective({ notebookId, threadId }).catch(() => undefined);
-          const allow = scope ? allowedSources(scope, undefined) : undefined;
-          if (scope?.scope.sources && !allow?.length) return '';
-          return (await alwaysInclude({ ...alwaysDeps, ...(allow && { allow }) }, notebookId)).text;
-        },
-        // EN1 (Pro): a notebook's effort default, or auto effort. Read at each turn, so a lapse stops it.
-        localModelFor: (q) =>
-          proHooks?.localModelFor && hasProFeature('flow_lab')
-            ? proHooks.localModelFor(q)
-            : Promise.resolve(null),
-        effortFor: (q) =>
-          proHooks?.effortFor && hasProFeature('flow_lab') ? proHooks.effortFor(q) : Promise.resolve(null),
-        modelDefaults: () => modelDefaults.get(),
-        switches: builtinSettings,
-        steer: steerBus,
-        epochs: new PgEpochStore(sql),
-        toolDemand,
-        // RF1a: the stuck check on every settled tool result; lean context when a thread starts and ends a turn.
-        efficiency: {
-          stuck: stuckCheck,
-          lean: leanContext,
-          // RF1b: planned compaction (its own switch) and project facts from the commands a turn ran.
-          historyRecall: async () =>
-            (await preferences.get('everywhere')).values['advanced.historyRecall'] !== false,
-          plannedCompaction: async () =>
-            (await preferences.get('everywhere')).values['advanced.plannedCompaction'] !== false,
-          ...(factLedger && { facts: { command: (q) => (factLedger as FactLedger).command(q) } }),
-        },
-        // HO2b: the thread's task state in the end-of-request block, and the refresh a compaction makes.
-        taskState: async (q) =>
-          (
-            await taskService.renderFor(q.threadId, q.headId, {
-              runId: q.runId,
-              local: q.local,
-              cloudOk: q.cloudOk,
-            })
-          )?.text ?? null,
-        // The plan, decisions, next step and files fill in as the work happens, with no model call.
-        taskWork: taskWorkHooks(turnWork),
-        compactionState: taskService.refreshHook(),
-        handoverHold: (q) => handoverSvc.holdsTools(q.threadId, q.headId, q.runId),
-        sourcesUsed: async (runId, sources) => {
-          for (const s of sources) await taskRecorder.mirrorSource(runId, s.id, s.version);
-        },
-        endContext: async (family) =>
-          endContextOn(
-            await settings.get<EndContextSwitch>(SETTING.endContext).catch(() => undefined),
-            family,
-          ),
-        // Grounded mode (DESIGN.md Â§10.7): every answer in the notebook is fact-checked.
-        afterAnswer: async (a) => {
-          // Pro (Flow lab): a shadow flow answers the same question off the record. Never awaited.
-          if (proHooks?.afterAnswer)
-            void proHooks
-              .afterAnswer(a)
-              .catch((err: unknown) => log.warn({ err }, 'a Pro after-answer step failed'));
-          if (!a.notebookId || !(await notebooks.get(a.notebookId))?.grounded) return;
-          await startFactcheck(
-            { repo: threads, runs: runStore, store: factchecks, worker, familyOf, webFor, notebookFlags },
-            a.messageId,
-            { workspaceId: a.workspaceId, notebookId: a.notebookId },
-          );
-        },
-      }),
-      flow_try: flowTryHandler(flows),
-      claude_code: claudeLive.handler(),
-      engine: acpLive.handler(),
-      factcheck: factcheckHandler({
-        gateway,
-        registry,
-        promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
-        kn,
-        // Each Claude Code judge is a session on your Claude plan: Settings â†’ Claude Code caps them.
-        judges: factcheckJudges,
-        repo: threads,
-        store: factchecks,
-        cache: verdictCache,
-        config: config.factcheck ?? undefined,
-        scopeOf: (ref) => scopes.effective(ref),
-        web: factcheckWeb,
-        gate,
-        userId: owner.userId,
-        // WB2a: which web sources held up teaches the search layer's reliability counts.
-        webOutcomes: (claims) => {
-          for (const o of outcomesOf(
-            claims.map((c) => ({ claim: c.text, verdict: c.verdict, evidence: c.evidence })),
-          ))
-            void searchLayer.outcome(o).catch(() => undefined);
-        },
-        // IL1a: the answer's writer passed or failed the check (one signal per check).
-        onChecked: withFactFailed(signalChecked(signalLayer)),
-      }),
-      ...(engine &&
-        mirror && {
-          agent: labHandler({
-            engine,
-            mirror,
-            repo: threads,
-            workspaceDir: workspace.dir,
-            workspaceRoot: workspace.root,
-            undo: undo.lab,
-            files: labFiles,
-            ...(labPrivacy && { privacy: labPrivacy }),
-            deadlineMs: env.ANCILE_LAB_TIMEOUT_S * 1000,
-            // LB2: only a repository the owner registered and linked is theirs to take instructions from.
-            projectRoot: async (threadId) => {
-              const t = await threads.getThread(threadId);
-              const linked = await repos.linkedFor({ threadId, notebookId: t?.notebook_id ?? null });
-              return linked ? { root: await repos.root(linked.id), name: linked.name } : null;
-            },
-            formatOnEdit: () => readLabFormat(settings),
-            codeErrors: (dir, files) => codeIntel.labErrors(dir, files),
-            // LB3: the formatter is a command like any other, so the gate decides it, on the real command.
-            allowFormat: async (line, who) =>
-              (
-                await gate.check({
-                  userId: owner.userId,
-                  principal: LAB_PRINCIPAL,
-                  action: 'shell.exec',
-                  resource: `shell:${line}`,
-                  toolTier: 'gated',
-                  destructive: false,
-                  scope: { threadId: who.threadId, notebookId: null, workspaceId: who.workspaceId },
-                  runId: who.runId,
-                  traceId: who.traceId,
-                })
-              ).outcome === 'allow',
-          }),
-        }),
-    },
+  const { worker } = wireRunWorker({
+    requeueCheck: () => requeueCheck,
+    env,
+    runStore,
+    runEvents,
+    events,
+    runLedger,
+    permissions,
+    heldRuns,
+    owner,
+    relayAnswer,
+    envCapture,
+    taskRecorder,
+    threads,
+    registry,
+    gateway,
+    tools,
+    toolResults,
+    saverBackoff,
+    preferences: () => preferences,
+    gate,
+    inAutoTierOf,
+    notesKit,
+    kn,
+    retrievalLimits,
+    m11,
+    scopes,
+    notebooks,
+    repos,
+    branchStore,
+    flows,
+    memory,
+    engineStore,
+    contextLinks,
+    sourceAccessFor,
+    projectFolders: () => projectFolders,
+    alwaysDeps,
+    proHooks: () => proHooks,
+    hasProFeature: () => hasProFeature,
+    modelDefaults,
+    builtinSettings,
+    steerBus,
+    sql,
+    toolDemand,
+    stuckCheck,
+    leanContext,
+    factLedger,
+    taskService,
+    turnWork,
+    handoverSvc,
+    settings,
+    factchecks,
+    familyOf,
+    webFor,
+    notebookFlags,
+    claudeLive,
+    acpLive,
+    factcheckJudges,
+    verdictCache,
+    config,
+    factcheckWeb,
+    searchLayer,
+    signalLayer,
+    engine,
+    mirror,
+    workspace,
+    undo,
+    labFiles,
+    labPrivacy,
+    codeIntel: () => codeIntel,
   });
   // NW1: the Web search rule and the model's own search bind before any run starts (the settings service comes later).
   const webPrefs = lateReader();
@@ -3064,114 +2289,42 @@ async function main() {
         knowledgeRevision: null,
       }),
   };
-  // SC3b: harm_intent, on automation goals (at save and at run) and on outward bulk sends (the gate).
-  const automationHarm: AutomationHarmDeps = {
-    harm: harmIntent,
+  const { automationHarm, automations } = wireAutomations({
+    harmIntent,
     settings,
-    isPrivate: async (nb) => (nb ? scopeStore.isPrivate(nb) : false),
-  };
-  const automations = new AutomationRunner(
-    config.automations?.jobs ?? {},
-    scheduledJobs({
-      sql,
-      obs: obsStore,
-      kn,
-      memoryDir: resolve(env.ANCILE_DATA_DIR, 'memory'),
-      // Read when the backup runs: the env or config value, else the one saved in Settings â†’ API keys.
-      memoryRemote: async () => memoryRemote ?? (await secrets.get(MEMORY_REMOTE_SECRET)),
-      // A private notebook's memory file stays out of what is pushed.
-      memoryShareable: () => memory.shareableFiles(),
-      retention,
-      cacheLedger,
-      runLedger,
-      tidy: (o) => tidyStorage(tidyDeps, o),
-    }),
+    scopeStore,
+    config,
+    sql,
+    obsStore,
+    kn,
+    env,
+    memoryRemote,
+    secrets,
+    memory,
+    retention,
+    cacheLedger,
+    runLedger,
+    tidyDeps,
     automationStore,
-    undefined,
-    {
-      // The window is hidden to the tray and Pro's background mode is off: your own schedules wait (DK1).
-      hold: () => desktopHost?.holdsSchedules() ?? false,
-      // RL1b: Stop everything holds your own automations until Resume, across a restart.
-      heldStore: {
-        read: async () => (await settings.get<boolean>('automations.held_by_stop')) === true,
-        write: (held) => settings.set('automations.held_by_stop', held ? true : null),
-      },
-      // C2: a job that can wait stays due while this computer is short of memory or disk.
-      wait: (job) => !hostGuard.guard.admit(job.kind, job.title).ok,
-      // RF1c: your scheduled automations marked to wait run in a provider's published off-peak hours.
-      offPeak: offPeakHook({
-        enabled: async () => (await preferences.get('everywhere')).values['advanced.offPeak'] !== false,
-        providers: () => [
-          ...new Set(
-            registry
-              .all()
-              .filter((m) => registry.status(m) === 'ready')
-              .map((m) => m.provider),
-          ),
-        ],
-      }),
-      // RL1c: each firing of your own automations is a parent run in the ledger.
-      firings: runLedger,
-      setup: jobSetup({ memoryRemote: () => memoryRemote ?? savedRemote }),
-      options: builtinOptions(retention),
-      // "Learn from corrections" is memory capture's own mode (Admin â†’ Memory).
-      linked: { memory_capture: memoryCaptureLink({ memory, settings }) },
-      // A switch or a setting changed here reaches the features (and the knowledge service) at once.
-      onChange: () => builtinSettings.refresh(),
-      // The Admin list asks again when an automation starts, finishes or is edited.
-      announce: (id, what) =>
-        void events.publish({ type: 'automation.changed', automation_id: id, what }).catch(() => undefined),
-      // What an automation worked on was deleted: it is paused, and you are told once.
-      onPaused: (a, reason) =>
-        events.publish({
-          type: 'notification',
-          id: `ntf_${a.id}_paused`,
-          level: 'warn',
-          title: `${a.title} was paused`,
-          body: reason,
-          action: { label: 'Open automations', href: '/settings/extensions#automations' },
-        }),
-      // SC3b: each of your own automations is checked for harm_intent before it runs (as at save).
-      userHandlers: guardAutomations(
-        automationHarm,
-        userJobs({
-          turn: {
-            repo: threads,
-            runs: runStore,
-            worker,
-            registry,
-            branches: branchStore,
-            switches: builtinSettings,
-          },
-          workspaceId: owner.workspaceId,
-          kn,
-          bus: events,
-          flowExists,
-          actions: automationActions({ gate, owner, notebooks, portability, events }),
-          // PV2a: the run refuses an interactive-only plan too (a verdict can tighten after a save).
-          interactiveOnly: (m) => {
-            const p = interactiveOnlyPlanOf(planGateDeps, m);
-            return p ? planRefusalWords(p) : null;
-          },
-          notebookTitle: async (id) => {
-            const nb = await notebooks.get(id);
-            return nb && nb.workspace_id === owner.workspaceId ? nb.title : null;
-          },
-          // AU1: wait for an answer to compare it or file it, and put it in a notebook as a note.
-          finish: awaitAnswer({ repo: threads, runs: runStore }),
-          addNote: async (n) =>
-            notebooks.createNote({
-              id: `not_${ulid()}`,
-              notebook_id: n.notebook_id,
-              kind: 'ai',
-              title: n.title,
-              content_md: n.content_md,
-            }),
-        }),
-      ),
-    },
-  );
-  startEventTriggers({ automations, events, kn, threads, sql, safeMode, notebooks, owner });
+    desktopHost: () => desktopHost,
+    hostGuard,
+    preferences: () => preferences,
+    registry,
+    savedRemote: () => savedRemote,
+    builtinSettings,
+    events,
+    threads,
+    runStore,
+    worker,
+    branchStore,
+    owner,
+    flowExists,
+    gate,
+    notebooks,
+    portability,
+    planGateDeps,
+    safeMode,
+  });
   notesKit.bind({ tools, threads, runs: runStore, worker, registry, memory, move: !safeMode });
   // DR1: safe mode starts without automations.
   if (!safeMode)
@@ -3831,494 +2984,183 @@ async function main() {
     runs: runStore,
     allowedOrigins: origins,
     routes: [
-      // First: GET /runs/stop-all must not be read as the run called "stop-all".
-      stopAllRoutes({ stopAll }),
-      // WB2a: the search layer's routes (search/routes.ts).
-      searchRoutes({ layer: searchLayer, settings: searchSettings }),
-      terminalRoutes({ terminals }),
-      // Before the general /models/:id routes, which would take PUT /models/lines/... (MD4, MD5).
-      modelWatchRoutes(modelWatch),
-      // Also before them: PUT /models/defaults would otherwise be read as a model called "defaults".
-      modelDefaultsRoutes(modelDefaults),
-      updateRoutes({ settings, offer: updateOffer, canBeta, onChannel }),
-      desktopRoutes(desktop, { dataDir, desktop: env.ANCILE_RUNTIME === 'desktop' }),
-      // Start-up status and database backups (docs/desktop.md, Updates and your data).
-      startupRoutes(startupDeps),
-      // DR1: what was recovered, safe mode, the weekly test restore, the durability check.
-      recoveryRoutes({
-        sql,
+      ...wireOpsRoutes({
+        stopAll,
+        searchLayer,
+        searchSettings,
+        terminals,
+        modelWatch,
+        modelDefaults,
+        settings,
+        updateOffer,
+        canBeta,
+        onChannel,
+        desktop,
         dataDir,
-        session: recoverySession,
-        managed: env.ANCILE_RUNTIME === 'desktop',
-        tester: restoreTester,
-      }),
-      // Tidy storage: dedupe chunks and old versions, vacuum, with a backup first (MT1).
-      tidyRoutes(tidyDeps),
-      // Phase 5: operations
-      logRoutes({ pipeline: obs }),
-      traceRoutes({
-        store: obsStore,
-        runs: runStore,
+        env,
+        startupDeps,
+        sql,
+        recoverySession,
+        restoreTester,
+        tidyDeps,
+        obs,
+        obsStore,
+        runStore,
         runEvents,
-        turn: {
-          repo: threads,
-          runs: runStore,
-          worker,
-          registry,
-          branches: branchStore,
-          switches: builtinSettings,
-        },
-      }),
-      healthRoutes({ supervisor: () => supervisor }),
-      busSystemRoutes({ sql, relay, bus: events, kn }),
-      diagnosticRoutes({ runner: diagnostics }),
-      webRecordRoutes({ recorder: webRecorder }),
-      clientErrorRoutes(),
-      themeRoutes(dataDir),
-      // SD1: what runs in the next 24 hours, from every scheduler.
-      scheduleRoutes({ runner: automations, controller: compute }),
-      automationRoutes({
-        runner: automations,
-        harm: automationHarm,
-        notebookExists: notebookInWorkspace,
-        testRun: {
-          flowExists,
-          // QF15b: Test run asks permissions/decide the question the real run will ask, read only (no grant
-          // is used, nothing is recorded, nobody is asked).
-          preview: testRunPreview(owner.workspaceId, {
-            policy: policyRef,
-            grants: permissions,
-            workspaceRoot: workspace.root,
-            fs: workspace.probe(),
-          }),
-          notebookTitle: async (id) => {
-            const nb = await notebooks.get(id);
-            return nb && nb.workspace_id === owner.workspaceId ? nb.title : null;
-          },
-          interactiveOnly: (m) => {
-            const p = interactiveOnlyPlanOf(planGateDeps, m);
-            return p ? planRefusalWords(p) : null;
-          },
-        },
-        flowExists,
-        threadExists: async (id) => !!(await threads.getThread(id)),
+        threads,
+        worker,
         registry,
-        // PV2a: an automation never uses a plan whose terms allow only interactive use.
-        interactiveOnly: (m) => {
-          const p = interactiveOnlyPlanOf(planGateDeps, m);
-          return p ? interactiveOnly(p) : null;
-        },
-        tests: {
-          // Test push: the remote typed in the dialog, else the one in use. Nothing is changed there.
-          memory_backup: async (req) => {
-            const typed = typeof req.remote === 'string' ? req.remote.trim() : '';
-            if (typed && !GIT_REMOTE.test(typed))
-              return { ok: false, detail: "That doesn't look like a git remote." };
-            const remote = typed || memoryRemote || (await secrets.get(MEMORY_REMOTE_SECRET));
-            if (!remote) return { ok: false, detail: 'No remote is set yet. Type one to test it.' };
-            return testMemoryPush(resolve(env.ANCILE_DATA_DIR, 'memory'), remote);
-          },
-        },
-      }),
-      mcpClientRoutes({
-        clients: mcpClients,
+        branchStore,
+        builtinSettings,
+        supervisor,
+        relay,
+        events,
+        kn,
+        diagnostics,
+        webRecorder,
+        automations,
+        compute,
+        automationHarm,
+        notebookInWorkspace,
+        flowExists,
+        owner,
+        policyRef,
         permissions,
-        userId: owner.userId,
-        publicUrl: env.ANCILE_PUBLIC_URL,
+        workspace,
+        notebooks,
+        planGateDeps,
+        memoryRemote,
+        secrets,
+        mcpClients,
+        licence,
+        pro,
+        telemetry,
       }),
-      licenseRoutes({
-        license: licence,
-        onChange: (what) => void events.publish({ type: 'license.changed', what }).catch(() => undefined),
-      }),
-      // Pro's data stays readable and exportable when the licence lapses or the build goes free.
-      proDataRoutes({ sql, edition: () => pro.build }),
-      telemetryRoutes({ telemetry }),
-      flowRoutes({
-        workspaceId: owner.workspaceId,
+      ...wireThreadRoutes({
+        owner,
         flows,
-        repo: threads,
-        runs: runStore,
+        threads,
+        runStore,
         worker,
         tools,
-        turn: {
-          repo: threads,
-          runs: runStore,
-          worker,
-          registry,
-          branches: branchStore,
-          switches: builtinSettings,
-        },
-      }),
-      taskStateRoutes({ workspaceId: owner.workspaceId, repo: threads, service: taskService }),
-      safetyRoutes({
-        purposes: runPurposes,
-        log: needToKnowLog,
-        runExists: async (id) => !!(await runStore.get(id)),
-        taint: taintLedger,
-      }),
-      handoverRoutes({
-        resume: resumeSvc,
-        handover: handoverSvc,
-        ask: {
-          service: taskService,
-          log: taskStates,
-          summaryFor,
-          createThread: (a) =>
-            threads.createThread({
-              id: `thr_${ulid()}`,
-              workspace_id: owner.workspaceId,
-              title: a.title,
-              notebook_id: a.notebookId,
-            }),
-          // The thread opens with one message that carries the run's record; its state lives under a run of its own.
-          seedMessage: async (a) => {
-            const id = `msg_${ulid()}`;
-            await threads.insertMessage({
-              id,
-              thread_id: a.threadId,
-              parent_id: null,
-              role: 'user',
-              parts: [{ type: 'text', text: a.text }],
-              status: 'complete',
-              model_id: null,
-              trace_id: newTraceId(),
-            });
-            await threads.updateMessage(id, {
-              provenance: { merge: { state_run: a.stateRun, ask_agent: { run_id: a.fromRunId } } },
-            });
-            await threads.patchThread(a.threadId, { active_head_id: id, root_message_id: id });
-            return id;
-          },
-          newRunId: () => `ask_${ulid()}`,
-          titleOf: async (threadId) => (await threads.getThread(threadId))?.title ?? 'a thread',
-          // SC3b: what the run read from outside goes with its record into the new thread.
-          carry: async (from, to) => {
-            await taintLedger.carry(from, to);
-          },
-        },
-        runThread: async (id) => {
-          const r = await runStore.get(id);
-          return r ? { threadId: r.threadId } : null;
-        },
-        threadOk: async (id) => (await threads.getThread(id))?.workspace_id === owner.workspaceId,
-        cloudOk: threadCloudOk,
-      }),
-      tagRoutes({
-        workspaceId: owner.workspaceId,
-        repo: threads,
-        bookmarks: new PgBookmarkStore(sql),
-        tags: pgTagIndex(sql),
-      }),
-      storedInRoutes(
-        () =>
-          new StoredInService({
-            workspaceId: owner.workspaceId,
-            dataDir: resolve(env.ANCILE_DATA_DIR),
-            threads,
-            sessions: () => claudeCodeStore.sessions(owner.workspaceId),
-            forgetSession: (id) => claudeCodeStore.removeSession(owner.workspaceId, id),
-            claudeDir: () => claudeConfigDir(),
-            projectsDir: () => claudeCode.service.projectsDir(),
-            excluded: (cwd) => claudeCode.service.folderExcluded(cwd),
-            busy: async (threadId, sessionId, cwd) =>
-              (await runStore.activeForThread(threadId)).length > 0 ||
-              !!(await claudeCode.holders.holder({ sessionId, cwd, modifiedMs: null }).catch(() => null)),
-            notebookPrivate: async (id) =>
-              (await sql<{ private: boolean }[]>`select private from core.notebooks where id = ${id}`)[0]
-                ?.private === true,
-          }),
-      ),
-      threadRoutes({
-        afterDelete: async (id) => {
-          await imageStore.deleteThread(id);
-          await proRemoved({ kind: 'thread', id }).catch(() => undefined);
-        },
-        repo: threads,
-        runs: runStore,
-        worker,
-        resumeRun: (id, o) => resumeSvc.resume(id, o),
         registry,
-        workspaceId: owner.workspaceId,
-        notebookExists: async (id) => (await notebooks.get(id))?.workspace_id === owner.workspaceId,
-        notebookPrivate: async (id) =>
-          (await sql<{ private: boolean }[]>`select private from core.notebooks where id = ${id}`)[0]
-            ?.private === true,
-        flowStore,
-        branches: branchStore,
-        sendLocks,
-        switches: builtinSettings,
-        afterSend: (() => {
-          const suggest = branchSuggester({
-            gateway,
-            registry,
-            scopes,
-            promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
-            repo: threads,
-            bus: events,
-            switches: builtinSettings,
-          });
-          // SK1: a model writes the title only when the person gave the Thread titles job one.
-          const name = threadNamer({
-            gateway,
-            registry,
-            scopes,
-            promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
-            repo: threads,
-            jobs: jobModels,
-            switches: builtinSettings,
-          });
-          return async (thread, userMessageId) => {
-            await Promise.all([suggest(thread, userMessageId), name(thread, userMessageId)]);
-          };
-        })(),
-      }),
-      branchRoutes({
-        workspaceId: owner.workspaceId,
-        repo: threads,
-        runs: runStore,
-        branches: branchStore,
-        gateway,
-        registry,
-        scopes,
-        promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
-        switches: builtinSettings,
-        taskState: taskService.refreshHook(),
-        taskMerge: {
-          seed: async (a) => {
-            // M5: what held for the merged thread holds for the new one.
-            await memory.mergeThreadScope(a.fromThreadId, a.toThreadId).catch(() => 0);
-            return taskService.seedMerged(a);
-          },
-        },
-        // HO1: the fit check counts the system text, the tools block and the pinned memory as a turn does.
-        overhead: async ({ model, notebookId }) =>
-          requestOverhead({
-            promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
-            model,
-            specs: declaredTools(tools.list(), {
-              notebookId,
-              hasRepos: repos.hasAny(),
-              demand: await toolDemand.config(),
-            }),
-            memory: model
-              ? await memory
-                  .pack({
-                    notebookId,
-                    modelId: model.id,
-                    contextWindow: model.context_window,
-                    query: '',
-                    part: 'pinned',
-                  })
-                  .then((p) => p.tokens)
-                  .catch(() => 0)
-              : 0,
-          }),
-      }),
-      // Room on the disk before a source is added (system/disk.ts).
-      sourceDiskGuard({ dataDir, guard: hostGuard.guard }),
-      hostGuard.routes(),
-      folderRoutes({ folders: projectFolders, notebooks }),
-      notebookRoutes({
-        workspaceId: owner.workspaceId,
+        branchStore,
+        builtinSettings,
+        taskService,
+        runPurposes,
+        needToKnowLog,
+        taintLedger,
+        resumeSvc,
+        handoverSvc,
+        taskStates,
+        summaryFor,
+        threadCloudOk,
+        sql,
+        env,
+        claudeCodeStore,
+        claudeCode,
+        imageStore,
+        proRemoved,
         notebooks,
+        flowStore,
+        sendLocks,
+        gateway,
+        scopes,
+        events,
+        jobModels,
+        memory,
+        repos,
+        toolDemand,
+      }),
+      ...wireNotebookRoutes({
+        dataDir,
+        hostGuard,
+        projectFolders,
+        notebooks,
+        owner,
         threads,
         kn,
         flowStore,
         tombstones,
-        merge: notebookMerge,
+        notebookMerge,
         verdictCache,
-        runs: runStore,
-        claudeCode: claudeCode.service,
-        gone: proRemoved,
+        runStore,
+        claudeCode,
+        proRemoved,
         embedding,
-        storage: () => knowledgeStorage(kn, sql),
-        trashed: proTrashed,
-        bus: events,
-        alwaysState: async (id) => (await alwaysInclude(alwaysDeps, id)).state,
-      }),
-      notesKit.routes,
-      trashRoutes({ trash: recentlyDeleted, storage: storagePolicy }),
-      historyRoutes({ history: history.service, storage: history.storage }),
-      linkRoutes(contextLinks),
-      privacyRoutes(privacy, {
-        mcp: privateMcp,
-        servers: () => mcp.status().map((h) => h.server),
-        specOf: (n) => mcp.specOf(n),
-        notebookExists: notebookInWorkspace,
-      }),
-      decisionRoutes(decisions),
-      // SK1: the model each background job uses, and what Automatic is picking now.
-      jobRoutes({
-        store: jobModels,
-        registry,
-        evidence: (i) => signalLayer.evidence(i),
+        sql,
+        proTrashed,
+        events,
+        alwaysDeps,
+        notesKit,
+        recentlyDeleted,
+        storagePolicy,
+        history,
+        contextLinks,
+        privacy,
+        privateMcp,
+        mcp,
+        notebookInWorkspace,
         decisions,
-        web: modelWebSearch,
-      }),
-      // RF1a: the value map, and a notebook's lean context (answers from the paired browser only).
-      efficiencyRoutes({
-        lean: leanContext,
+        jobModels,
+        registry,
+        signalLayer,
+        modelWebSearch,
+        leanContext,
         retro,
         presets,
-        answers: () =>
-          answerRows({
-            sql,
-            workspaceId: owner.workspaceId,
-            privateOf: async (ids) => {
-              const out = new Set<string>();
-              for (const id of ids) if (await scopeStore.isPrivate(id).catch(() => true)) out.add(id);
-              return out;
-            },
-          }),
-        nameOf: (id) => registry.get(id)?.display_name ?? null,
-        notebookExists: async (id) => (await notebooks.get(id))?.workspace_id === owner.workspaceId,
-      }),
-      // IL1a: what NVX Ancile has learned, the Why line, and Reset (the paired browser only).
-      signalRoutes({
-        signals: signalLayer,
-        privateShared: () => privacy.allows('signals_shared', { private: true }),
-      }),
-      scopeRoutes({
-        store: scopeStore,
+        scopeStore,
         labels,
-        // Other windows refresh, and the bus forgets what it knew about the notebook's privacy.
-        onChange: (ref) => {
-          if (ref.notebookId)
-            void events
-              .publish({
-                type: 'notebook.changed',
-                notebook_id: ref.notebookId,
-                what: ref.privacy ? 'privacy' : 'scope',
-              })
-              .catch(() => undefined);
-        },
-        onPrivate: async (id) => {
-          await verdictCache.setShared(id, false);
-          await notebooks.patch(id, { share_checks: false });
-        },
-        history: new SharedHistory({
-          store: new PgSharedHistoryStore(sql),
-          classify: classifier((id) => {
-            const m = registry.get(id);
-            return m ? { provider: m.provider, local: isLocalModel(m) } : undefined;
-          }),
-        }),
       }),
-      autoRoutes({
-        plans: autoPlans,
-        events: runEvents,
-        reviewer: () => gateAuto.review.reviewerStatus(),
-        check: new ReviewerCheck({
-          reviewers: () => coreReviewers({ decisions, gateway: gateway.as('permission'), registry }),
-        }),
-      }),
-      memoryRoutes({ service: memory, threads, registry, transfer: memoryTransfer }),
-      localModelRoutes({ models: localModels, loaded: loadedModels }),
-      portabilityRoutes({
+      ...wireTrustRoutes({
+        autoPlans,
+        runEvents,
+        gateAuto,
+        decisions,
+        gateway,
+        registry,
+        memory,
+        threads,
+        memoryTransfer,
+        localModels,
+        loadedModels,
         portability,
-        notebookExists: async (id) => {
-          const n = await notebooks.get(id);
-          return !!n && n.workspace_id === owner.workspaceId && !n.archived_at;
-        },
-      }),
-      chatImportRoutes({
-        imports: chatImports,
-        notebookExists: async (id) => {
-          const n = await notebooks.get(id);
-          return !!n && n.workspace_id === owner.workspaceId && !n.archived_at;
-        },
-      }),
-      trustRoutes({
-        workspaceId: owner.workspaceId,
-        repo: threads,
-        runs: runStore,
-        store: factchecks,
+        notebooks,
+        owner,
+        chatImports,
+        runStore,
+        factchecks,
         worker,
         permissions,
         familyOf,
-        modelName: (id) => (id ? (registry.get(id)?.display_name ?? null) : null),
-        actionOf: (tool) => tools.get(tool)?.action,
-        scopeOf: (ref) => scopes.effective(ref),
-        memoryEntry: (path, key, answeredAt) => memory.entryUsed(path, key, answeredAt),
-        // IL1a: the Why line from the model's record (wiring/m11.ts; moved out of here unchanged).
-        evidence: w22.whyEvidence(signalLayer, threads),
-        free: freeRoute.answers.of, // FR1b: "a free offer" and its terms, as read when it answered
-        integrity: notesKit.integrity(integrity),
+        tools,
+        scopes,
+        signalLayer,
+        freeRoute,
+        notesKit,
+        integrity,
         webFor,
-        webStatus: () => factcheckWeb.describe(),
+        factcheckWeb,
         notebookFlags,
-        registry,
-        cache: verdictCache,
-        notebooks,
-        preflight: (a) => preflightJudge({ registry, scopeOf: (ref) => scopes.effective(ref) }, a),
-        correct: {
-          run: (input, signal) =>
-            correctClaim(
-              {
-                gateway,
-                registry,
-                repo: threads,
-                familyOf,
-                scopeOf: (ref) => scopes.effective(ref),
-                integrity,
-                latest: (id) => factchecks.latestFor(id),
-              },
-              { ...input, workspaceId: owner.workspaceId },
-              signal,
-            ),
-        },
-        selection: {
-          run: (input, signal) =>
-            checkSelection(
-              {
-                gateway,
-                registry,
-                promptsDir: resolve(env.ANCILE_PROMPTS_DIR),
-                kn,
-                judges: factcheckJudges,
-                repo: threads,
-                familyOf,
-                scopeOf: (ref) => scopes.effective(ref),
-                notebookWeb: async (id) => (await notebooks.get(id))?.check_on_web ?? true,
-                strictWeb: () => presetNow === 'careful',
-                privateWeb: (id, threadId) =>
-                  privacy.allows('factcheck_web', { notebookId: id, threadId: threadId ?? null }),
-                web: factcheckWeb,
-                gate,
-                userId: owner.userId,
-                codeTier: tools.get('python_run')?.tier,
-                runPython: (a, sig) =>
-                  interpreter.run({ threadId: a.threadId, callId: null, code: a.code, files: [] }, sig),
-              },
-              input,
-              signal,
-            ).then((r) => ({ check: r.check, cached: r.cached })),
-        },
+        verdictCache,
+        env,
+        kn,
+        factcheckJudges,
+        presetNow: () => presetNow,
+        privacy,
+        gate,
+        interpreter,
       }),
-      safetyCapsRoutes(safetyCaps),
-      // SC11: "This was wrong" turns a logged decision into a redacted case (no policy changes here).
-      caseRoutes(
-        new CaseStore({
-          dir: resolve(env.ANCILE_DATA_DIR, 'cases'),
-          ...pgDecisionReads(sql, {
-            notebookOf: async (threadId) => (await threads.getThread(threadId))?.notebook_id ?? null,
-            privateOf: async ({ threadId, notebookId }) =>
-              (await scopes.effective({ threadId, notebookId }).catch(() => null))?.private ?? true,
-          }),
-        }),
-      ),
-      // R1: the autonomy tiers and Auto review you configure.
-      autonomyRoutes({
+      ...wireSafetyRoutes({
+        safetyCaps,
+        env,
+        sql,
+        threads,
+        scopes,
         autonomy,
-        review: autoReviewSettings,
+        autoReviewSettings,
         privateOf,
-        notebookOf: async (threadId) => (await threads.getThread(threadId))?.notebook_id ?? null,
-        recentDecisions: async (limit) =>
-          (await permissions.listDecisions(limit)).map((d) => ({
-            action: d.action,
-            resource: d.resource,
-            outcome: d.outcome,
-          })),
+        permissions,
       }),
       permissionRoutes({
         onReady: (api) => {
@@ -4399,206 +3241,118 @@ async function main() {
           };
         },
       }),
-      setupRoutes({
+      ...wireSetupRoutes({
         registry,
         secrets,
         settings,
-        ollamaUrl: env.OLLAMA_BASE_URL,
-        tester: liveTester((m, keys) => languageModelFor(m, keys, endpoints)),
-        onPreset: applyPreset,
-        onKeySaved: (provider) => modelWatch.keySaved(provider),
-      }),
-      stateRoutes(stateStore),
-      settingsRoutes(preferences),
-      notificationRoutes(notifications),
-      computeRoutes({
-        client: compute,
-        secrets,
-        hasFeature: hasProFeature,
-        sync: syncProvider,
-        privateThread: async (id) => keepsLocal(await scopes.effective({ threadId: id })),
-        effects: runLedger,
-      }),
-      creditRoutes({ ledger: creditLedger, registry }),
-      fabricRoutes({ fabric }),
-      budgetRoutes({
-        budget,
-        allowances: freeAllowances,
-        decisionCaps: async () =>
-          (await decisions.settings()).caps.map((c) => ({
-            scope: c.scope,
-            key: c.key,
-            usd_per_day: c.usd_per_day,
-          })),
-        refresh: async () => {
-          await fabric?.refresh(true);
-        },
-      }),
-      planRoutes({
-        book: planBook,
+        env,
+        endpoints,
+        applyPreset,
+        modelWatch,
+        stateStore,
+        preferences,
+        notifications,
+        compute,
+        hasProFeature,
+        syncProvider,
+        scopes,
+        runLedger,
+        creditLedger,
         fabric,
-        engines: () => engineRegistry.cards(false, { usage: true }),
-        acceptEngineTerms: (id) => engineRegistry.acceptTerms(id),
-        refreshReports: () => planReporters.refresh(),
-        reportNote: (id) => planReporters.note(id),
+        budget,
+        freeAllowances,
+        decisions,
+        planBook,
+        engineRegistry,
+        planReporters,
+        envSecrets,
+        savedSecrets,
+        github,
+        readSavedRemote,
       }),
-      credentialRoutes({
-        secrets,
-        env: envSecrets,
-        registry,
-        planCredit: () => creditLedger.current(),
-        tester: liveTester((m, keys) => languageModelFor(m, keys, endpoints)),
-        ...(compute.configured && {
-          runpod: {
-            connect: (key: string, owner) => connectRunPod(compute, savedSecrets, key, owner),
-            disconnect: (owner) => disconnectRunPod(compute, savedSecrets, owner),
-          },
-        }),
-        onChange: async (id) => {
-          // A provider's key saved: read its model list now rather than at the next daily check (F3a).
-          if (CREDENTIALS[id].check === 'provider') modelWatch.keySaved(id);
-          if (id === 'github') github.forget?.();
-          // The backup's "Not set up" follows a remote saved or removed here at once.
-          if (id === 'memory_remote') await readSavedRemote();
-        },
-      }),
-      proRoutes({ routes: proFeatures?.routes ?? [], hasFeature: hasProFeature }),
-      // A Pro feature with no route here (the free build) answers 402, so the Cockpit shows it as Pro.
-      lockedProRoutes(),
-      toolRoutes({
+      ...wireWorkspaceRoutes({
+        proFeatures,
+        hasProFeature,
         tools,
-        servers: mcpServers,
-        guard: mcpGuard,
-        presets: mcpPresets,
-        demand: toolDemand,
-        detector: mcpDetector,
-        importer: mcpImporter,
-        offers: mcpOffers,
-      }),
-      repoRoutes({ repos, github, secrets, mcp: mcpServers }),
-      // The code editor: read and save files, through the same gate as fs.read and fs.write.
-      fileRoutes({
-        files: new FileService({
-          roots: rootSource({
-            workspace: { dir: workspace.dir, root: workspace.root },
-            repos: () => repos.list(),
-            claudeProjects: () => claudeCodeStore.projects(owner.workspaceId),
-            projectFolders: () => projectFolders.readyRoots(),
-          }),
-          workspace: { dir: workspace.dir, root: workspace.root },
-          gate,
-          gateFor: (root) =>
-            gateFor(gateChecks, GATE.editor, {
-              workspaceRoot: root,
-              fs: filesProbe(),
-              projectFolder: projectAt(() => projectFolders, root),
-            }),
-          store: permissions,
-          userId: owner.userId,
-          workspaceId: owner.workspaceId,
-          notebookOf: async (id) => (await threads.getThread(id))?.notebook_id ?? null,
-        }),
-      }),
-      claudeCodeRoutes({
-        queue: () => turnQueue,
-        service: () => claudeCode.service,
-        live: () => claudeLive,
-        sendLocks,
-        sameRepo: () => sameRepo,
-        mcpList: () => claudeMcpList,
-        mcpManage: () => claudeMcpManage,
-      }),
-      activityRoutes({ activity }),
-      acpEngineRoutes({
-        registry: () => engineRegistry,
-        scratchDir: async () => {
-          const dir = resolve(env.ANCILE_DATA_DIR, 'engines', 'work', '_signin');
-          await mkdir(dir, { recursive: true });
-          return dir;
-        },
-        // EH1b: a sign-in runs in a tab of WS2's terminal.
-        terminal: () => terminalsRef.current,
-        runtimes: engineRuntimes,
-      }),
-      engineRoutes({
-        engines: () => engines,
+        mcpServers,
+        mcpGuard,
+        mcpPresets,
+        toolDemand,
+        mcpDetector,
+        mcpImporter,
+        mcpOffers,
+        repos,
+        github,
+        secrets,
+        workspace,
+        claudeCodeStore,
+        owner,
+        projectFolders,
+        gate,
+        gateChecks,
+        permissions,
         threads,
-        store: engineStore,
-        workspaceId: owner.workspaceId,
+        turnQueue,
+        claudeCode,
+        claudeLive,
         sendLocks,
-      }),
-      openRouterRoutes({
-        service: openRouter,
-        candidates: async () => {
-          const ready = registry
-            .info()
-            .filter((m) => m.status === 'ready')
-            .map(fromInfo);
-          const local = (await localModels.view().catch(() => null))?.items ?? [];
-          for (const l of local)
-            if (l.kind === 'chat' && !l.model_id)
-              ready.push({
-                id: `ollama/${l.source}`,
-                name: l.name,
-                provider: 'ollama',
-                via: 'direct',
-                context: l.context_window,
-                capabilities: l.capabilities,
-                input: 0,
-                output: 0,
-                suggestion: true,
-              });
-          return ready;
-        },
-      }),
-      runLedgerRoutes({ ledger: runLedger }),
-      usageRoutes({
-        workspaceId: owner.workspaceId,
-        source: usageSource,
-        cache: cacheLedger.store,
-        limits: () => planLimits,
-        credit: () => creditLedger.status(),
-      }),
-      labRoutes({
+        sameRepo,
+        claudeMcpList,
+        claudeMcpManage,
+        activity,
+        engineRegistry,
+        env,
+        terminalsRef,
+        engineRuntimes,
+        engines,
+        engineStore,
+        openRouter,
+        registry,
+        localModels,
+        runLedger,
+        usageSource,
+        cacheLedger,
+        planLimits,
+        creditLedger,
         engine,
-        repo: threads,
-        runs: runStore,
+        runStore,
         worker,
-        workspaceId: owner.workspaceId,
-        workspaceDir: workspace.dir,
-        workspaceRoot: workspace.root,
         undo,
         settings,
-        repos,
-        ...(labPrivacy && { privacy: labPrivacy }),
-      }),
-      ...w22.answerRoutes({ sql, threads, tools, scopes, owner, overrides: config.tools?.tools }),
-      ...w22.wireDi3(sql, tools, scopes, owner, autonomy, permissions, worker, taintLedger, heldRuns, config),
-      w22.worktrees.routes(), // RP2a
-      ...mail.wire(
-        { tools, compiler: m11.compiler, overrides: config.tools?.tools },
-        { repo: threads, runs: runStore, worker, registry, branches: branchStore },
-      ), // AM1: agent mail (wiring/am1.ts)
-      w22.wireAb1({ sql, owner, permissions, scopes, events, desktop }), // AB1: the agents board
-      interpreterRoutes({ runtime: pyodide, service: interpreter, figures: interpreterFigures }),
-      imageRoutes({ images, threads, workspaceId: owner.workspaceId }),
-      attachmentRoutes({ attachments, threads, workspaceId: owner.workspaceId }),
-      freeRoutes({ catalogue: freeCatalogue, keepsLocal: (id) => notebookKeepsLocal(id) }),
-      ...m11.routes,
-      ...m11.searchTest({ kn, notebooks, registry, limits: retrievalLimits }),
-      codeIntel.routes,
-      ...lb46.routes,
-      w22.keystoneRoutesFor(
-        { owner, registry, gateway, threads, notebooks, kn, scopeStore, preferences, tools, searchLayer },
+        labPrivacy,
+        sql,
+        scopes,
+        config,
+        autonomy,
+        taintLedger,
+        heldRuns,
+        mail,
+        m11,
+        branchStore,
+        events,
+        desktop,
+        pyodide,
+        interpreter,
+        interpreterFigures,
+        images,
+        attachments,
+        freeCatalogue,
         notebookKeepsLocal,
-      ),
-      w22.wirePrompts({ sql, owner, registry, threads, scopeStore, kn, events, safeMode }).routes, // W3
-      ...cc5.routes,
-      w22.wireSkills(
-        { sql, owner, runStore, runEvents, threads, scopeStore },
-        { registry, gateway, signals: signalLayer, tools, overrides: config.tools?.tools },
-      ), // M13a: learned skills (wiring/m13a.ts)
-      reach.routes, // RP2b: the folders a notebook can reach (wiring/rp2b.ts)
+        kn,
+        notebooks,
+        retrievalLimits,
+        codeIntel,
+        lb46,
+        gateway,
+        scopeStore,
+        preferences,
+        searchLayer,
+        safeMode,
+        cc5,
+        runEvents,
+        signalLayer,
+        reach,
+      }),
     ],
     ...(env.NODE_ENV === 'production' && existsSync(cockpitDist) && { cockpitDist }),
   });

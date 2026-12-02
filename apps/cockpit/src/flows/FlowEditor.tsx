@@ -17,10 +17,8 @@
  * ------------------------------------------------------------------
  */
 
-import { Bar, BarSegment, BarSeparator, Button, buttonClass, IconButton } from '@nvx/aperture';
-import type { Flow, FlowGraph, FlowNodeKind, FlowSummary } from '@nvx/contracts';
-import { useQueries } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import type { FlowNodeKind, FlowSummary } from '@nvx/contracts';
+import { useNavigate } from '@tanstack/react-router';
 import {
   Background,
   BackgroundVariant,
@@ -40,22 +38,18 @@ import { AddModelDialog } from '../models/AddModel';
 import { lazyHost } from '../ui/lazyHost';
 import '@xyflow/react/dist/base.css';
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { chordOf, isTyping } from '../keys/dispatch';
-import { keysFor, normalise } from '../keys/registry';
-import { ApiCallError, api } from '../lib/api';
+import { isTyping } from '../keys/dispatch';
+import { ApiCallError } from '../lib/api';
 import { flowNodeTarget } from '../menus/bindings/flow';
 import { MenuHost } from '../menus/loader';
 import { atLeast, below, sizeClassOf, useSizeClassOf } from '../runtime/sizeClass';
 import { notify } from '../state/notify';
-import { Icon } from '../ui/Icon';
 import { LoadFailed } from '../ui/LoadFailed';
-import { DropMenu, type MenuEntry } from '../ui/Menu';
-import { EmptyState, Kbd, Skeleton, Tip } from '../ui/primitives';
+import { EmptyState, Skeleton } from '../ui/primitives';
 import { AddNode, type Pick } from './AddNode';
 import {
   createFlow,
   estimateContext,
-  flowKeys,
   needsCore,
   saveFlow,
   useFlow,
@@ -63,7 +57,11 @@ import {
   useNodeStats,
   validateGraph,
 } from './api';
+import { EmptyFlow, LiveChip, SelectionBar, ShortcutSheet } from './EditorBars';
+import { graphOf, matches, metaOf, PHONE_ZOOM, READABLE_ZOOM } from './editorHelpers';
 import { EDGE_TYPES, type EdgeData } from './FlowEdge';
+import { FlowSidePanel } from './FlowSidePanel';
+import { FlowToolbar } from './FlowToolbar';
 import {
   addNode,
   align,
@@ -91,116 +89,10 @@ import { localLint } from './lint';
 import { useFlowModels } from './models';
 import type { CardData } from './NodeCard';
 import { NODE_TYPES } from './NodeCard';
-import { NodePanel } from './NodePanel';
-import { CloseCallsPanel, EdgePanel, LintPanel, SettingsPanel, TryPanel, VersionsPanel } from './Panels';
 import { useSetupContext } from './SetupChip';
 import { setupByNode } from './setup';
-import {
-  dropDraft,
-  type FlowMeta,
-  isDirty,
-  readClip,
-  readDraft,
-  useEditor,
-  writeClip,
-  writeDraft,
-} from './store';
-
-/** A phone opens the canvas at actual size: ports are 24px targets there (flows.css). */
-const PHONE_ZOOM = 1;
-/** A flow opens no smaller than this: at 0.8 the 13 px text of a node is about 10 px. */
-const READABLE_ZOOM = 0.8;
-
-const metaOf = (f: Flow): FlowMeta => ({
-  id: f.id,
-  name: f.name,
-  description: f.description,
-  version: f.version,
-  published: f.published_version ?? null,
-  scope: f.scope,
-  scopeRef: f.scope_ref,
-  active: f.active,
-});
-
-const graphOf = (f: Flow): FlowGraph => ({
-  nodes: f.nodes,
-  edges: f.edges,
-  settings: f.settings,
-  ...(f.viewport && { viewport: f.viewport }),
-});
-
-/** Does this key event match a binding (handles ⌥ rewriting letters on macOS)? */
-function matches(e: KeyboardEvent, id: string): boolean {
-  const keys = keysFor(id);
-  if (!keys) return false;
-  const want = normalise(keys);
-  const chord = chordOf(e.nativeEvent);
-  if (chord === want) return true;
-  if (e.altKey && e.code.startsWith('Key')) {
-    const parts = chord.split('+');
-    parts[parts.length - 1] = e.code.slice(3).toLowerCase();
-    return parts.join('+') === want;
-  }
-  return false;
-}
-
-/* ---- Selection toolbar -------------------------------------------------- */
-
-function SelectionBar({ ids, onAct }: { ids: string[]; onAct: (a: string) => void }) {
-  if (ids.length < 2) return null;
-  const b = (a: string, icon: Parameters<typeof Icon>[0]['name'], label: string, binding?: string) => (
-    <Tip label={label} binding={binding}>
-      <IconButton type="button" size="sm" label={label} tip={false} onClick={() => onAct(a)}>
-        <Icon name={icon} size={14} />
-      </IconButton>
-    </Tip>
-  );
-  return (
-    <Bar className="fsel m-glass-thick" label={`${ids.length} nodes selected`}>
-      <BarSegment static>{ids.length} selected</BarSegment>
-      <BarSeparator />
-      <span className="fsel__txt">
-        <BarSegment onClick={() => onAct('left')}>Left</BarSegment>
-        <BarSegment onClick={() => onAct('hcenter')}>Centre</BarSegment>
-        <BarSegment onClick={() => onAct('top')}>Top</BarSegment>
-        <BarSegment onClick={() => onAct('vcenter')}>Middle</BarSegment>
-        <BarSegment onClick={() => onAct('dist-h')}>Space across</BarSegment>
-        <BarSegment onClick={() => onAct('dist-v')}>Space down</BarSegment>
-      </span>
-      <BarSeparator />
-      {b('group', 'folder', 'Group', 'flow.group')}
-      {b('subflow', 'layout', 'Collapse into a subflow', 'flow.subflow')}
-      {b('block', 'star', 'Save as a team block')}
-      {b('duplicate', 'copy', 'Duplicate', 'flow.duplicate')}
-      {b('bypass', 'eye', 'Bypass or restore', 'flow.bypass')}
-      {b('delete', 'trash', 'Delete', 'flow.delete')}
-    </Bar>
-  );
-}
-
-/* ---- Shortcut sheet -------------------------------------------------------- */
-
-const SHEET: { id: string; label: string }[] = [
-  { id: 'flow.add', label: 'Add a node (or double-click the canvas)' },
-  { id: 'flow.panel', label: 'Open the selected node' },
-  { id: 'flow.delete', label: 'Delete' },
-  { id: 'flow.duplicate', label: 'Duplicate' },
-  { id: 'flow.copy', label: 'Copy' },
-  { id: 'flow.paste', label: 'Paste (works across flows)' },
-  { id: 'flow.undo', label: 'Undo' },
-  { id: 'flow.redo', label: 'Redo' },
-  { id: 'flow.selectAll', label: 'Select everything' },
-  { id: 'flow.group', label: 'Group' },
-  { id: 'flow.subflow', label: 'Collapse into a subflow' },
-  { id: 'flow.fit', label: 'Zoom to fit' },
-  { id: 'flow.layout', label: 'Tidy the layout' },
-  { id: 'flow.pin', label: 'Pin the last output' },
-  { id: 'flow.bypass', label: 'Bypass' },
-  { id: 'flow.issues', label: 'What to fix' },
-  { id: 'flow.versions', label: 'Versions' },
-  { id: 'flow.try', label: 'Try a message' },
-  { id: 'flow.save', label: 'Save' },
-];
+import { dropDraft, isDirty, readClip, readDraft, useEditor, writeClip, writeDraft } from './store';
+import { useRouterHeat } from './useRouterHeat';
 
 /* ---- The editor ------------------------------------------------------------------- */
 
@@ -348,47 +240,7 @@ function Editor({
     return () => clearTimeout(t);
   }, [s.graph, models.byId, s.meta?.id]);
 
-  // Router heat: recent decisions per router node.
-  const routers = s.graph.nodes.filter((n) => n.kind === 'router' || n.kind === 'rule').map((n) => n.id);
-  const decisions = useQueries({
-    queries: routers.map((node) => ({
-      queryKey: flowKeys.decisions(flowId, node),
-      queryFn: () =>
-        api.get<
-          | { items: { chose: string[]; confidence: number | null }[] }
-          | { chose: string[]; confidence: number | null }[]
-        >(`/flows/${flowId}/decisions?node=${node}&limit=100`),
-      retry: false,
-      staleTime: 60_000,
-    })),
-  });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recompute when decisions arrive
-  const heat = useMemo(() => {
-    const out = new Map<string, { share: number; confidence: number | null; n: number }>();
-    routers.forEach((node, i) => {
-      const raw = decisions[i]?.data;
-      const list = raw ? (Array.isArray(raw) ? raw : raw.items) : [];
-      if (!list.length) return;
-      const counts = new Map<string, { n: number; conf: number; c: number }>();
-      for (const d of list)
-        for (const r of d.chose) {
-          const c = counts.get(r) ?? { n: 0, conf: 0, c: 0 };
-          c.n++;
-          if (d.confidence != null) {
-            c.conf += d.confidence;
-            c.c++;
-          }
-          counts.set(r, c);
-        }
-      for (const [r, c] of counts)
-        out.set(`${node}:${r}`, {
-          share: c.n / list.length,
-          confidence: c.c ? c.conf / c.c : null,
-          n: list.length,
-        });
-    });
-    return out;
-  }, [decisions.map((d) => d.dataUpdatedAt).join(','), routers.join(',')]);
+  const heat = useRouterHeat(flowId, s.graph.nodes);
 
   /* ---- Mapping to xyflow ---------------------------------------------------- */
 
@@ -946,31 +798,6 @@ function Editor({
   // Under 900 px of editor the tools that are not the way back, the name, undo, Add, the check, Try or Save wait behind
   // "More" (a phone keeps them all, in two rows). A panel's entry says "Open" while it is.
   const folded = tools === 'more';
-  const keyOf = (id: string): { keys?: string } => {
-    const k = keysFor(id);
-    return k ? { keys: k } : {};
-  };
-  const toggle = (open: boolean): { detail?: string } => (open ? { detail: 'Open' } : {});
-  const moreItems: MenuEntry[] = [
-    { label: 'Tidy the layout', icon: 'grid', ...keyOf('flow.layout'), onSelect: () => void layout() },
-    { label: 'Zoom to fit', icon: 'expand', ...keyOf('flow.fit'), onSelect: fitAll },
-    { label: 'See it as a diagram', icon: 'tree', onSelect: () => setDiagram(true) },
-    { kind: 'separator' },
-    {
-      label: 'Close routing calls',
-      icon: 'inbox',
-      ...toggle(panel === 'calls'),
-      onSelect: () => s.setPanel(panel === 'calls' ? null : 'calls'),
-    },
-    {
-      label: 'Versions and publishing',
-      icon: 'clock',
-      ...keyOf('flow.versions'),
-      ...toggle(panel === 'versions'),
-      onSelect: () => s.setPanel(panel === 'versions' ? null : 'versions'),
-    },
-    { label: 'Shortcuts', icon: 'keyboard', ...toggle(sheet), onSelect: () => setSheet((v) => !v) },
-  ];
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the canvas takes keyboard shortcuts; its controls are the interactive parts
@@ -1002,179 +829,26 @@ function Editor({
           onClose={() => setDiagram(false)}
         />
       ) : null}
-      <header className="ftool m-glass">
-        {back ? (
-          <Link
-            to={back.to}
-            params={back.params as never}
-            className={buttonClass({ variant: 'bar', size: 'sm', icon: true })}
-            aria-label={`Back to ${back.label}`}
-          >
-            <Icon name="chevronLeft" size={14} />
-          </Link>
-        ) : null}
-        <button
-          type="button"
-          className="ftool__name"
-          onClick={() => s.setPanel('settings')}
-          title="Rename, limits and teamwork"
-        >
-          <span className="ftool__title">{name}</span>
-          <span className="ftool__state" data-dirty={dirty || undefined}>
-            {dirty ? 'Unsaved' : draftOnly ? `Draft v${meta?.version}` : `v${meta?.version}`}
-            {meta && !dirty && !draftOnly ? <Icon name="seal" size={11} /> : null}
-          </span>
-        </button>
-        <span className="ftool__sep" />
-        <Tip label="Undo" binding="flow.undo">
-          <IconButton
-            type="button"
-            size="sm"
-            label="Undo"
-            tip={false}
-            disabled={!s.history.past.length}
-            onClick={s.undo}
-          >
-            <Icon name="undo" size={14} />
-          </IconButton>
-        </Tip>
-        <Tip label="Redo" binding="flow.redo">
-          <IconButton
-            type="button"
-            size="sm"
-            className="ftool__redo"
-            label="Redo"
-            tip={false}
-            disabled={!s.history.future.length}
-            onClick={s.redo}
-          >
-            <Icon name="undo" size={14} />
-          </IconButton>
-        </Tip>
-        <span className="ftool__sep" />
-        <Tip label="Add a node" binding="flow.add">
-          <Button type="button" size="sm" onClick={() => openAdd()}>
-            <Icon name="plus" size={13} /> Add
-          </Button>
-        </Tip>
-        {folded ? null : (
-          <>
-            <Tip label="Tidy the layout" binding="flow.layout">
-              <IconButton
-                type="button"
-                size="sm"
-                label="Tidy the layout"
-                tip={false}
-                onClick={() => void layout()}
-              >
-                <Icon name="grid" size={14} />
-              </IconButton>
-            </Tip>
-            <Tip label="Zoom to fit" binding="flow.fit">
-              <IconButton type="button" size="sm" label="Zoom to fit" tip={false} onClick={fitAll}>
-                <Icon name="expand" size={14} />
-              </IconButton>
-            </Tip>
-            <Tip label="See it as a diagram">
-              <IconButton
-                type="button"
-                size="sm"
-                label="See it as a diagram"
-                tip={false}
-                onClick={() => setDiagram(true)}
-              >
-                <Icon name="tree" size={14} />
-              </IconButton>
-            </Tip>
-          </>
-        )}
-        <span className="ftool__spacer" />
-        <Tip label="What to fix" binding="flow.issues">
-          <button
-            type="button"
-            className="ftool__lint"
-            data-state={errs ? 'error' : warns ? 'warning' : 'ok'}
-            aria-pressed={panel === 'lint'}
-            onClick={() => s.setPanel(panel === 'lint' ? null : 'lint')}
-          >
-            <Icon name={errs ? 'alert' : warns ? 'warn' : 'check'} size={13} />
-            {errs || warns ? `${errs + warns}` : 'Ready'}
-          </button>
-        </Tip>
-        {folded ? null : (
-          <>
-            <Tip label="Close routing calls">
-              <IconButton
-                type="button"
-                size="sm"
-                label="Close routing calls"
-                tip={false}
-                aria-pressed={panel === 'calls'}
-                onClick={() => s.setPanel(panel === 'calls' ? null : 'calls')}
-              >
-                <Icon name="inbox" size={14} />
-              </IconButton>
-            </Tip>
-            <Tip label="Versions and publishing" binding="flow.versions">
-              <IconButton
-                type="button"
-                size="sm"
-                label="Versions"
-                tip={false}
-                aria-pressed={panel === 'versions'}
-                onClick={() => s.setPanel(panel === 'versions' ? null : 'versions')}
-              >
-                <Icon name="clock" size={14} />
-              </IconButton>
-            </Tip>
-            <Tip label="Shortcuts">
-              <IconButton
-                type="button"
-                size="sm"
-                label="Shortcuts"
-                tip={false}
-                aria-pressed={sheet}
-                onClick={() => setSheet((v) => !v)}
-              >
-                <Icon name="keyboard" size={14} />
-              </IconButton>
-            </Tip>
-          </>
-        )}
-        {folded ? (
-          <DropMenu
-            trigger={
-              <IconButton type="button" size="sm" label="More">
-                <Icon name="more" size={14} />
-              </IconButton>
-            }
-            items={moreItems}
-          />
-        ) : null}
-        <Tip label="Try a message" binding="flow.try">
-          <Button
-            type="button"
-            size="sm"
-            aria-pressed={panel === 'try'}
-            onClick={() => s.setPanel(panel === 'try' ? null : 'try')}
-            data-tour="flow-try"
-          >
-            <Icon name="play" size={13} /> Try
-          </Button>
-        </Tip>
-        <Tip label="Save" binding="flow.save">
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            disabled={!dirty || saving}
-            data-busy={saving || undefined}
-            onClick={() => void save()}
-          >
-            Save
-          </Button>
-        </Tip>
-      </header>
+      <FlowToolbar
+        s={s}
+        back={back}
+        folded={folded}
+        name={name}
+        dirty={dirty}
+        draftOnly={draftOnly}
+        meta={meta}
+        panel={panel}
+        errs={errs}
+        warns={warns}
+        sheet={sheet}
+        saving={saving}
+        openAdd={openAdd}
+        layout={layout}
+        fitAll={fitAll}
+        setDiagram={setDiagram}
+        setSheet={setSheet}
+        save={save}
+      />
 
       <div className="feditor__body">
         <div className="fcanvas" data-tour="flow-canvas">
@@ -1244,62 +918,11 @@ function Editor({
 
           <SelectionBar ids={s.selected} onAct={act} />
 
-          {runnable === 0 && !s.live ? (
-            <div className="fempty m-glass-thick">
-              <span className="fempty__mark">
-                <Icon name="branch" size={18} />
-              </span>
-              <h2>Draw how your messages are answered</h2>
-              <p>
-                Press <Kbd keys="tab" /> or double-click to add a node. Drag from a port into empty space to
-                add what comes next. Type a model’s name to drop it in, already set up.
-              </p>
-              <div className="fempty__actions">
-                <Button type="button" variant="primary" size="sm" onClick={() => openAdd()}>
-                  <Icon name="plus" size={12} /> Add a node
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          {runnable === 0 && !s.live ? <EmptyFlow onAdd={() => openAdd()} /> : null}
 
-          {s.live ? (
-            <div className="flive m-glass" data-state={s.live.state}>
-              <span className="flive__dot" aria-hidden="true" />
-              {s.live.state === 'running' ? 'Running' : s.live.state === 'failed' ? 'Stopped' : 'Done'} ·{' '}
-              {Object.values(s.live.nodes).filter((n) => n.status !== 'running').length} steps · $
-              {s.live.cost.toFixed(4)}
-              <button type="button" className="fp-link" onClick={s.clearLive}>
-                Clear
-              </button>
-            </div>
-          ) : null}
+          {s.live ? <LiveChip live={s.live} onClear={s.clearLive} /> : null}
 
-          {sheet ? (
-            <div className="fsheet m-glass-thick" role="dialog" aria-label="Flow editor shortcuts">
-              <header>
-                <h3>Shortcuts</h3>
-                <IconButton type="button" size="xs" label="Close" onClick={() => setSheet(false)}>
-                  <Icon name="close" size={11} />
-                </IconButton>
-              </header>
-              <ul>
-                {SHEET.map((r) => (
-                  <li key={r.id}>
-                    <span>{r.label}</span>
-                    <Kbd keys={keysFor(r.id) ?? ''} binding={r.id} />
-                  </li>
-                ))}
-                <li>
-                  <span>Pan</span>
-                  <span className="fsheet__k">Space + drag, or scroll</span>
-                </li>
-                <li>
-                  <span>Select several</span>
-                  <span className="fsheet__k">Drag on the canvas, or Shift + click</span>
-                </li>
-              </ul>
-            </div>
-          ) : null}
+          {sheet ? <ShortcutSheet onClose={() => setSheet(false)} /> : null}
 
           {addScreen ? (
             <AddNode
@@ -1321,37 +944,19 @@ function Editor({
         </div>
 
         {panel ? (
-          <aside className="fpanel m-glass" aria-label="Details">
-            <IconButton
-              type="button"
-              size="xs"
-              className="fpanel__close"
-              label="Close the panel"
-              onClick={() => s.setPanel(null)}
-            >
-              <Icon name="close" size={11} />
-            </IconButton>
-            {panel === 'node' && selectedNode ? (
-              <NodePanel node={selectedNode} models={models.list} flowId={meta?.id} />
-            ) : null}
-            {panel === 'edge' && selectedEdge ? <EdgePanel edge={selectedEdge} /> : null}
-            {panel === 'try' ? (
-              <TryPanel scopeRef={meta?.scope === 'notebook' ? meta.scopeRef : null} />
-            ) : null}
-            {panel === 'lint' ? <LintPanel /> : null}
-            {panel === 'versions' ? (
-              <VersionsPanel
-                onSaved={() => {
-                  loadedVersion.current = '';
-                  void flow.refetch();
-                }}
-              />
-            ) : null}
-            {panel === 'calls' ? <CloseCallsPanel /> : null}
-            {panel === 'settings' ? (
-              <SettingsPanel onMeta={(p) => setMetaDraft((m) => ({ ...m, ...p }))} />
-            ) : null}
-          </aside>
+          <FlowSidePanel
+            s={s}
+            panel={panel}
+            selectedNode={selectedNode}
+            selectedEdge={selectedEdge}
+            models={models.list}
+            meta={meta}
+            onVersionsSaved={() => {
+              loadedVersion.current = '';
+              void flow.refetch();
+            }}
+            onMeta={(p) => setMetaDraft((m) => ({ ...m, ...p }))}
+          />
         ) : null}
       </div>
     </div>

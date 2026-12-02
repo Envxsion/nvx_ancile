@@ -175,15 +175,22 @@ export interface ThProps extends Omit<ComponentPropsWithRef<'th'>, 'onSelect'> {
   num?: boolean;
   /** A row header: drawn as a cell, not as the sticky column header. */
   row?: boolean;
+  /** A row header whose words may be long: they wrap, and break inside a word, instead of widening the column. */
+  wrap?: boolean;
 }
 
-export function Th({ sort, onSort, num, row, className, children, ...rest }: ThProps) {
+export function Th({ sort, onSort, num, row, wrap, className, children, ...rest }: ThProps) {
   const sortable = sort !== undefined && onSort;
   return (
     <th
       {...rest}
       scope={rest.scope ?? (row ? 'row' : 'col')}
-      className={cx(row ? 'ap-td ap-td--row' : 'ap-th', num && 'ap-cell--num', className)}
+      className={cx(
+        row ? 'ap-td ap-td--row' : 'ap-th',
+        num && 'ap-cell--num',
+        row && wrap && 'ap-cell--wrap',
+        className,
+      )}
       aria-sort={
         sort === undefined
           ? undefined

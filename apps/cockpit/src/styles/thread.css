@@ -127,6 +127,9 @@
   --msg-top: var(--block-gap);
   position: relative;
   display: grid;
+  /* One column that is never wider than the turn. An `auto` column grows to the widest thing in it, so a header or a
+     note a few pixels too wide for a slim pane pushed every row of the turn past its right edge (GL1). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--block-gap);
   min-width: 0;
   padding: var(--msg-top) 0 var(--sp-1);
@@ -171,12 +174,16 @@
 
 .msg__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 2px 10px;
+  min-width: 0;
 }
 .msg-model {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 7px;
   font-size: var(--t-small);
   font-weight: 600;
@@ -303,6 +310,7 @@
   align-items: center;
   gap: 6px;
   width: fit-content;
+  max-width: 100%;
   margin: 0;
   padding: 3px 10px 3px 8px;
   border: 1px solid var(--hair-2);
@@ -310,6 +318,7 @@
   color: var(--fg-2);
   background: var(--wash-2);
   font-size: var(--t-small);
+  overflow-wrap: anywhere;
 }
 .msg__fallback svg {
   color: var(--mute);
@@ -1021,6 +1030,10 @@
   flex: none;
   margin-top: 2px;
   color: var(--fail);
+}
+.msg__error > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .msg__error p {
   margin: 0;

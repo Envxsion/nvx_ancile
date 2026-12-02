@@ -43,6 +43,7 @@ import {
   RUN_TARGET_MINUTES,
 } from './config.mjs';
 import { readBaseline, writeBaseline } from './lib/baselineStore';
+import { annotation, faultFinding, groupFaults, pickFindings, summaryMarkdown } from './lib/groups.mjs';
 import { compare, merge, type Seen } from './lib/judge';
 import { type BaselineEntry, type CellResult, type Fault, fingerprint } from './lib/types';
 
@@ -315,6 +316,13 @@ export default class GalleryReporter implements Reporter {
         1,
       ),
     );
+    // Every fault outside the baseline, grouped by story and check (lib/groups.mjs): GitHub keeps ten annotations a
+    // step, so the annotations are one line a group and the summary lists every fault (GL1).
+    const faults = fresh.map(({ where, engines, ...f }) => ({
+      ...f,
+      where: [...where],
+      engines: [...engines],
+    }));
     const md = [
       `## Gallery ${ok ? 'passed' : 'failed'}`,
       '',
@@ -322,17 +330,14 @@ export default class GalleryReporter implements Reporter {
       '',
       ...problems.map((p) => `- ${p}`),
       '',
-      ...fresh
-        .slice(0, 40)
-        .flatMap((s) => [`- **${s.id} / ${s.state} / ${s.rule}**: ${s.message}`, `  - fix: ${s.hint}`]),
+      faults.length
+        ? summaryMarkdown({ title: 'New faults', parts: 0, problems: [], faults, stale: [] })
+        : '',
     ].join('\n');
     writeFileSync(resolve(REPORT, 'summary.md'), md);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`);
     if (process.env.GITHUB_ACTIONS)
-      for (const s of fresh.slice(0, 40))
-        console.log(
-          `::error title=Gallery ${s.id} / ${s.state} / ${s.rule}::${s.message.replace(/\n/g, ' ')}`,
-        );
+      for (const f of pickFindings([], groupFaults(faults).map(faultFinding))) console.log(annotation(f));
     writeFileSync(resolve(REPORT, 'index.html'), this.sheet(fresh, advisory, ok, problems));
     console.log(`Report: ${relative(ROOT, resolve(REPORT, 'index.html'))}`);
     return { status: ok ? 'passed' : 'failed' };

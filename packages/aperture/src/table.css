@@ -59,7 +59,10 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* Long words (an id, a German compound) break inside the cell instead of running past it or widening the column. The
+   column keeps room for eight letters, so a table that is squeezed still reads. */
 .ap-cell--wrap {
+  min-width: 8ch;
   overflow-wrap: anywhere;
 }
 

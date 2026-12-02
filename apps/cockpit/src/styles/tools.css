@@ -96,17 +96,28 @@ details[open] > summary .cc-chev {
 .tool-step + .tool-step {
   margin-top: 4px;
 }
+/* The line is as wide as the step (its words and its icon sit on the answer's left edge). The card, its rule and its
+   hover wash hang 8px into the gutter on both sides: a layer behind the line, not a box wider than its parent, the
+   way a group's wash does below. It was a negative margin, and the gallery's spill rule saw a line 8px past its step. */
 .tool-step > summary {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 30px;
-  margin: 0 -8px;
-  padding: 4px 8px;
-  border-radius: var(--r-md);
+  /* 30 with a mouse; the press target on touch and with large targets. */
+  min-height: max(30px, var(--ctl, 24px));
+  padding: 4px 0;
   list-style: none;
   cursor: pointer;
   color: var(--fg-3);
+}
+.tool-step > summary::before {
+  content: '';
+  position: absolute;
+  inset: 0 -8px;
+  z-index: -1;
+  border-radius: var(--r-md);
   background: var(--wash);
   box-shadow: inset 2px 0 0 var(--kind);
   transition: background var(--d-micro) var(--ease);
@@ -114,7 +125,7 @@ details[open] > summary .cc-chev {
 .tool-step > summary::-webkit-details-marker {
   display: none;
 }
-.tool-step > summary:hover {
+.tool-step > summary:hover::before {
   background: var(--wash-2);
 }
 .tool-step__icon {
@@ -246,7 +257,7 @@ details[open] > summary .cc-chev {
 .tool-step[data-state='failed'] .tool-step__meta {
   color: var(--warn);
 }
-.tool-step[data-state='waiting'] > summary {
+.tool-step[data-state='waiting'] > summary::before {
   box-shadow:
     inset 2px 0 0 var(--kind),
     inset 0 0 0 1px rgb(var(--signal-rgb) / 0.32);

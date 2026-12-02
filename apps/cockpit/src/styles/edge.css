@@ -25,9 +25,10 @@
 .edge:focus-visible .edge__grip {
   background: var(--mute);
 }
+/* The ring sits inside the grip, whatever its width (a thicker ring is a setting): the main sheet clips what leaves it. */
 .edge:focus-visible {
   outline: var(--focus-w, 2px) solid var(--focus-color);
-  outline-offset: -2px;
+  outline-offset: calc(var(--focus-w, 2px) * -1);
 }
 
 /* The sidebar's and the side panel's, on the left and right edges of the main area. */

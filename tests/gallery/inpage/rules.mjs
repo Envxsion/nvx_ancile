@@ -1130,6 +1130,19 @@ export function rules(opts) {
         const list = [];
         for (let e = el; e && e !== doc.body; e = e.parentElement) list.push(e);
         if (!list.some(faint)) continue;
+        // Inside a closed fold or tab (an ancestor that is visibility: hidden and no :hover rule reveals): nothing
+        // there is reached by the keyboard or the pointer until it is opened, so it is not this fault.
+        if (
+          list
+            .slice(1)
+            .some(
+              (e) =>
+                cs(e).visibility === 'hidden' &&
+                !matchesAny(e) &&
+                (!e.parentElement || cs(e.parentElement).visibility !== 'hidden'),
+            )
+        )
+          continue;
         // Only what a :hover rule reveals: something hidden for another reason (an enter animation) is not this fault.
         const rev = list.find((e) => faint(e) && matchesAny(e));
         if (!rev || cs(rev).display === 'none' || hoverSeen.has(rev)) continue;

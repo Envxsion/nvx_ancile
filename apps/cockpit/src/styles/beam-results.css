@@ -152,7 +152,10 @@
 /* A tool step in a member's answer: in a thread the step's card bleeds 8px past its words. Here that bleed would
    run past the step and toward the section's edge (its ring with it), so the card sits inside its own box. */
 .beamres__text .tool-step > summary {
-  margin: 0;
+  padding-inline: 8px;
+}
+.beamres__text .tool-step > summary::before {
+  inset: 0;
 }
 .beamres__text .tool-step[open]::before {
   left: 15.5px;

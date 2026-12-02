@@ -1,4 +1,4 @@
-﻿-- AZ1: zero-touch Auto. Where Auto would once have asked, it now settles the call itself: it does the step
+-- AZ1: zero-touch Auto. Where Auto would once have asked, it now settles the call itself: it does the step
 -- (acted), takes the safe choice (declined) or refuses a hard stop (refused). The decision log keeps which,
 -- a sentence of why (never the arguments), and whether the run's Undo can still put the step back, so the
 -- morning summary can list them. Old rows keep null.
